@@ -81,3 +81,59 @@ section#prizes article{width:100%}
   .footerRow{flex-direction:column;align-items:flex-start;padding:22px 0;gap:8px}
   .siteFooter nav{gap:0 16px}
 }
+.brand svg{transform:none;width:34px}
+header{background:linear-gradient(#080514ed,#0b05163b);backdrop-filter:blur(7px)}
+header .brand,.siteFooter .brand{letter-spacing:.045em}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #ffbd7a;outline-offset:5px}
+.cta:focus-visible{box-shadow:inset 0 0 0 4px #fff6cb}
+.label{letter-spacing:.2em}
+.tape{background:#ff683d;font-size:clamp(18px,1.65vw,25px)}
+.tape:hover>div{animation-play-state:paused}
+main section#tracks,main section#faq,main section#prizes{background:linear-gradient(100deg,#0a0719df,#11091b85)}
+#tracks h2,#faq h2,#register h2{letter-spacing:-.015em}
+#tracks .trackCard{background:linear-gradient(110deg,#1a1225f5,#100b1bd9)}
+#tracks .trackCopy{color:#e4deea}
+#tracks .trackArt{opacity:.42}
+#tracks .trackCard:is(:hover,:focus-visible,[aria-pressed=true]) .trackArt{opacity:1}
+#prizes{text-align:center}
+#prizes .label{justify-content:center;color:#ffaf7a}
+#prizes .label:after{content:"";background:currentColor;width:36px;height:3px;margin-left:14px}
+#prizes h2{margin:22px 0 40px;color:#fff4dc;line-height:1.17}
+#prizes .podium{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;gap:12px;max-width:1080px;margin:0 auto}
+main #prizes .podium article{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;gap:14px;padding:28px 8px;background:linear-gradient(0deg,#100b1ae8,#352333cb);border-top:2px solid currentColor;color:#f2aa84}
+main #prizes .podium article:first-child{grid-column:2;grid-row:1;padding-block:44px;color:#ffd17a;background:linear-gradient(0deg,#160b19,#58261bdb)}
+main #prizes .podium article:nth-child(2){grid-row:1;grid-column:1;color:#dce3fb}
+.trophy{width:min(13vw,165px)}
+#prizes .podium article:first-child .trophy{width:min(16vw,192px)}
+#prizes .podium h3{font-size:13px;text-transform:uppercase;letter-spacing:.16em}
+#prizes .podium strong{color:#fff6e8;font-size:clamp(26px,3.4vw,55px);font-weight:400}
+.specials{display:flex;gap:4vw;max-width:1080px;margin:28px auto 0}
+main #prizes .specials article{width:100%;padding:20px 0;text-align:left;gap:10px}
+#prizes .specials strong{font-size:clamp(23px,2vw,36px)}
+#prizes p{margin:12px auto 0;font-size:14px}
+#faq details{max-width:960px;animation:none}
+#faq details[open] summary{color:#ffa47e}
+#faq summary{font-size:clamp(18px,2vw,27px);font-weight:600}
+#faq summary:after{font-size:30px;font-weight:400}
+#faq p{color:#e5dae8;font-size:16px;margin:0 0 32px}
+#register h2{margin-bottom:20px}
+#register p{max-width:46ch}
+@media(max-width:850px){
+  header{background:#0a0719eb}
+  header nav.open{border-bottom:1px solid #ff7446;box-shadow:0 16px 35px #09051691}
+  .actions{flex-wrap:wrap;gap:10px 17px}
+  .actions a{font-size:clamp(12px,3.4vw,15px);gap:5px}
+  .actions .cta{padding-inline:14px}
+  .specials{display:block}
+  #tracks .trackArt{opacity:1}
+}
+@media(max-width:600px){
+  #prizes .podium{display:flex;flex-direction:column;gap:8px}
+  main #prizes .podium article,main #prizes .podium article:first-child{flex-direction:row;justify-content:start;gap:8vw;padding:16px 6vw;text-align:left}
+  #prizes .trophy,#prizes .podium article:first-child .trophy{width:22vw}
+  #prizes .podium strong{font-size:34px}
+  #prizes .podium h3{font-size:11px}
+  #prizes p{text-align:left}
+  .siteFooter nav{column-gap:14px}
+}
+@media(hover:none){#tracks .trackArt{opacity:1}}

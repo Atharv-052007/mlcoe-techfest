@@ -19,8 +19,8 @@ export function useMotion() {
       const enter = () => { intro.play(); };
       window.addEventListener("akatsukhi:enter",enter);
       intro.from("h1 span", {
-        yPercent: 90, rotation: 14, opacity: 0, stagger: .055,
-        duration: .75, ease: "back.out(1.6)"
+        yPercent: 32, rotation: 4, opacity: 0, stagger: .055,
+        duration: .75, ease: "power3.out"
       });
       intro.from(".label:first-child:is(.intro *), .facts, .actions", {
         y: 32, opacity: 0, stagger: .12, duration: .65
@@ -60,9 +60,9 @@ export function useMotion() {
         scrollTrigger:{trigger:pool,start:"top 92%"},
         onUpdate:()=>{pool.textContent="₹"+format.format(Math.round(amount.value))+"+";}
       });
-      gsap.from("#prizes strong", {
-        xPercent: 70, opacity: 0, stagger: .11, duration: .65,
-        scrollTrigger: { trigger: "#prizes article", start: "top 90%", toggleActions: "play none none reverse" }
+      gsap.from(".podium article", {
+        y: 48, stagger: .12, duration: .7, ease: "power3.out",
+        scrollTrigger: { trigger: ".podium", start: "top 90%", toggleActions: "play none none reverse" }
       });
       const refresh = () => ScrollTrigger.refresh();
       document.addEventListener("toggle", refresh, true);

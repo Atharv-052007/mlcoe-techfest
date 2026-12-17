@@ -31,7 +31,7 @@ section#timeline{padding:0;border:none}
 .cityNav button{width:46px;height:46px;color:#fff1d3;background:#160c22;border:1px solid #faad74;border-radius:50%;font:17px var(--font-anton);transition:.25s}
 .cityNav button:is(:hover,[aria-current]){transform:scale(1.12);background:#ff7339;color:#170e22;box-shadow:0 0 26px #ff6029aa}
 @media(max-width:850px){
-.world .scene{background:linear-gradient(transparent 22%,#0c0819de 64%,#0c0819f5),url(/ronin.webp) 78% top/cover}
+.world .scene{background:linear-gradient(transparent 22%,#0c0819de 64%,#0c0819f5),url(/ronin.webp) 68% top/cover}
 #schedule p{font-size:14px}
 #schedule small{font-size:11px}
 .immersive .flight:before{background:linear-gradient(#0c061bba,transparent 19%,#090419db 37%,#090419db 62%,transparent 79%,#0c061bdd)}

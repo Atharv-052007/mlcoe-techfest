@@ -46,14 +46,14 @@ export type Track = {
 };
 
 export const tracks: Track[] = [
-  { name: "AI / ML", blurb: "Models that learn, assistants that act. Intelligence, applied.", glyph: "AI", color: "#e8500a" },
-  { name: "Web3 & Blockchain", blurb: "Decentralised apps, smart contracts and on-chain trust.", glyph: "W3", color: "#7c5cff" },
-  { name: "HealthTech", blurb: "Tech that keeps people alive — diagnostics, access, care.", glyph: "+", color: "#0e9f6e" },
-  { name: "FinTech", blurb: "Payments, credit and inclusion. Money systems for everyone.", glyph: "₹", color: "#c9a227" },
-  { name: "EduTech", blurb: "Learning that sticks. Tools teachers and students love.", glyph: "EDU", color: "#2470e0" },
-  { name: "GameDev", blurb: "Worlds people can't put down. Playable in 24 hours.", glyph: "GM", color: "#d6336c" },
-  { name: "CyberSecurity", blurb: "Find the threat before it finds you. Defend everything.", glyph: "CS", color: "#0b7285" },
-  { name: "Open Innovation", blurb: "No boundaries. Any idea, any stack — surprise us.", glyph: "OI", color: "#e8590c" },
+  { name: "AI / ML", blurb: "Train a model or build an assistant that solves a real task.", glyph: "AI", color: "#e8500a" },
+  { name: "Web3 & Blockchain", blurb: "Build a decentralised app or verify records with smart contracts.", glyph: "W3", color: "#7c5cff" },
+  { name: "HealthTech", blurb: "Help patients reach care or make daily work easier for clinicians.", glyph: "+", color: "#0e9f6e" },
+  { name: "FinTech", blurb: "Make payments, savings or credit more accessible.", glyph: "₹", color: "#c9a227" },
+  { name: "EduTech", blurb: "Help students practise a skill or teachers spot learning gaps.", glyph: "EDU", color: "#2470e0" },
+  { name: "GameDev", blurb: "Turn one game mechanic into a playable prototype in 24 hours.", glyph: "GM", color: "#d6336c" },
+  { name: "CyberSecurity", blurb: "Help people spot scams, protect accounts or safeguard data.", glyph: "CS", color: "#0b7285" },
+  { name: "Open Innovation", blurb: "Bring a problem outside the other tracks and prototype a solution.", glyph: "OI", color: "#e8590c" },
 ];
 
 export const milestones = [
@@ -70,7 +70,7 @@ export const milestones = [
   {
     title: "Hackathon Kickoff",
     date: "20 Feb 2027 · 09:00 IST",
-    desc: "24 hours on the clock. Mentors, food, coffee and chaos — in the best possible way.",
+    desc: "The 24-hour build begins. Meet your mentors and start prototyping.",
   },
   {
     title: "Judging & Mentorship",

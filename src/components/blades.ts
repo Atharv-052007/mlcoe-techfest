@@ -18,8 +18,8 @@ export function launchBlades(canvas: HTMLCanvasElement, motion: {progress:number
   hole.absarc(0,0,.11,0,Math.PI*2,true);
   shape.holes.push(hole);
   const geo = new THREE.ExtrudeGeometry(shape,{depth:.045,bevelThickness:.03,bevelSize:.04,bevelSegments:1});
-  const steel = new THREE.MeshPhongMaterial({color:0x51476d,specular:0xffffff,shininess:15});
-  const edge = new THREE.MeshPhongMaterial({color:0xff7733,emissive:0xa72509});
+  const steel = new THREE.MeshPhongMaterial({color:0x847e9c,specular:0xffffff,shininess:15});
+  const edge = new THREE.MeshPhongMaterial({color:0xff7733,emissive:0xe94b10});
   const blades = Array.from({length:5},()=>{
     const mesh = new THREE.Mesh(geo,[steel,edge]);
     scene.add(mesh);
@@ -41,14 +41,33 @@ export function launchBlades(canvas: HTMLCanvasElement, motion: {progress:number
   const visible = new IntersectionObserver(([entry])=>{
     renderer.setAnimationLoop(entry.isIntersecting ? draw : null);
   });
+  // Screen-space anchors keep the resting blades clear of the hero copy.
+  const wide = [[.13,.21],[.46,.16],[.91,.37],[.86,.78],[.38,.87]];
+  const narrow = [[.13,.18],[.83,.16],[.9,.43],[.72,.55],[.15,.48]];
+  let cleared=false;
   function draw(ms:number){
     const t=ms/1000, p=motion.progress;
+    if (p >= .9) {
+      if (!cleared) renderer.clear();
+      cleared=true;
+      return;
+    }
+    cleared=false;
     blades.forEach((mesh,i)=>{
-      const angle=i*2*Math.PI/5+.45+p*3+pointer*.18;
-      const r=1-p*.86;
-      mesh.position.set(Math.cos(angle)*2.55*camera.aspect*r,Math.sin(angle)*2.36*r+.08*Math.sin(t+i),p*12-i*.5);
-      mesh.rotation.set(.55*Math.cos(t+i),.65+pointer,t*(1+i*.23)+p*9);
-      mesh.scale.setScalar(.31+i*.035);
+      const mobile=camera.aspect<1.05;
+      const [x,y]=(mobile?narrow:wide)[i];
+      const depth=6+i*.5;
+      const halfHeight=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+      const angle=p*2.5+pointer*.07;
+      const dx=(2*x-1)*camera.aspect, dy=1-2*y;
+      const radius=halfHeight*(1-p*.86);
+      mesh.position.set(
+        (dx*Math.cos(angle)-dy*Math.sin(angle))*radius,
+        (dy*Math.cos(angle)+dx*Math.sin(angle))*radius+.055*Math.sin(t+i),
+        p*12-i*.5
+      );
+      mesh.rotation.set(.45*Math.cos(t+i),.45+pointer*.6,t*(1+i*.23)+p*9);
+      mesh.scale.setScalar(halfHeight*(mobile ? .072 : .103)*(1+.12*(i%3)));
     });
     renderer.render(scene,camera);
   }
