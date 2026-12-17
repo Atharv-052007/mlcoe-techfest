@@ -1,69 +1,65 @@
-import Image from "next/image";
+"use client";
+
+import TrackDeck from "@/components/TrackDeck";
+import Timeline from "@/components/Timeline";
+import { useMotion } from "@/components/useMotion";
+import { useState } from "react";
+import { site, prizes } from "@/lib/site";
+import ApplyButton from "@/components/ApplyButton";
+
+const links = ["Tracks", "Timeline", "Prizes", "FAQ"];
+function Star() {
+  return <svg aria-hidden="true" viewBox="0 0 60 60" width="40" height="40">
+    {[0,90,180,270].map(a=><path key={a} transform={`rotate(${a} 30 30)`} fill="currentColor" d="M30 0 42 21 31 26 22 21Z"/>)}
+  </svg>;
+}
 
 export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+  useMotion();
+  const [menu, toggle] = useState(false);
+  return <main>
+    <div className="world" aria-hidden="true"><div className="scene"/><div className="sparks" aria-hidden="true">{Array.from({length:26},(_,i)=><i key={i} style={{left:(i*37%100)+"%",animationDelay:-i*1.7+"s",animationDuration:6+i%6+"s"}}/>)}</div></div>
+    <div className="boot" role="status"><Star/><strong>{site.festName}</strong><small>Loading</small></div>
+    <header>
+      <a className="brand" href="#home" onClick={()=>toggle(false)}><Star/>{site.festName}</a>
+      <nav id="navigation" className={menu?"open":""}>{links.map(label=><a key={label} href={"#"+label.toLowerCase()} onClick={()=>toggle(false)}>{label}</a>)}</nav>
+      <a className="cta" href="#register" onClick={()=>toggle(false)}>Register <span>↗</span></a>
+      <button className="menu" aria-controls="navigation" aria-expanded={menu} aria-label="Toggle navigation" onClick={()=>toggle(!menu)}>{menu?"×":"☰"}</button>
+    </header>
+    <div className="opening"><section id="home">
+      
+      <div className="sigil" aria-hidden="true"><Star/></div>
+      <a className="descend" href="#tracks">Scroll to descend <span>↓</span></a>
+      <canvas className="blades" aria-hidden="true"/>
+      <div className="cut" aria-hidden="true"/>
+      <div className="impact" aria-hidden="true">24 HOURS<br/><em>8 TRACKS</em></div>
+      
+      <div className="intro">
+        <div className="label">Student Hackathon &nbsp; / &nbsp; {site.edition}</div>
+        <h1 aria-label={site.festName}>{site.festName.split("").map((letter,i)=><span key={i}>{letter}</span>)}</h1>
+        <div className="facts">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>{site.datesLabel}
+          <b/>
+          <svg viewBox="0 0 24 24"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>{site.city}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+        <div className="actions"><a className="cta" href="#register">Register now <span>↗</span></a><a href="#tracks">Explore tracks <span>↓</span></a></div>
+      </div>
+    </section></div>
+    <div className="tape">{[0,1,2,3].map(i=><div key={i} aria-hidden={i!==0}><Star/>24 Hours<Star/>8 Tracks<Star/>{site.prizePoolLabel}<Star/>Teams of 2–5</div>)}</div>
+    <TrackDeck/>
+
+    <Timeline/>
+    <section id="prizes"><div className="label">03 / Prize pool</div><h2 data-pool={site.prizePoolValue}>{site.prizePoolLabel.split(" ")[0]}</h2>
+      {prizes.map(p=><article key={p.rank}><h3>{p.rank}</h3><strong>{p.amount}</strong></article>)}
+    </section>
+    <section id="faq"><div className="label">04 / Before you arrive</div><h2>Field guide</h2>
+      <details><summary>How many people can join a team?</summary><p>Bring a team of two to five students. Choose a track together before kickoff.</p></details>
+      <details><summary>Can we bring our own idea?</summary><p>Yes. Choose Open Innovation for a project that falls outside the other seven tracks.</p></details>
+      <details><summary>When and where do we meet?</summary><p>{site.city} · {site.datesLabel}. Kickoff is at {site.timeLabel}. The campus address will be announced here.</p></details>
+    </section>
+    <section id="register"><Star/><h2>Enter the arena</h2>
+      {site.devfolioSlug || String(site.applyUrl)!=="#register"? <ApplyButton/>:<p>Registration link coming soon. Gather a team of 2–5 for {site.datesLabel}.</p>}
+      <a href="#home">Back to top ↑</a>
+    </section>
+  </main>;
 }

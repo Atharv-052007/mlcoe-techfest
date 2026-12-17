@@ -1,0 +1,52 @@
+.stage {
+  position:absolute;
+  z-index:30;
+  top:min(30%, 34svh);
+  left:0;
+  width:max-content;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  pointer-events:none;
+  user-select:none;
+}
+.bird {
+  width:clamp(86px,11vw,154px);
+  margin-left:-6px;
+  filter:drop-shadow(0 5px 7px #13071899);
+}
+.ribbon {
+  background:#1b1028f5;
+  border:1px solid #ff945c;
+  border-radius:5px;
+  padding:6px 10px;
+  color:#ff965c;
+  font:700 clamp(11px,1vw,13px)/1.35 var(--font-inter);
+  box-shadow:0 3px 10px #09041855;
+  white-space:nowrap;
+}
+.ribbon span {display:block;color:#fff4df;font-weight:500}
+.near,.far { transform-origin:82px 90px }
+@media(prefers-reduced-motion:no-preference){
+  .fly { display:flex; animation:cross 9s linear both, swoop 9s ease-in-out both }
+  .fly .near { animation:beat 1s ease-in-out 9 }
+  .fly .far { animation:beat 1s -.09s ease-in-out 9;translate:12px -4px }
+}
+@keyframes beat {
+  0%,100% { transform:rotate(5deg) scaleY(1) }
+  48% { transform:rotate(-9deg) scaleY(-.78) }
+}
+@keyframes cross {
+  from {transform:translate3d(-100%,-50%,0)}
+  to {transform:translate3d(100vw,-50%,0);visibility:hidden}
+}
+
+@keyframes swoop {
+  0%   {translate:0 0;rotate:8deg}
+  21%  {translate:0 12svh;rotate:1deg}
+  35%  {translate:0 2svh;rotate:-11deg}
+  49%  {translate:0 -8svh;rotate:0deg}
+  64%  {translate:0 6svh;rotate:12deg}
+  77%  {translate:0 16svh;rotate:0deg}
+  100% {translate:0 -6svh;rotate:-12deg}
+}

@@ -1,0 +1,39 @@
+main{isolation:isolate}
+.world{position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none;background:#0c0819}
+.world .scene{inset:0;height:100%;background:linear-gradient(90deg,#09061799,transparent 72%),url(/ronin.webp) 48% 30%/cover}
+main section#tracks,main section#prizes,main section#register,main section#faq{background:transparent}
+main section#prizes article{width:min(760px,100%)}
+#tracks h2{animation:none}
+#tracks,#prizes,#register,#faq{text-shadow:0 2px 10px #090415}
+#faq p,#register p{color:#fff}
+section#timeline{padding:0;border:none}
+.flight{position:relative;text-align:center;padding:8svh var(--side);isolation:isolate}
+.flight canvas,.cityNav{display:none}
+.cityTitle .label{justify-content:center;color:#ffb77e}
+.cityTitle .label:before{display:none}
+.cityTitle h2{animation:none;font-size:clamp(36px,7svh,86px);margin:8px 0 28px;transform:skew(-6deg)}
+#schedule{list-style:none;margin:auto;padding:0;max-width:620px}
+#schedule li{padding:28px 15px;border-top:1px solid #ffc08577}
+#schedule h3{font:clamp(30px,4vw,64px)/1.09 var(--font-anton);text-transform:uppercase;margin:16px 0;text-wrap:balance}
+#schedule p{color:#fff4e6;margin:auto;max-width:44ch;text-wrap:balance}
+#schedule small{color:#ffbc82;background:#180b1de0;padding:6px 12px;line-height:2}
+#timeline.immersive{height:460svh}
+.immersive .flight{height:100svh;position:sticky;top:0;display:flex;align-items:center;justify-content:center;padding:0 5vw;overflow:hidden}
+.immersive canvas,.immersive .flight:before{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:-2}
+.immersive .flight:before{content:"";z-index:-1;background:radial-gradient(ellipse at center,#080419fa 0%,#09051ad9 24%,transparent 62%),linear-gradient(#0c061bef,transparent 26%,transparent 70%,#0d061cf0)}
+.immersive .cityTitle{position:absolute;top:6svh;text-shadow:0 3px 16px #120819}
+.immersive #schedule{width:min(90vw,620px);text-shadow:0 2px 8px black}
+.immersive #schedule li{display:none;border:none;padding:0}
+.immersive #schedule .current{display:block;animation:arrive .5s cubic-bezier(.2,.8,.3,1) both}
+@keyframes arrive{from{transform:perspective(700px) translateZ(-190px) rotateX(15deg);opacity:.4;filter:blur(4px)}}
+.immersive .cityNav{display:flex;position:absolute;bottom:7svh;justify-content:space-between;width:min(85%,510px)}
+.cityNav:before{content:"";position:absolute;left:22px;right:22px;top:50%;height:2px;z-index:-1;background:linear-gradient(90deg,#ff8941 var(--progress,0%),#ffffff50 0)}
+.cityNav button{width:46px;height:46px;color:#fff1d3;background:#160c22;border:1px solid #faad74;border-radius:50%;font:17px var(--font-anton);transition:.25s}
+.cityNav button:is(:hover,[aria-current]){transform:scale(1.12);background:#ff7339;color:#170e22;box-shadow:0 0 26px #ff6029aa}
+@media(max-width:850px){
+.world .scene{background:linear-gradient(transparent 22%,#0c0819de 64%,#0c0819f5),url(/ronin.webp) 78% top/cover}
+#schedule p{font-size:14px}
+#schedule small{font-size:11px}
+.immersive .flight:before{background:linear-gradient(#0c061bba,transparent 19%,#090419db 37%,#090419db 62%,transparent 79%,#0c061bdd)}
+}
+@media(prefers-reduced-motion:reduce){.world .scene{filter:brightness(.58)}}
