@@ -1,5 +1,6 @@
 "use client";
 
+import Opening from "@/components/Opening";
 import TrackDeck from "@/components/TrackDeck";
 import Timeline from "@/components/Timeline";
 import { useMotion } from "@/components/useMotion";
@@ -17,9 +18,9 @@ function Star() {
 export default function Home() {
   useMotion();
   const [menu, toggle] = useState(false);
-  return <main>
+  return <><main id="top">
     <div className="world" aria-hidden="true"><div className="scene"/><div className="sparks" aria-hidden="true">{Array.from({length:26},(_,i)=><i key={i} style={{left:(i*37%100)+"%",animationDelay:-i*1.7+"s",animationDuration:6+i%6+"s"}}/>)}</div></div>
-    <div className="boot" role="status"><Star/><strong>{site.festName}</strong><small>Loading</small></div>
+    <Opening/>
     <header>
       <a className="brand" href="#home" onClick={()=>toggle(false)}><Star/>{site.festName}</a>
       <nav id="navigation" className={menu?"open":""}>{links.map(label=><a key={label} href={"#"+label.toLowerCase()} onClick={()=>toggle(false)}>{label}</a>)}</nav>
@@ -59,7 +60,19 @@ export default function Home() {
     </section>
     <section id="register"><Star/><h2>Enter the arena</h2>
       {site.devfolioSlug || String(site.applyUrl)!=="#register"? <ApplyButton/>:<p>Registration link coming soon. Gather a team of 2–5 for {site.datesLabel}.</p>}
-      <a href="#home">Back to top ↑</a>
     </section>
-  </main>;
+  </main>
+  <footer className="siteFooter">
+    <div className="footerRow">
+      <a className="brand" href="#top"><Star/>{site.festName}</a>
+      <nav aria-label="Footer">
+        {links.map(label => <a key={label} href={"#" + label.toLowerCase()}>{label}</a>)}
+        <a href="#register">Register</a>
+      </nav>
+    </div>
+    <div className="footerRow">
+      <span>? {site.edition} {site.festName} ? {site.city}</span>
+      <a href="#top">Back to top ?</a>
+    </div>
+  </footer></>;
 }

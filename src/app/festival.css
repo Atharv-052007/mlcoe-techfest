@@ -69,3 +69,15 @@ section#prizes article{width:100%}
   .trackArt{mask-image:radial-gradient(ellipse 66% 55% at 58% 50%,black 55%,transparent 95%)}
 }
 @media(prefers-reduced-motion:reduce){.trackCard,.trackArt{transition:none}}
+
+.siteFooter{padding:0 var(--side);background:#0c0819;border-top:2px solid var(--fire)}
+.footerRow{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:36px 0;font-size:14px;font-weight:600}
+.siteFooter nav{display:flex;position:static;flex-wrap:wrap;gap:0 24px;background:transparent;padding:0}
+.siteFooter a{display:inline-flex;align-items:center;min-height:44px;padding:0}
+.siteFooter a:hover{color:#ff9869}
+.footerRow:last-child{border-top:1px solid var(--line);padding:12px 0;font-size:13px;color:#c9bfd7}
+.footerRow:last-child a{color:#ff966c}
+@media(max-width:650px){
+  .footerRow{flex-direction:column;align-items:flex-start;padding:22px 0;gap:8px}
+  .siteFooter nav{gap:0 16px}
+}

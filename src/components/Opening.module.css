@@ -1,0 +1,88 @@
+﻿.opening { display:none }
+@media (prefers-reduced-motion:no-preference) {
+  .opening {
+    display:block;
+    position:fixed;
+    inset:0;
+    overflow:hidden;
+    background:#090812;
+    z-index:100;
+    animation:exit .48s 1.78s both;
+  }
+  html:has(.opening) {animation:lock 2.26s step-end}
+}
+.panel {
+  position:absolute;
+  inset:0;
+  animation:aperture 2.24s cubic-bezier(.76,0,.2,1) both;
+}
+.portrait {
+  position:absolute;
+  inset:0;
+  background:linear-gradient(90deg,#080712 2%,#080712aa 25%,transparent 58%),url(/ronin.webp) 46% 20%/cover;
+  transform-origin:62% 22%;
+  animation:camera 2.24s cubic-bezier(.65,0,.28,1) both;
+}
+.title {
+  position:absolute;
+  top:50%;
+  left:var(--side);
+  color:#fff5e3;
+  transform:translateY(-50%);
+  animation:lettering 1.72s both;
+}
+.title div {
+  font:400 min(9vw,15svh)/1.18 var(--font-anton);
+  letter-spacing:-.025em;
+  transform:skew(-6deg);
+}
+.title span {
+  display:block;
+  margin-top:1.4em;
+  font:600 clamp(10px,.9vw,15px) var(--font-inter);
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  border-left:3px solid #ff6035;
+  padding-left:1em;
+}
+.opening button {
+  position:absolute;
+  right:var(--side);
+  bottom:max(4svh,env(safe-area-inset-bottom));
+  color:#fff5e3;
+  font-size:13px;
+  padding:14px 0;
+  text-decoration:underline;
+  text-underline-offset:5px;
+}
+.cue {animation:signal 1.85s}
+@keyframes signal {from{opacity:0}to{opacity:1}}
+@keyframes aperture {
+  0% {clip-path:inset(50% 0)}
+  25%,67% {clip-path:inset(28% 0)}
+  100% {clip-path:inset(0)}
+}
+@keyframes camera {
+  0% {transform:translateY(27%) scale(1.94)}
+  69% {transform:translateY(27%) scale(1.75)}
+  100% {transform:none}
+}
+@keyframes lettering {
+  0%,15% {opacity:0;clip-path:inset(0 100% 0 -10%)}
+  46%,83% {opacity:1;clip-path:inset(0 -10%)}
+  100% {opacity:0}
+}
+@keyframes exit {to{opacity:0;visibility:hidden}}
+@keyframes lock {from{overflow:hidden}to{overflow:visible}}
+@media(max-width:850px) and (orientation:portrait) {
+  .portrait {background:url(/ronin.webp) 67% 22%/cover;transform-origin:50% 22%}
+  .title {top:77%;left:0;width:100%;text-align:center}
+  .title div {font-size:14vw}
+  .title span {border:0;padding:0;margin-top:10px}
+  .panel {animation-name:mobileAperture}
+}
+@keyframes mobileAperture {
+  0% {clip-path:inset(48% 0 52%)}
+  25%,67% {clip-path:inset(21% 0 35%)}
+  100% {clip-path:inset(0)}
+}

@@ -15,15 +15,16 @@ export function useMotion() {
 
       const motion = {progress:0};
       const dispose = launchBlades(document.querySelector<HTMLCanvasElement>(".blades")!, motion);
-      const delay = Math.max(0, 1.3 - performance.now()/1000);
-      gsap.from("h1 span", {
-        delay,
+      const intro = gsap.timeline({paused:!!document.querySelector("[data-opening]")});
+      const enter = () => { intro.play(); };
+      window.addEventListener("akatsukhi:enter",enter);
+      intro.from("h1 span", {
         yPercent: 90, rotation: 14, opacity: 0, stagger: .055,
         duration: .75, ease: "back.out(1.6)"
       });
-      gsap.from(".label:first-child:is(.intro *), .facts, .actions", {
-        y: 32, opacity: 0, delay: delay+.35, stagger: .12, duration: .65
-      });
+      intro.from(".label:first-child:is(.intro *), .facts, .actions", {
+        y: 32, opacity: 0, stagger: .12, duration: .65
+      }, .35);
       const hero = gsap.timeline({
         scrollTrigger: { trigger: ".opening", start: "top top", end: "bottom bottom", scrub: true }
       });
@@ -66,7 +67,7 @@ export function useMotion() {
       const refresh = () => ScrollTrigger.refresh();
       document.addEventListener("toggle", refresh, true);
       document.fonts.ready.then(refresh);
-      return () => { dispose?.(); document.removeEventListener("toggle", refresh, true); };
+      return () => { window.removeEventListener("akatsukhi:enter",enter); dispose?.(); document.removeEventListener("toggle", refresh, true); };
     });
     return () => media.revert();
   }, []);

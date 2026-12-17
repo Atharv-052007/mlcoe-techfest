@@ -115,16 +115,9 @@ h1 span{display:inline-block}
 }
 
 
-.boot,.impact,.cut{display:none}
+.impact,.cut{display:none}
 .blades{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
-.boot{display:flex;position:fixed;inset:0;z-index:100;align-items:center;justify-content:center;flex-direction:column;background:var(--ink);pointer-events:none;animation:depart .55s 1.15s cubic-bezier(.75,0,.25,1) forwards}
-.boot svg{width:96px;height:96px;color:var(--fire);animation:spin 1.35s cubic-bezier(.2,.7,.4,1) forwards}
-.boot small{letter-spacing:.45em}
-.boot:after{content:"";margin-top:24px;background:var(--fire);height:3px;width:min(68vw,360px);transform-origin:left;animation:charge 1.15s both}
-@keyframes charge{from{transform:scaleX(0)}}
-@keyframes spin{from{transform:scale(.15) rotate(-500deg)}to{transform:scale(1) rotate(15deg)}}
-@keyframes depart{from{clip-path:polygon(0 -40%,100% -40%,100% 100%,0 140%)}to{clip-path:polygon(0 -40%,100% -40%,100% -40%,0 0);visibility:hidden}}
 .opening{height:230svh}
 .cut,.impact{display:block;position:absolute;pointer-events:none;opacity:0}
 .cut{width:150vw;height:6px;left:-25vw;top:50%;background:white;box-shadow:0 0 15px 6px #ff5023;transform:rotate(-17deg)}
