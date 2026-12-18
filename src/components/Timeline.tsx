@@ -11,12 +11,16 @@ export default function Timeline() {
   useEffect(()=>{
     const section=area.current!;
     const canvas=view.current!;
-    const query=matchMedia("(prefers-reduced-motion:no-preference) and (min-height:540px)");
+    const query=matchMedia("(prefers-reduced-motion:no-preference)");
     let city:ReturnType<typeof createCity>;
+    let ready=false;
+    let lastProgress=-1;
     function update(){
-      if(!city) return;
+      if(!ready) return;
       const rect=section.getBoundingClientRect();
       const p=Math.max(0,Math.min(1,-rect.top/Math.max(1,rect.height-canvas.clientHeight)));
+      if(p===lastProgress) return;
+      lastProgress=p;
       const smooth=(v:number)=>{
         const x=Math.max(0,Math.min(1,v));
         return x*x*(3-2*x);
@@ -24,7 +28,9 @@ export default function Timeline() {
       // Slow at the gate, then accelerate through it as the second day opens.
       const approach=smooth((p-.09)/.38);
       const exit=smooth((p-.5)/.41);
-      city.move((approach+exit)/2);
+      const travel=(approach+exit)/2;
+      city?.move(travel);
+      if(!city) section.style.setProperty("--travel",String(travel));
       setActive(Math.round(p*(milestones.length-1)));
       const wipe=smooth((p-.31)/.15);
       const reveal=smooth((p-.54)/.15);
@@ -33,11 +39,24 @@ export default function Timeline() {
       section.style.setProperty("--seal",String(smooth((p-.39)/.07)-smooth((p-.53)/.07)));
       section.style.setProperty("--progress",p*100+"%");
     }
-    function setup(){
-      city?.dispose();
-      city=query.matches?createCity(canvas):undefined;
-      section.classList.toggle("immersive",!!city);
+    // Reserve the sticky section immediately, but build its geometry only on approach.
+    const approachObserver=new IntersectionObserver(([entry])=>{
+      if(!query.matches || !entry.isIntersecting || ready) return;
+      approachObserver.disconnect();
+      city=createCity(canvas);
+      ready=true;
+      section.classList.toggle("flatFlight",!city);
       update();
+    },{rootMargin:"100% 0px"});
+    function setup(){
+      approachObserver.disconnect();
+      city?.dispose();
+      city=undefined;
+      ready=false;
+      section.classList.remove("flatFlight");
+      lastProgress=-1;
+      section.classList.toggle("immersive",query.matches);
+      if(query.matches) approachObserver.observe(section);
     }
     setup();
     const size = new ResizeObserver(update);
@@ -47,12 +66,13 @@ export default function Timeline() {
     window.addEventListener("scroll",update,{passive:true});
     window.addEventListener("resize",update);
     return ()=>{
+      approachObserver.disconnect();
       size.disconnect();
       query.removeEventListener("change",setup);
       window.removeEventListener("scroll",update);
       window.removeEventListener("resize",update);
       city?.dispose();
-      section.classList.remove("immersive");
+      section.classList.remove("immersive","flatFlight");
     };
   },[]);
 

@@ -124,10 +124,13 @@ export function createCity(canvas: HTMLCanvasElement) {
   }));
   scene.add(streaks);
   const resize=new ResizeObserver(()=>{
-    renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
-    camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);
+    const width=canvas.clientWidth, height=canvas.clientHeight;
+    if(!width || !height) return;
+    // Bound the fill cost of the full-screen, multisampled scene on high-DPI displays.
+    const ratio=Math.min(devicePixelRatio,1.5,Math.sqrt(2100000/(width*height)));
+    renderer.setSize(Math.round(width*ratio),Math.round(height*ratio),false);
+    camera.aspect=width/height;
   });
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
   resize.observe(canvas);
   let progress=0;
   function draw(ms:number){

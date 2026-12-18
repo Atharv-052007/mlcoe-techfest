@@ -1,8 +1,33 @@
 ﻿import * as THREE from "three";
 
+const wide = [[.13,.21],[.46,.16],[.91,.37],[.86,.78],[.38,.87]];
+const narrow = [[.13,.18],[.83,.16],[.9,.43],[.72,.55],[.15,.48]];
+
+function flatBlades(canvas: HTMLCanvasElement) {
+  const layer = document.createElement("div");
+  layer.className = "flatBlades";
+  layer.setAttribute("aria-hidden", "true");
+  const stars = wide.map((_, i) => {
+    const star = document.createElement("i");
+    star.style.animationDuration = (3 + i * .65) + "s";
+    layer.append(star);
+    return star;
+  });
+  canvas.after(layer);
+  const resize = new ResizeObserver(() => {
+    const anchors = canvas.clientWidth < canvas.clientHeight * 1.05 ? narrow : wide;
+    anchors.forEach(([x,y],i) => {
+      stars[i].style.left = x * 100 + "%";
+      stars[i].style.top = y * 100 + "%";
+    });
+  });
+  resize.observe(canvas);
+  return () => { resize.disconnect(); layer.remove(); };
+}
+
 export function launchBlades(canvas: HTMLCanvasElement, motion: {progress:number}) {
   const context = canvas.getContext("webgl2", { alpha:true, antialias:true });
-  if (!context) return;
+  if (!context) return flatBlades(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, context, alpha:true, antialias:true });
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50,1,.05,25);
@@ -41,9 +66,6 @@ export function launchBlades(canvas: HTMLCanvasElement, motion: {progress:number
   const visible = new IntersectionObserver(([entry])=>{
     renderer.setAnimationLoop(entry.isIntersecting ? draw : null);
   });
-  // Screen-space anchors keep the resting blades clear of the hero copy.
-  const wide = [[.13,.21],[.46,.16],[.91,.37],[.86,.78],[.38,.87]];
-  const narrow = [[.13,.18],[.83,.16],[.9,.43],[.72,.55],[.15,.48]];
   let cleared=false;
   function draw(ms:number){
     const t=ms/1000, p=motion.progress;

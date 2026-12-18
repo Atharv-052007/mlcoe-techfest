@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { events } from "@/lib/site";
 import Eagle from "./Eagle";
 
-const filters = ["All", "FY", "SY", "Internal"] as const;
+const filters = ["All", "FY", "SY", "Common", "Internal"] as const;
 
 // Abstract strokes in a common 160 × 200 frame. Keep the centre clear after the burst.
 const accents: Record<string, string[]> = {
@@ -25,6 +25,10 @@ const accents: Record<string, string[]> = {
     "M130 -5L84 48L94 45L51 106L70 99L21 163L38 159L6 208",
     "M57 -5L25 60L45 52L16 112M162 68L126 130L145 123L97 204",
   ],
+  esports: [
+    "M5 82H30L48 64H115L132 82H160",
+    "M0 120H28L44 136H120L138 120H160",
+  ],
   eggverse: [
     "M0 201Q109 185 60 142T142 112Q68 45 170 12",
     "M34 210Q166 175 112 150T84 104Q62 44 161 -8",
@@ -42,16 +46,16 @@ export default function TrackDeck() {
       <Eagle />
       <div className="label">01 / Competition guide</div>
       <h2 id="events-title">Find your event</h2>
-      <p className="eligibility">First- and second-year students from any college can enter all six technical competitions, across both FY and SY categories.</p>
+      <p className="eligibility">First- and second-year students from any college can enter all six technical competitions, across both FY and SY categories. Esports is for MLCOE students only.</p>
       <div className="lineupFilters" role="group" aria-label="Filter by event category">
         {filters.map(key => (
           <button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>
-            {key==="All" ? "All events" : key} <span>{events.filter(e=>key==="All" || key===e.category).length}</span>
+            {key==="All" ? "All events" : key==="Common" ? "Esports" : key} <span>{events.filter(e=>key==="All" || key===e.category).length}</span>
           </button>
         ))}
       </div>
-      <p className="feeLine" aria-live="polite">{filter==="Internal" ? "Free entry for MLCOE first-year students only." : "Technical competitions · Registration fees per student to be announced."}</p>
-      <ul className="trackGrid">
+      <p className="feeLine" aria-live="polite">{filter==="Internal" ? "Free entry for MLCOE first-year students only." : "Registration fees per student will be announced once confirmed."}</p>
+      <ul className={filter==="Common" || filter==="Internal" ? "trackGrid singleEvent" : "trackGrid"}>
         {events.map(event=>(
           <li key={event.id} hidden={filter!=="All" && filter!==event.category} className={event.category==="Internal"?"internalEvent":""}>
             <div className="trackCard" tabIndex={0}>
@@ -59,7 +63,7 @@ export default function TrackDeck() {
               <h3>{event.name}</h3>
               {event.proposed && <span className="proposal">Proposed</span>}
               <span className="trackCopy">{event.blurb}</span>
-              <span className="eventMeta"><b>{event.team}</b><b>{event.duration}</b></span>
+              <span className="eventMeta"><b>{event.team}</b><b>{event.duration ?? event.fee}</b></span>
               <span className={"trackArt art-" + event.id} aria-hidden="true" style={{
                 backgroundImage: "url(/" + event.portrait + ")"
               }}>

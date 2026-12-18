@@ -1,4 +1,5 @@
 ﻿import { useEffect, useRef } from "react";
+import { competitionCount } from "@/lib/site";
 import styles from "./Eagle.module.css";
 
 function Wing({ far = false }) {
@@ -31,7 +32,7 @@ export default function Eagle() {
 
   return (
     <div className={styles.stage} ref={flight} aria-hidden="true">
-      <div className={styles.ribbon}>6 competitions. <span>Find your event.</span></div>
+      <div className={styles.ribbon}>{competitionCount} competitions. <span>Find your event.</span></div>
       <svg viewBox="0 0 154 168" className={styles.bird}>
         <Wing far />
         <path fill="#fff0cc" d="M58 88 13 83 24 93 12 97 29 101 23 107 62 98Z"/>

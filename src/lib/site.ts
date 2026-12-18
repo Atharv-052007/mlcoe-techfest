@@ -3,8 +3,8 @@
   edition: "2027",
   college: "MLCOE",
   datesLabel: "12–13 Feb 2027",
-  durationLabel: "Two days · Six technical competitions",
-  heroLine: "MLCOE Techfest for first-year and second-year students from all colleges, with a proposed MLCOE-only activity.",
+  durationLabel: "Two days · Seven competitions",
+  heroLine: "Six technical competitions for first- and second-year students from any college, plus Esports exclusively for MLCOE students.",
   prizePoolLabel: "Prize pool to be announced",
   registrationOpens: "To be announced",
   applyUrl: "#register",
@@ -20,12 +20,13 @@
 
 export type Competition = {
   id: string;
-  category: "FY" | "SY" | "Internal";
+  category: "FY" | "SY" | "Common" | "Internal";
   branch: string;
   name: string;
   blurb: string;
   team: string;
-  duration: string;
+  duration?: string;
+  fee?: string;
   portrait: string;
   proposed?: boolean;
 };
@@ -62,11 +63,18 @@ export const events: Competition[] = [
     team: "2–4 members", duration: "4 hours", portrait: "Izuku_Midoriya.jpg",
   },
   {
+    id: "esports", category: "Common", branch: "MLCOE students only", name: "Esports",
+    blurb: "Squad up for BGMI or Garena Free Fire. The final game has yet to be confirmed.",
+    team: "Exactly 4 players", fee: "Fee per student TBD", portrait: "esports.svg",
+  },
+  {
     id: "eggverse", category: "Internal", branch: "MLCOE first-years only", name: "EggVerse",
     blurb: "Join your classmates for a free team activity on the smartboard. Exclusive to first-year MLCOE students.",
-    team: "2–4 members", duration: "Free entry", portrait: "Monkey_D_Luffy.png", proposed: true,
+    team: "2–4 members", fee: "Free entry", portrait: "Monkey_D_Luffy.png", proposed: true,
   },
 ];
+
+export const competitionCount = events.filter(event => event.category !== "Internal").length;
 
 export const milestones = [
   {title: "Friday, 12 February", date: "Day 01 / 2027", desc: "Opening day of MLCOE Techfest. The event lineup, venues and start times for Friday will be announced here."},

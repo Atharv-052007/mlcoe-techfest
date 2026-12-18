@@ -21,10 +21,8 @@ a span{font-size:21px}
 .menu{display:none}
 #home{min-height:clamp(640px,calc(100svh - 62px),68vw);position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;padding:110px var(--side) 60px}
 .scene,.sparks{position:absolute;inset:0;z-index:-1;pointer-events:none}
-.scene{animation:zoom 18s ease-in-out infinite alternate}
 .sparks i{position:absolute;bottom:-10px;width:7px;height:3px;background:var(--fire);box-shadow:0 0 9px var(--fire);animation:rise linear infinite}
 @keyframes rise{0%{transform:translate(0,0)}100%{transform:translate(13vw,-100vh) rotate(390deg);opacity:0}}
-@keyframes zoom{to{transform:scale(1.045)}}
 .intro{animation:enter .7s ease-out}
 @keyframes enter{from{opacity:0;transform:translateY(24px)}}
 .label,small{font:700 13px var(--font-inter);text-transform:uppercase;letter-spacing:.16em;color:var(--fire)}
@@ -101,7 +99,7 @@ h1 span{display:inline-block}
 @media(prefers-reduced-motion:no-preference){
 .opening{height:185svh}
 #home{position:sticky;top:0;height:100svh;min-height:0}
-.scene,.intro{animation:none}
+.intro{animation:none}
 @media(max-width:850px){
 #home{align-items:flex-end;padding-top:0;padding-bottom:6svh}
 .scene{height:calc(100svh - 26vw - 125px)}

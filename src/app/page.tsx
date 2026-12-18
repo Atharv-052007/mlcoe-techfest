@@ -7,7 +7,7 @@ import TrackDeck from "@/components/TrackDeck";
 import Timeline from "@/components/Timeline";
 import { useMotion } from "@/components/useMotion";
 import { useState } from "react";
-import { site } from "@/lib/site";
+import { competitionCount, site } from "@/lib/site";
 import ApplyButton from "@/components/ApplyButton";
 
 const links = ["Events", "Timeline", "Prizes", "FAQ"];
@@ -45,7 +45,7 @@ export default function Home() {
       <canvas key="energy" className="energy" aria-hidden="true" />
       <div key="seal" className="seal" aria-hidden="true">
         <div className="sigil"><Star/></div>
-        <div className="impact"><span>2 DAYS</span><em>6 COMPETITIONS</em></div>
+        <div className="impact"><span>2 DAYS</span><em>{competitionCount} COMPETITIONS</em></div>
       </div>
       
       <div key="intro" className="intro">
@@ -59,7 +59,7 @@ export default function Home() {
         <div className="actions"><a className="cta" href="#events">Explore events <span>&darr;</span></a><a href="#register">{registrationReady ? "Register now" : "Entry info"} <span>&darr;</span></a></div>
       </div>
     </section></div>
-    <div className="tape">{[0,1,2,3].map(i=><div key={i} aria-hidden={i!==0}><Star/>2 Days<Star/>6 Competitions<Star/>MLCOE Techfest<Star/>{site.datesLabel}</div>)}</div>
+    <div className="tape">{[0,1,2,3].map(i=><div key={i} aria-hidden={i!==0}><Star/>2 Days<Star/>{competitionCount} Competitions<Star/>MLCOE Techfest<Star/>{site.datesLabel}</div>)}</div>
     <TrackDeck/>
 
     <Timeline/>
@@ -84,7 +84,7 @@ export default function Home() {
         <a href="#register">Registration</a>
       </nav>
     </div>
-    <div className="footerMark" aria-hidden="true">{site.festName}</div>
+    <div className="footerMark" data-name={site.festName} aria-hidden="true">{site.festName}</div>
     <div className="footerBase">
       <span>&copy; {site.edition} {site.festName} &middot; {site.college}</span>
       <a href="#top">Back to top <span aria-hidden="true">&uarr;</span></a>

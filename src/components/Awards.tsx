@@ -22,7 +22,10 @@ function Trophy({ place }: { place: number }) {
 export default function Awards() {
   return <section id="prizes" aria-labelledby="pool">
     <div className="label">03 / Prize pool</div>
-    <div className="prizeSeal"><Trophy place={1}/></div>
+    <div className="prizeSeal">
+      <canvas aria-hidden="true" />
+      <Trophy place={1}/>
+    </div>
     <h2 id="pool">To be announced</h2>
     <p>The total prize pool and awards for each competition will be revealed here.</p>
   </section>;
