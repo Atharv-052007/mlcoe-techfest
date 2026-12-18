@@ -42,7 +42,7 @@
   font:600 clamp(10px,.9vw,15px) var(--font-inter);
   letter-spacing:.16em;
   text-transform:uppercase;
-  border-left:3px solid #ff6035;
+  border-left:3px solid var(--fire);
   padding-left:1em;
 }
 .opening button {

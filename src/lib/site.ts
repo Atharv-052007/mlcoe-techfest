@@ -74,7 +74,7 @@ export const milestones = [
 ];
 
 // Compatibility with the unused starter sections.
-export const tracks = events.map(event => ({...event, glyph: event.category, color: "#ff683d"}));
+export const tracks = events.map(event => ({...event, glyph: event.category, color: "#f6bd33"}));
 export const prizes: {rank: string; amount: string; note: string; featured: boolean}[] = [];
 export const sponsors: {name: string; tier: string}[] = [];
 export const testimonials: {name: string; quote: string; detail: string; initials: string}[] = [];

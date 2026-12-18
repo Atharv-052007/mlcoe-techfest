@@ -1,5 +1,6 @@
 "use client";
 
+import FestivalFAQ from "@/components/FestivalFAQ";
 import Awards from "@/components/Awards";
 import Opening from "@/components/Opening";
 import TrackDeck from "@/components/TrackDeck";
@@ -63,28 +64,30 @@ export default function Home() {
 
     <Timeline/>
     <Awards/>
-    <section id="faq"><div className="faqPortrait" aria-hidden="true"/><div className="label">04 / Before you arrive</div><h2>Event FAQs</h2>
-      <details><summary>Can I enter a competition in the other year&rsquo;s category?</summary><p>Yes. First- and second-year students from any college can enter both FY and SY technical competitions. EggVerse is a separate activity for first-year MLCOE students only.</p></details>
-      <details><summary>How many people should be on my team?</summary><p>GenAI Arena requires exactly two participants. All other competitions and the proposed EggVerse activity take teams of two to four.</p></details>
-      <details><summary>What does registration cost?</summary><p>Fees per student for the technical competitions are still being finalised. The proposed EggVerse activity is free.</p></details>
-      <details><summary>Can I take part on both days?</summary><p>The fest runs on 12 and 13 February 2027. Check the final time slots and participation rules before choosing multiple events.</p></details>
-    </section>
-    <section id="register"><Star/><h2>Registration</h2>
-      {registrationReady ? <ApplyButton/>:<p>Registration is not open yet. Entry links and fees per student will be posted here once confirmed.</p>}
-      <a className="calendar" download href="/akatsukhi-2027.ics">Save both dates to calendar &darr;</a>
+    <FestivalFAQ/>
+    <section id="register" aria-labelledby="registration-title">
+      <div>
+        <h2 id="registration-title">Registration</h2>
+        {registrationReady ? <ApplyButton/> : <p>Registration is not open yet. We’ll post the entry link and fees here.</p>}
+      </div>
+      <a className="calendar" download href="/akatsukhi-2027.ics">Save both dates <span aria-hidden="true">&darr;</span></a>
     </section>
   </main>
   <footer className="siteFooter">
-    <div className="footerRow">
-      <a className="brand" href="#top"><svg aria-hidden="true" viewBox="0 0 48 48" width="40" height="40"><use href="#crest"/></svg>{site.festName}</a>
+    <div className="footerInfo">
+      <div className="footerIdentity">
+        <svg aria-hidden="true" viewBox="0 0 48 48" width="54" height="54"><use href="#crest"/></svg>
+        <div><strong>{site.college} Techfest</strong><p>{site.datesLabel}</p></div>
+      </div>
       <nav aria-label="Footer">
         {links.map(label => <a key={label} href={"#" + label.toLowerCase()}>{label}</a>)}
         <a href="#register">Registration</a>
       </nav>
     </div>
-    <div className="footerRow">
+    <div className="footerMark" aria-hidden="true">{site.festName}</div>
+    <div className="footerBase">
       <span>&copy; {site.edition} {site.festName} &middot; {site.college}</span>
-      <a href="#top">Back to top &uarr;</a>
+      <a href="#top">Back to top <span aria-hidden="true">&uarr;</span></a>
     </div>
   </footer></>;
 }

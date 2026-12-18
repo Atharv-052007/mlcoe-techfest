@@ -17,10 +17,10 @@
 }
 .ribbon {
   background:#1b1028f5;
-  border:1px solid #ff945c;
+  border:1px solid var(--fire);
   border-radius:5px;
   padding:6px 10px;
-  color:#ff965c;
+  color:var(--fire);
   font:700 clamp(11px,1vw,13px)/1.35 var(--font-inter);
   box-shadow:0 3px 10px #09041855;
   white-space:nowrap;

@@ -19,7 +19,7 @@ export function launchBlades(canvas: HTMLCanvasElement, motion: {progress:number
   shape.holes.push(hole);
   const geo = new THREE.ExtrudeGeometry(shape,{depth:.045,bevelThickness:.03,bevelSize:.04,bevelSegments:1});
   const steel = new THREE.MeshPhongMaterial({color:0x847e9c,specular:0xffffff,shininess:15});
-  const edge = new THREE.MeshPhongMaterial({color:0xff7733,emissive:0xe94b10});
+  const edge = new THREE.MeshPhongMaterial({color:0xf6bd33,emissive:0xd6a640});
   const blades = Array.from({length:5},()=>{
     const mesh = new THREE.Mesh(geo,[steel,edge]);
     scene.add(mesh);

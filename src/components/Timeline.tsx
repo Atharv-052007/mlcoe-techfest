@@ -17,10 +17,20 @@ export default function Timeline() {
       if(!city) return;
       const rect=section.getBoundingClientRect();
       const p=Math.max(0,Math.min(1,-rect.top/Math.max(1,rect.height-canvas.clientHeight)));
-      const chapter=p*(milestones.length-1);
-      const fraction=chapter%1;
-      city.move(Math.floor(chapter)+fraction*fraction*(3-2*fraction));
-      setActive(Math.round(chapter));
+      const smooth=(v:number)=>{
+        const x=Math.max(0,Math.min(1,v));
+        return x*x*(3-2*x);
+      };
+      // Slow at the gate, then accelerate through it as the second day opens.
+      const approach=smooth((p-.09)/.38);
+      const exit=smooth((p-.5)/.41);
+      city.move((approach+exit)/2);
+      setActive(Math.round(p*(milestones.length-1)));
+      const wipe=smooth((p-.31)/.15);
+      const reveal=smooth((p-.54)/.15);
+      section.style.setProperty("--cut",(wipe-reveal).toString());
+      section.style.setProperty("--night",smooth((p-.43)/.12)*-186+"deg");
+      section.style.setProperty("--seal",String(smooth((p-.39)/.07)-smooth((p-.53)/.07)));
       section.style.setProperty("--progress",p*100+"%");
     }
     function setup(){
@@ -57,6 +67,7 @@ export default function Timeline() {
   return <section id="timeline" ref={area} aria-labelledby="timeline-title">
     <div className="flight">
       <canvas ref={view} aria-hidden="true"/>
+      <svg className="gateCrest" viewBox="0 0 48 48" aria-hidden="true"><use href="#crest"/></svg>
       <div className="cityTitle">
         <div className="label">02 / Techfest 2027</div>
         <h2 id="timeline-title">Timeline</h2>

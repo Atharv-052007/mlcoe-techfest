@@ -24,17 +24,17 @@ export function shrine(canvas: HTMLCanvasElement) {
   const brush=glow.getContext("2d")!;
   const halo=brush.createRadialGradient(32,32,0,32,32,32);
   halo.addColorStop(0,"#fff4ab");
-  halo.addColorStop(.22,"#ff913999");
-  halo.addColorStop(1,"#ff410000");
+  halo.addColorStop(.22,"#f6bd3399");
+  halo.addColorStop(1,"#f6bd3300");
   brush.fillStyle=halo;
   brush.fillRect(0,0,64,64);
   const map=new THREE.CanvasTexture(glow);
   const amber=new THREE.SpriteMaterial({map,blending:THREE.AdditiveBlending,depthWrite:false});
-  const red=0xf03a14, black=0x171328, gold=0xffb13b;
+  const ochre=0xd6a640, black=0x171328, gold=0xf6bd33;
   for(let i=0;i<15;i++){
     const z=-i*8;
     for(const side of [-1,1]){
-      box(side*3,3,z,.48,6,.52,red,-side*.035);
+      box(side*3,3,z,.48,6,.52,ochre,-side*.035);
       box(side*3.08,.55,z,.62,1.1,.65,black);
       box(side*3,4.7,z,.56,.14,.63,gold);
       box(side*4.8,6.21,z,1.8,.32,.93,black,side*.17);
@@ -43,33 +43,33 @@ export function shrine(canvas: HTMLCanvasElement) {
       lamp.position.set(side*2.22,3.66,z+.3);
       lamp.scale.setScalar(2.5);
       scene.add(lamp);
-      box(side*2.22,3.66,z,.44,.78,.44,0xff9350);
+      box(side*2.22,3.66,z,.44,.78,.44,0xf6bd33);
       for(const y of [3.22,4.1]) box(side*2.22,y,z,.55,.11,.55,black);
-      box(side*2.52,.78,z,.17,.17,8,red);
+      box(side*2.52,.78,z,.17,.17,8,ochre);
       box(side*2.52,.9,z,.055,.045,8,gold);
       for(let j=0;j<4;j++) box(side*2.52,.43,z-2*j,.16,.98,.16,black);
       for(let j=0;j<7;j++){
         const h=2+9*Math.abs(Math.sin(i*33+j*17));
         box(side*(7+j*1.35),h/2-2,z-j,1.65,h,2.7,0x26203b);
-        box(side*(7+j*1.35),h-2,z-j,2,.18,3,red);
+        box(side*(7+j*1.35),h-2,z-j,2,.18,3,ochre);
       }
     }
-    box(0,5.95,z,9,.36,.74,red);
+    box(0,5.95,z,9,.36,.74,ochre);
     box(0,6.1,z,8.1,.34,.95,black);
-    box(0,4.98,z,8,.26,.38,red);
+    box(0,4.98,z,8,.26,.38,ochre);
     box(0,5.44,z,.62,1,.45,gold);
     box(0,5.44,z+.04,.52,.88,.46,black);
     for(let j=0;j<10;j++) box(0,-.12,z-j*.8,5.5,.2,.77,j%2?0x332438:0x281d34);
   }
   blocks.count=count;
-  const sun=new THREE.DirectionalLight(0xffb178,3.4);
+  const sun=new THREE.DirectionalLight(0xffdf72,3.4);
   sun.position.set(6,10,6);
   const rim=new THREE.PointLight(0x35ffff,42,16);
   scene.add(blocks,sun,rim,new THREE.HemisphereLight(0xffcccc,0x635cff,1.5));
   const sparks=new THREE.BufferGeometry();
   const positions=Array.from({length:1800},(_,i)=>Math.random()*[17,11,-130][i%3]-(i%3===0?8.5:0));
   sparks.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
-  const fire=new THREE.Points(sparks,new THREE.PointsMaterial({color:0xffac4d,size:.047,transparent:true,blending:THREE.AdditiveBlending}));
+  const fire=new THREE.Points(sparks,new THREE.PointsMaterial({color:0xf6bd33,size:.047,transparent:true,blending:THREE.AdditiveBlending}));
   scene.add(fire);
   const resize=new ResizeObserver(()=>{
     camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);

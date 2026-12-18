@@ -54,7 +54,7 @@ export function useMotion() {
         rotationY: -85, scale: .65, duration: .85, ease: "power3.out",
         scrollTrigger: { trigger: "#prizes", start: "top 75%", once: true }
       });
-      gsap.utils.toArray<HTMLElement>("#tracks h2, .lineupFilters, #faq summary, #register .calendar").forEach(node => {
+      gsap.utils.toArray<HTMLElement>("#tracks h2, .lineupFilters, .faqBody, #register .calendar").forEach(node => {
         gsap.from(node, {
           y: 15, duration: .48, ease: "power2.out", clearProps: "transform",
           scrollTrigger: {trigger:node, start:"top 95%", once:true}

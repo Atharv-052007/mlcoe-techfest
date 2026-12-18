@@ -2,32 +2,32 @@
 @theme inline {
  --font-sans:var(--font-inter);
  --font-display:var(--font-anton);
- --color-flame:#ed421f;
+ --color-flame:#f6bd33;
 }
-:root{--festival-art:url(/anime-collage.jpg);--fire:#ff6035;--ink:#0c0819;--line:#ffffff26;--side:max(6vw,(100vw - 1400px)/2);scroll-behavior:smooth;color-scheme:dark}
+:root{--festival-art:url(/anime-collage.jpg);--paper:#efe8dc;--fire:#f6bd33;--highlight:#ffdf72;--ink:#0c0819;--line:#ffffff26;--side:max(6vw,(100vw - 1400px)/2);scroll-behavior:smooth;color-scheme:dark}
 body{background:var(--ink);color:#fff8e9;font-family:var(--font-inter),sans-serif}
 header,.brand,nav,.actions,.facts,.actions a,.cta,.label,.tape,.tape>div,summary{display:flex;align-items:center}
-header{position:absolute;inset:0 0 auto;z-index:5;padding:0 var(--side);height:86px;justify-content:space-between;background:linear-gradient(#080518dd,transparent);border-bottom:1px solid var(--line)}
+header{position:absolute;inset:0 0 auto;z-index:5;padding:0 var(--side);height:86px;justify-content:space-between;background:var(--paper);color:var(--ink);border-bottom:2px solid var(--ink)}
 .brand,h1,h2,strong,.tape{font-family:var(--font-anton),Impact,sans-serif;text-transform:uppercase}
 .brand{gap:10px;font-size:23px;letter-spacing:.025em}
 .brand svg,#register svg{color:var(--fire);transform:rotate(16deg)}
 nav{gap:3vw}
 header,.actions,#register a{font-size:14px;font-weight:700}
 nav a,.actions a{transition:.25s}
-nav a:hover,.actions a:nth-child(2):hover{color:#ff9869}
+.actions a:nth-child(2):hover{color:var(--highlight)}
 .cta{justify-content:center;background:var(--fire);color:#130b17;gap:22px;padding:0 24px;height:46px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);transition:.25s}
-.cta:hover{background:#ffb34f;transform:translateY(-3px)}
+.cta:hover{background:var(--highlight);transform:translateY(-3px)}
 a span{font-size:21px}
 .menu{display:none}
 #home{min-height:clamp(640px,calc(100svh - 62px),68vw);position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;padding:110px var(--side) 60px}
 .scene,.sparks{position:absolute;inset:0;z-index:-1;pointer-events:none}
 .scene{animation:zoom 18s ease-in-out infinite alternate}
-.sparks i{position:absolute;bottom:-10px;width:7px;height:3px;background:#ff8e3c;box-shadow:0 0 9px #ff3910;animation:rise linear infinite}
+.sparks i{position:absolute;bottom:-10px;width:7px;height:3px;background:var(--fire);box-shadow:0 0 9px var(--fire);animation:rise linear infinite}
 @keyframes rise{0%{transform:translate(0,0)}100%{transform:translate(13vw,-100vh) rotate(390deg);opacity:0}}
 @keyframes zoom{to{transform:scale(1.045)}}
 .intro{animation:enter .7s ease-out}
 @keyframes enter{from{opacity:0;transform:translateY(24px)}}
-.label,small{font:700 13px var(--font-inter);text-transform:uppercase;letter-spacing:.16em;color:#ff845c}
+.label,small{font:700 13px var(--font-inter);text-transform:uppercase;letter-spacing:.16em;color:var(--fire)}
 .label:before{content:"";width:36px;height:3px;margin-right:14px;background:currentColor}
 h1{font-size:11.3vw;line-height:1.15;letter-spacing:-.025em;transform:skew(-7deg);margin:20px 0 36px;text-shadow:4px 5px #2a1034;position:relative}
 h1:after{content:"";position:absolute;inset:auto 1% -6% -2%;height:12%;background:var(--fire);clip-path:polygon(0 57%,25% 18%,100% 0,69% 21%,94% 22%,8% 90%,18% 67%,2% 100%)}
@@ -55,7 +55,7 @@ p{color:#d0c9e0;line-height:1.7;margin:8px 0 22px;max-width:60ch}
 strong{font-size:clamp(28px,4vw,68px)}
 article{grid-template-columns:1fr 2fr;align-items:center}
 #prizes article{grid-template-columns:1fr auto;color:var(--ink);border-color:#160c3340}
-#prizes{background:#ff7947;color:var(--ink)}
+#prizes{background:var(--fire);color:var(--ink)}
 #prizes .label{color:inherit}
 #register{text-align:center}
 #register>*{margin-inline:auto}
@@ -64,12 +64,12 @@ article{grid-template-columns:1fr 2fr;align-items:center}
 article,details,h2{animation:enter both;animation-timeline:view();animation-range:entry 0% entry 80%}
 }
 @media(max-width:850px){
-header{height:68px;background:#0c0819}
+header{height:68px}
 .brand{font-size:19px;gap:6px}
 .brand svg{width:30px}
 header .cta{margin-left:auto;height:38px;font-size:13px;gap:6px;padding:0 16px}
 .menu{display:block;font-size:22px;margin-left:14px}
-nav{display:none;position:absolute;inset:100% 0 auto;background:var(--ink);padding:20px}
+nav{display:none;position:absolute;inset:100% 0 auto;background:var(--paper);padding:20px}
 nav.open{display:flex;flex-direction:column;gap:0}
 nav a{padding:12px}
 #home{padding:clamp(330px,77vw,550px) var(--side) 50px;min-height:0}
