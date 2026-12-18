@@ -4,7 +4,7 @@
  --font-display:var(--font-anton);
  --color-flame:#ed421f;
 }
-:root{--fire:#ff6035;--ink:#0c0819;--line:#ffffff26;--side:max(6vw,(100vw - 1400px)/2);scroll-behavior:smooth;color-scheme:dark}
+:root{--festival-art:url(/anime-collage.jpg);--fire:#ff6035;--ink:#0c0819;--line:#ffffff26;--side:max(6vw,(100vw - 1400px)/2);scroll-behavior:smooth;color-scheme:dark}
 body{background:var(--ink);color:#fff8e9;font-family:var(--font-inter),sans-serif}
 header,.brand,nav,.actions,.facts,.actions a,.cta,.label,.tape,.tape>div,summary{display:flex;align-items:center}
 header{position:absolute;inset:0 0 auto;z-index:5;padding:0 var(--side);height:86px;justify-content:space-between;background:linear-gradient(#080518dd,transparent);border-bottom:1px solid var(--line)}
@@ -21,7 +21,7 @@ a span{font-size:21px}
 .menu{display:none}
 #home{min-height:clamp(640px,calc(100svh - 62px),68vw);position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;padding:110px var(--side) 60px}
 .scene,.sparks{position:absolute;inset:0;z-index:-1;pointer-events:none}
-.scene{background:linear-gradient(90deg,#09061780,transparent 63%),url(/sky-temple.webp) 48% 30%/cover;animation:zoom 18s ease-in-out infinite alternate}
+.scene{animation:zoom 18s ease-in-out infinite alternate}
 .sparks i{position:absolute;bottom:-10px;width:7px;height:3px;background:#ff8e3c;box-shadow:0 0 9px #ff3910;animation:rise linear infinite}
 @keyframes rise{0%{transform:translate(0,0)}100%{transform:translate(13vw,-100vh) rotate(390deg);opacity:0}}
 @keyframes zoom{to{transform:scale(1.045)}}
@@ -73,7 +73,7 @@ nav{display:none;position:absolute;inset:100% 0 auto;background:var(--ink);paddi
 nav.open{display:flex;flex-direction:column;gap:0}
 nav a{padding:12px}
 #home{padding:clamp(330px,77vw,550px) var(--side) 50px;min-height:0}
-.scene{inset:68px 0 auto;height:clamp(320px,87vw,610px);background:linear-gradient(transparent 48%,var(--ink) 99%),url(/sky-temple.webp) 83% top/cover}
+.scene{inset:68px 0 auto;height:clamp(320px,87vw,610px);}
 h1{font-size:19vw;margin:12px 0 28px}
 .label,small{font-size:11px}
 .actions{gap:18px;margin-top:26px}

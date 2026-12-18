@@ -101,14 +101,14 @@ main section#tracks{padding-top:clamp(80px,9vw,150px)}
 #prizes #pool{font-size:clamp(38px,7.5vw,110px);margin:16px 0}
 #prizes p{font-size:17px;color:#ffebda}
 #register a.calendar{margin-top:28px;padding:15px 20px;background:var(--fire);color:#120916;border-radius:3px;text-shadow:none}
- .world .scene{background:linear-gradient(90deg,#080617 0%,#10081bd9 32%,#180b2560 78%),linear-gradient(transparent 50%,#0b0719 100%),url(/sky-temple.webp) 60% center/cover}
+.world .scene{background:linear-gradient(90deg,#080617e8,#10081bc9 34%,#10082170 72%,#10081b87),linear-gradient(transparent 55%,#0b0719dc),var(--festival-art) center/cover no-repeat}
 .heroPortrait{position:absolute;inset:100px 2% 4% 51%;background:url(/goku.webp) center/contain no-repeat;filter:drop-shadow(0 0 22px #7ecbff70)}
 main #tracks,main #faq,main #prizes,main #register{background:linear-gradient(100deg,#0a0719f5,#11091bd9)}
 #faq{position:relative;isolation:isolate}
 .faqPortrait{position:absolute;right:var(--side);top:clamp(60px,8vw,130px);width:min(24vw,350px);aspect-ratio:3/4;z-index:-1;background:url(/Spike_Spiegel.png) center 20%/cover;mask-image:linear-gradient(90deg,transparent,black 24%);clip-path:polygon(18% 0,100% 0,88% 100%,0 100%)}
 #faq details{width:68%}
 @media(max-width:850px){
-  .world .scene{background:linear-gradient(transparent,#0b0719 70%),url(/sky-temple.webp) center top/cover}
+  .world .scene{background:linear-gradient(#0b071999,#0b07195c 35%,#0b0719e6 76%),var(--festival-art) 38% center/cover no-repeat}
 
   .faqPortrait{top:42px;height:126px;width:min(28%,115px)}
   #faq .label{font-size:10px;letter-spacing:.08em}
