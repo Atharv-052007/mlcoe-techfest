@@ -19,7 +19,7 @@
 .portrait {
   position:absolute;
   inset:0;
-  background:linear-gradient(90deg,#080712 2%,#080712aa 25%,transparent 58%),url(/ronin.webp) 46% 20%/cover;
+  background:linear-gradient(90deg,#080712 2%,#080712aa 25%,transparent 58%),url(/sky-temple.webp) 46% 20%/cover;
   transform-origin:62% 22%;
   animation:camera 2.24s cubic-bezier(.65,0,.28,1) both;
 }
@@ -75,7 +75,7 @@
 @keyframes exit {to{opacity:0;visibility:hidden}}
 @keyframes lock {from{overflow:hidden}to{overflow:visible}}
 @media(max-width:850px) and (orientation:portrait) {
-  .portrait {background:url(/ronin.webp) 67% 22%/cover;transform-origin:50% 22%}
+  .portrait {background:url(/sky-temple.webp) 67% 22%/cover;transform-origin:50% 22%}
   .title {top:77%;left:0;width:100%;text-align:center}
   .title div {font-size:14vw}
   .title span {border:0;padding:0;margin-top:10px}

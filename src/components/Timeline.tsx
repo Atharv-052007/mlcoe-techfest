@@ -30,10 +30,14 @@ export default function Timeline() {
       update();
     }
     setup();
+    const size = new ResizeObserver(update);
+    size.observe(document.body);
+    size.observe(canvas);
     query.addEventListener("change",setup);
     window.addEventListener("scroll",update,{passive:true});
     window.addEventListener("resize",update);
     return ()=>{
+      size.disconnect();
       query.removeEventListener("change",setup);
       window.removeEventListener("scroll",update);
       window.removeEventListener("resize",update);
@@ -54,7 +58,7 @@ export default function Timeline() {
     <div className="flight">
       <canvas ref={view} aria-hidden="true"/>
       <div className="cityTitle">
-        <div className="label">02 / The lantern city</div>
+        <div className="label">02 / Techfest 2027</div>
         <h2 id="timeline-title">Timeline</h2>
       </div>
       <ol id="schedule">
@@ -62,8 +66,8 @@ export default function Timeline() {
           <small>{m.date}</small><h3>{m.title}</h3><p>{m.desc}</p>
         </li>)}
       </ol>
-      <div className="cityNav" role="group" aria-label="Jump to milestone">
-        {milestones.map((m,i)=><button key={m.title} aria-label={m.title} aria-current={active===i?"step":undefined} onClick={()=>jump(i)}>0{i+1}</button>)}
+      <div className="cityNav" role="group" aria-label="Jump to festival day">
+        {milestones.map((m,i)=><button key={m.title} aria-label={`Day ${i+1}: ${m.title}`} aria-current={active===i?"step":undefined} onClick={()=>jump(i)}>Day {i+1}</button>)}
       </div>
     </div>
   </section>;

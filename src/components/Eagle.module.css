@@ -1,7 +1,7 @@
 .stage {
   position:absolute;
   z-index:30;
-  top:min(30%, 34svh);
+  top:clamp(30px,4vw,58px);
   left:0;
   width:max-content;
   display:none;
@@ -11,7 +11,7 @@
   user-select:none;
 }
 .bird {
-  width:clamp(86px,11vw,154px);
+  width:clamp(54px,6vw,84px);
   margin-left:-6px;
   filter:drop-shadow(0 5px 7px #13071899);
 }
@@ -42,11 +42,9 @@
 }
 
 @keyframes swoop {
-  0%   {translate:0 0;rotate:8deg}
-  21%  {translate:0 12svh;rotate:1deg}
-  35%  {translate:0 2svh;rotate:-11deg}
-  49%  {translate:0 -8svh;rotate:0deg}
-  64%  {translate:0 6svh;rotate:12deg}
-  77%  {translate:0 16svh;rotate:0deg}
-  100% {translate:0 -6svh;rotate:-12deg}
+  0% {translate:0 -6px;rotate:5deg}
+  25% {translate:0 8px;rotate:0deg}
+  48% {translate:0 -6px;rotate:-4deg}
+  75% {translate:0 8px;rotate:3deg}
+  100% {translate:0 -6px;rotate:-4deg}
 }

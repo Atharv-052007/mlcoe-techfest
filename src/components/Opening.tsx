@@ -38,7 +38,7 @@ export default function Opening() {
       </div>
       <div className={styles.title}>
         <div>{site.festName}</div>
-        <span>{site.city} &nbsp; / &nbsp; {site.datesLabel}</span>
+        <span>{site.college} &nbsp; / &nbsp; {site.datesLabel}</span>
       </div>
       <button type="button" onClick={() => { enter(); setDone(true); }}>Skip intro</button>
       <div className={styles.cue} onAnimationEnd={enter} />

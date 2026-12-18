@@ -91,9 +91,9 @@ export function createCity(canvas: HTMLCanvasElement) {
   function draw(ms:number){
     const t=ms*.0005;
     const beat=progress*Math.PI*2;
-    camera.position.set(1.35*Math.sin(beat),.8*Math.sin(beat*.5),7-progress*30);
+    camera.position.set(1.35*Math.sin(beat),.8*Math.sin(beat*.5),7-progress*92);
     camera.lookAt(0,0,camera.position.z-14);
-    camera.rotateZ(-progress*1.36+.16*Math.sin(beat)+.025*Math.sin(t));
+    camera.rotateZ(-progress*3.7+.16*Math.sin(beat)+.025*Math.sin(t));
     embers.rotation.z=t*.14;
     embers.position.y=Math.sin(t);
     renderer.render(scene,camera);

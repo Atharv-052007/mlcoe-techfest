@@ -1,37 +1,45 @@
+﻿import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useEffect, useState } from "react";
+import { events } from "@/lib/site";
 import Eagle from "./Eagle";
-import { useState } from "react";
-import { tracks } from "@/lib/site";
 
-const portraits = [0, 9, 6, 3, 1, 11, 14, 8];
+const filters = ["All", "FY", "SY", "Internal"] as const;
 
 export default function TrackDeck() {
-  const [selected, select] = useState<number | null>(null);
-
+  const [filter, setFilter] = useState<typeof filters[number]>("All");
+  useEffect(() => {
+    ScrollTrigger.refresh();
+  }, [filter]);
   return (
-    <section id="tracks" aria-labelledby="tracks-title">
+    <section id="tracks" aria-labelledby="events-title">
+      <span id="events" aria-hidden="true" />
       <Eagle />
-      <div className="label">01 / Challenges</div>
-      <h2 id="tracks-title">Choose your track</h2>
+      <div className="label">01 / Competition guide</div>
+      <h2 id="events-title">Find your event</h2>
+      <p className="eligibility">First- and second-year students from any college can enter all six technical competitions, across both FY and SY categories.</p>
+      <div className="lineupFilters" role="group" aria-label="Filter by event category">
+        {filters.map(key => (
+          <button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>
+            {key==="All" ? "All events" : key} <span>{events.filter(e=>key==="All" || key===e.category).length}</span>
+          </button>
+        ))}
+      </div>
+      <p className="feeLine" aria-live="polite">{filter==="Internal" ? "Free entry for MLCOE first-year students only." : "Technical competitions · Registration fees per student to be announced."}</p>
       <ul className="trackGrid">
-        {tracks.map((track, i) => {
-          const portrait = portraits[i];
-          return (
-            <li key={track.name}>
-              <button
-                className="trackCard"
-                aria-pressed={selected === i}
-                onClick={() => select(selected === i ? null : i)}
-              >
-                <small>Track 0{i + 1}</small>
-                <strong>{track.name}</strong>
-                <span className="trackCopy">{track.blurb}</span>
-                <span className="trackArt" aria-hidden="true"
-                  style={{ backgroundPosition: `${(portrait % 4) * 100 / 3}% ${Math.floor(portrait / 4) * 100 / 3}%` }}
-                />
-              </button>
-            </li>
-          );
-        })}
+        {events.map(event=>(
+          <li key={event.id} hidden={filter!=="All" && filter!==event.category} className={event.category==="Internal"?"internalEvent":""}>
+            <div className="trackCard" tabIndex={0}>
+              <small>{event.category} / {event.branch}</small>
+              <h3>{event.name}</h3>
+              {event.proposed && <span className="proposal">Proposed</span>}
+              <span className="trackCopy">{event.blurb}</span>
+              <span className="eventMeta"><b>{event.team}</b><b>{event.duration}</b></span>
+              <span className={"trackArt art-" + event.id} aria-hidden="true" style={{
+                backgroundImage: "url(/" + event.portrait + ")"
+              }}/>
+            </div>
+          </li>
+        ))}
       </ul>
     </section>
   );

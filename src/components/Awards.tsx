@@ -1,4 +1,4 @@
-﻿import { prizes, site } from "@/lib/site";
+﻿
 
 function Trophy({ place }: { place: number }) {
   return (
@@ -20,24 +20,10 @@ function Trophy({ place }: { place: number }) {
 }
 
 export default function Awards() {
-  return (
-    <section id="prizes" aria-labelledby="pool">
-      <div className="label">03 / Prize pool</div>
-      <h2 id="pool" data-pool={site.prizePoolValue}>{site.prizePoolLabel.split(" ")[0]}</h2>
-      <div className="podium">
-        {prizes.slice(0,3).map((p,i) => (
-          <article key={p.rank}>
-            <Trophy place={i+1}/>
-            <div><h3>{p.rank}</h3><strong>{p.amount}</strong></div>
-          </article>
-        ))}
-      </div>
-      <div className="specials">
-        {prizes.slice(3).map(p => (
-          <article key={p.rank}><h3>{p.rank}</h3><strong>{p.amount}</strong></article>
-        ))}
-      </div>
-      <p>Provisional awards. The full prize breakdown is pending confirmation.</p>
-    </section>
-  );
+  return <section id="prizes" aria-labelledby="pool">
+    <div className="label">03 / Prize pool</div>
+    <div className="prizeSeal"><Trophy place={1}/></div>
+    <h2 id="pool">To be announced</h2>
+    <p>The total prize pool and awards for each competition will be revealed here.</p>
+  </section>;
 }

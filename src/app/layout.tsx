@@ -22,7 +22,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: `${site.festName} ${site.edition} | ${site.city}`,
+  title: `${site.festName} ${site.edition} | ${site.college}`,
   description: `${site.festName} ${site.edition} — ${site.durationLabel}. ${site.heroLine}`,
 };
 
