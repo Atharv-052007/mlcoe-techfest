@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Multi-Agent Delegation
+
+Follow [agent.md](./agent.md) for all multi-step tasks: shard work across as many parallel specialist agents as fit cleanly using `delegate_task` targeting Antigravity Gemini 4 Neon (`xhigh`) (`providerInstanceId: "antigravity_6"`, `model: "gemini-4-neon"`, `options: { "thought_level": "xhigh" }`) with strictly non-overlapping file ownership.

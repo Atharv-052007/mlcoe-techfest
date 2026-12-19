@@ -1,27 +1,25 @@
 main{isolation:isolate}
-.world{position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none;background:#0c0819}
-.world .scene{inset:0;height:100%;}
-main section#tracks,main section#prizes,main section#register,main section#faq{background:transparent}
-main section#prizes article{width:min(760px,100%)}
+.world{position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none;background:#0c0819;contain:strict}
+.world .scene{inset:0;height:100%;transform:translate3d(0,0,0);will-change:transform,filter;backface-visibility:hidden;contain:strict}
 #tracks h2{animation:none}
-#tracks,#prizes,#register,#faq{text-shadow:0 2px 10px #090415}
-#faq p,#register p{color:#fff}
+#tracks,#prizes{text-shadow:0 2px 10px #090415}
 section#timeline{padding:0;border:none}
 .flight{position:relative;text-align:center;padding:8svh var(--side);isolation:isolate}
 .flight canvas,.cityNav,.gateCrest{display:none}
 .cityTitle .label{justify-content:center;color:var(--highlight)}
 .cityTitle .label:before{display:none}
-.cityTitle h2{animation:none;font-size:clamp(36px,7svh,86px);margin:8px 0 28px;transform:skew(-6deg)}
+.cityTitle h2{animation:none;font-size:clamp(34px,6.2svh,76px);margin:8px 0 28px;transform:skew(-6deg)}
 #schedule{list-style:none;margin:auto;padding:0;max-width:620px}
 #schedule li{padding:28px 15px;border-top:1px solid #f6bd3377}
-#schedule h3{font:clamp(30px,4vw,64px)/1.09 var(--font-anton);text-transform:uppercase;margin:16px 0;text-wrap:balance}
+#schedule h3{font:700 clamp(28px,3.4vw,54px)/1.08 var(--font-space-grotesk),system-ui,sans-serif;letter-spacing:-.025em;text-transform:uppercase;margin:16px 0;text-wrap:balance}
 #schedule p{color:#fff4e6;margin:auto;max-width:44ch;text-wrap:balance}
 #schedule small{color:var(--highlight);background:#180b1de0;padding:6px 12px;line-height:2}
-.immersive .flight canvas{filter:hue-rotate(var(--night,0deg))}
+.immersive .flight canvas{filter:hue-rotate(var(--night,0deg));will-change:filter}
 .immersive .gateCrest{
   display:block;position:absolute;width:min(23vw,18svh);height:auto;color:var(--paper);
   opacity:var(--seal,0);transform:scale(calc(.3 + var(--seal,0) * .7));
   filter:drop-shadow(0 0 14px var(--fire)) hue-rotate(var(--night,0deg));
+  will-change:transform,opacity;
 }
 .immersive .flight{height:100svh;position:sticky;top:0;display:flex;align-items:center;justify-content:center;padding:0 5vw;overflow:hidden}
 .immersive canvas,.immersive .flight:before{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:-2}
@@ -32,17 +30,17 @@ section#timeline{padding:0;border:none}
 .immersive #schedule .current{
   display:block;opacity:calc(1 - var(--cut,0));
   transform:perspective(850px) translateZ(calc(-400px * var(--cut,0))) rotateX(calc(48deg * var(--cut,0)));
+  will-change:transform,opacity;
 }
 .immersive #schedule .current:last-child{transform:perspective(850px) translateZ(calc(260px * var(--cut,0))) rotateX(calc(-30deg * var(--cut,0)))}
 .immersive #schedule small{display:inline-block;filter:hue-rotate(var(--night,0deg))}
-.immersive .cityNav{display:flex;position:absolute;bottom:7svh;justify-content:space-between;width:min(85%,510px)}
+.immersive .cityNav{display:flex;position:absolute;bottom:7svh;justify-content:space-between;width:min(75vw,340px)}
 .cityNav:before{content:"";position:absolute;left:22px;right:22px;top:50%;height:2px;z-index:-1;background:linear-gradient(90deg,var(--fire) var(--progress,0%),#ffffff50 0)}
-.cityNav button{width:46px;height:46px;color:#fff1d3;background:#160c22;border:1px solid var(--highlight);border-radius:50%;font:17px var(--font-anton);transition:.25s}
+.cityNav button{width:92px;height:46px;color:#fff1d3;background:#160c22;border:1px solid var(--highlight);border-radius:4px;font:700 14px var(--font-space-grotesk),system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;transition:transform .25s,background-color .25s,color .25s,box-shadow .25s}
 .cityNav button:is(:hover,[aria-current]){transform:scale(1.12);background:var(--fire);color:#170e22;box-shadow:0 0 26px #f6bd33aa}
 @media(max-width:850px){
-
 #schedule p{font-size:14px}
 #schedule small{font-size:11px}
 .immersive .flight:before{background:linear-gradient(#0c061bba,transparent 19%,#090419db 37%,#090419db 62%,transparent 79%,#0c061bdd)}
 }
-@media(prefers-reduced-motion:reduce){.world .scene{filter:brightness(.58)}}
+@media(prefers-reduced-motion:reduce){.world .scene{filter:brightness(.58);will-change:auto}}

@@ -14,7 +14,7 @@ function Trophy({ place }: { place: number }) {
       <path d="M45 36H115L105 78 85 96V108L105 119H55L75 108V96L55 78Z" fill="currentColor"/>
       <path d="M80 41H109L100 75 80 92Z" fill="#150b1e" opacity=".26"/>
       <path d="M41 29H119M54 125H106" stroke="currentColor" strokeWidth="5"/>
-      <text x="80" y="73" textAnchor="middle" fill="#1a1122" fontSize="32" fontFamily="var(--font-anton)">{place}</text>
+      <text x="80" y="73" textAnchor="middle" fill="#1a1122" fontSize="32" fontWeight="700" fontFamily="var(--font-space-grotesk), sans-serif">{place}</text>
     </svg>
   );
 }

@@ -19,18 +19,33 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
     const lenis = new Lenis({ anchors: true, autoRaf: false, lerp: 0.09 });
     setLenisInstance(lenis);
 
-    lenis.on("scroll", ScrollTrigger.update);
+    const unsubscribeScroll = lenis.on("scroll", ScrollTrigger.update);
     const update = (time: number) => {
       lenis.raf(time * 1000);
     };
     gsap.ticker.add(update);
     gsap.ticker.lagSmoothing(0);
 
-    const refresh = () => ScrollTrigger.refresh();
-    window.addEventListener("load", refresh);
+    let refreshTimer = 0;
+    const scheduleRefresh = () => {
+      window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        refreshTimer = 0;
+        ScrollTrigger.refresh();
+      }, 120);
+    };
+
+    const listeningForLoad = document.readyState !== "complete";
+    if (listeningForLoad) {
+      window.addEventListener("load", scheduleRefresh, { once: true, passive: true });
+    }
 
     return () => {
-      window.removeEventListener("load", refresh);
+      if (listeningForLoad) {
+        window.removeEventListener("load", scheduleRefresh);
+      }
+      window.clearTimeout(refreshTimer);
+      unsubscribeScroll();
       gsap.ticker.remove(update);
       lenis.destroy();
       setLenisInstance(null);

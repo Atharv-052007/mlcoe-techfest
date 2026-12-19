@@ -1,38 +1,66 @@
-﻿import { useEffect, useState } from "react";
+﻿"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
 import { site } from "@/lib/site";
 import styles from "./Opening.module.css";
 
-function enter() {
-  window.dispatchEvent(new Event("akatsukhi:enter"));
-}
-
 export default function Opening() {
   const [done, setDone] = useState(false);
+  const enteredRef = useRef(false);
+  const timeoutRef = useRef(0);
+  const frameRef = useRef(0);
+
+  const dispatchEnter = useCallback(() => {
+    if (enteredRef.current) return;
+    enteredRef.current = true;
+    window.dispatchEvent(new Event("techzest:enter"));
+  }, []);
+
+  const finish = useCallback(() => {
+    if (timeoutRef.current) {
+      window.clearTimeout(timeoutRef.current);
+      timeoutRef.current = 0;
+    }
+    if (frameRef.current) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = 0;
+    }
+    dispatchEnter();
+    setDone(true);
+  }, [dispatchEnter]);
 
   useEffect(() => {
     if (done) return;
-    const finish = () => {
-      enter();
-      setDone(true);
-    };
-    const skip = (event: KeyboardEvent) => {
-      if (event.key === "Escape" || event.key === "Tab") finish();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" || event.key === "Tab") {
+        finish();
+      }
     };
     if (window.location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const frame = requestAnimationFrame(finish);
-      return () => cancelAnimationFrame(frame);
+      frameRef.current = requestAnimationFrame(finish);
+      return () => {
+        cancelAnimationFrame(frameRef.current);
+        frameRef.current = 0;
+      };
     }
-    window.addEventListener("keydown", skip);
-    const timeout = window.setTimeout(finish, 2600);
+    window.addEventListener("keydown", onKeyDown);
+    timeoutRef.current = window.setTimeout(finish, 2400);
     return () => {
-      clearTimeout(timeout);
-      window.removeEventListener("keydown", skip);
+      window.clearTimeout(timeoutRef.current);
+      timeoutRef.current = 0;
+      window.removeEventListener("keydown", onKeyDown);
     };
-  }, [done]);
+  }, [done, finish]);
 
   if (done) return null;
   return (
-    <div className={styles.opening} data-opening="">
+    <div
+      className={styles.opening}
+      data-opening=""
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget) finish();
+      }}
+    >
       <div className={styles.panel} aria-hidden="true">
         <div className={styles.portrait} />
       </div>
@@ -40,8 +68,8 @@ export default function Opening() {
         <div>{site.festName}</div>
         <span>{site.college} &nbsp; / &nbsp; {site.datesLabel}</span>
       </div>
-      <button type="button" onClick={() => { enter(); setDone(true); }}>Skip intro</button>
-      <div className={styles.cue} onAnimationEnd={enter} />
+      <button type="button" onClick={finish}>Skip intro</button>
+      <div className={styles.cue} onAnimationEnd={dispatchEnter} />
     </div>
   );
 }

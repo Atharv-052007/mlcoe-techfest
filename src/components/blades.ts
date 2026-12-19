@@ -25,79 +25,221 @@ function flatBlades(canvas: HTMLCanvasElement) {
   return () => { resize.disconnect(); layer.remove(); };
 }
 
-export function launchBlades(canvas: HTMLCanvasElement, motion: {progress:number}) {
-  const context = canvas.getContext("webgl2", { alpha:true, antialias:true });
+export function launchBlades(canvas: HTMLCanvasElement, motion: { progress: number }) {
+  const context = canvas.getContext("webgl2", {
+    alpha: true,
+    antialias: true,
+    powerPreference: "high-performance",
+    stencil: false,
+  });
   if (!context) return flatBlades(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, context, alpha:true, antialias:true });
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    context,
+    alpha: true,
+    antialias: true,
+    powerPreference: "high-performance",
+    stencil: false,
+  });
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(50,1,.05,25);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 25);
   camera.position.z = 6;
+  const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const halfHeights = [0, 1, 2, 3, 4].map((i) => (6 + i * 0.5) * tanHalfFov);
+  const bladeSizeFactors = [0, 1, 2, 3, 4].map((i) => 1 + 0.12 * (i % 3));
   const shape = new THREE.Shape();
-  for (let i=0;i<4;i++) {
-    const a = i*Math.PI/2;
-    if (!i) shape.moveTo(1,0);
-    shape.lineTo(.27*Math.cos(a+.55),.27*Math.sin(a+.55));
-    shape.lineTo(Math.cos(a+Math.PI/2),Math.sin(a+Math.PI/2));
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2;
+    if (!i) shape.moveTo(1, 0);
+    shape.lineTo(0.27 * Math.cos(a + 0.55), 0.27 * Math.sin(a + 0.55));
+    shape.lineTo(Math.cos(a + Math.PI / 2), Math.sin(a + Math.PI / 2));
   }
   const hole = new THREE.Path();
-  hole.absarc(0,0,.11,0,Math.PI*2,true);
+  hole.absarc(0, 0, 0.11, 0, Math.PI * 2, true);
   shape.holes.push(hole);
-  const geo = new THREE.ExtrudeGeometry(shape,{depth:.045,bevelThickness:.03,bevelSize:.04,bevelSegments:1});
-  const steel = new THREE.MeshPhongMaterial({color:0x847e9c,specular:0xffffff,shininess:15});
-  const edge = new THREE.MeshPhongMaterial({color:0xf6bd33,emissive:0xd6a640});
-  const blades = Array.from({length:5},()=>{
-    const mesh = new THREE.Mesh(geo,[steel,edge]);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.045,
+    bevelThickness: 0.03,
+    bevelSize: 0.04,
+    bevelSegments: 1,
+  });
+  const steel = new THREE.MeshPhongMaterial({ color: 0x847e9c, specular: 0xffffff, shininess: 15 });
+  const edge = new THREE.MeshPhongMaterial({ color: 0xf6bd33, emissive: 0xd6a640 });
+  const blades = Array.from({ length: 5 }, () => {
+    const mesh = new THREE.Mesh(geo, [steel, edge]);
     scene.add(mesh);
     return mesh;
   });
-  const light = new THREE.DirectionalLight(0xffebce,4);
-  light.position.set(3,5,4);
-  scene.add(light,new THREE.AmbientLight(0xe2cfff,1.2));
-  const resize = new ResizeObserver(()=>{
-    camera.aspect = canvas.clientWidth / Math.max(canvas.clientHeight,1);
-    camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-    renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
-  });
-  resize.observe(canvas);
-  let pointer = 0;
-  const steer = (e:PointerEvent)=>{pointer=e.clientX/innerWidth-.5};
-  window.addEventListener("pointermove",steer);
-  const visible = new IntersectionObserver(([entry])=>{
-    renderer.setAnimationLoop(entry.isIntersecting ? draw : null);
-  });
-  let cleared=false;
-  function draw(ms:number){
-    const t=ms/1000, p=motion.progress;
-    if (p >= .9) {
-      if (!cleared) renderer.clear();
-      cleared=true;
+  const light = new THREE.DirectionalLight(0xffebce, 4);
+  light.position.set(3, 5, 4);
+  light.matrixAutoUpdate = false;
+  light.updateMatrix();
+  const ambient = new THREE.AmbientLight(0xe2cfff, 1.2);
+  ambient.matrixAutoUpdate = false;
+  ambient.updateMatrix();
+  scene.add(light, ambient);
+
+  let isIntersecting = false;
+  let pausedByProgress = false;
+  let scrollListening = false;
+  let wakeRaf = 0;
+  let wakeChecks = 0;
+  let cleared = false;
+  let disposed = false;
+
+  function cancelWake() {
+    if (wakeRaf) {
+      cancelAnimationFrame(wakeRaf);
+      wakeRaf = 0;
+    }
+    wakeChecks = 0;
+  }
+
+  function checkWake() {
+    wakeRaf = 0;
+    if (disposed || !isIntersecting || document.hidden) {
+      wakeChecks = 0;
       return;
     }
-    cleared=false;
-    blades.forEach((mesh,i)=>{
-      const mobile=camera.aspect<1.05;
-      const [x,y]=(mobile?narrow:wide)[i];
-      const depth=6+i*.5;
-      const halfHeight=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-      const angle=p*2.5+pointer*.07;
-      const dx=(2*x-1)*camera.aspect, dy=1-2*y;
-      const radius=halfHeight*(1-p*.86);
-      mesh.position.set(
-        (dx*Math.cos(angle)-dy*Math.sin(angle))*radius,
-        (dy*Math.cos(angle)+dx*Math.sin(angle))*radius+.055*Math.sin(t+i),
-        p*12-i*.5
-      );
-      mesh.rotation.set(.45*Math.cos(t+i),.45+pointer*.6,t*(1+i*.23)+p*9);
-      mesh.scale.setScalar(halfHeight*(mobile ? .072 : .103)*(1+.12*(i%3)));
-    });
-    renderer.render(scene,camera);
+    if (motion.progress < 0.9) {
+      pausedByProgress = false;
+      syncLoop();
+      return;
+    }
+    if (--wakeChecks > 0) {
+      wakeRaf = requestAnimationFrame(checkWake);
+    }
   }
+
+  function scheduleWake() {
+    if (disposed || !isIntersecting || document.hidden) return;
+    if (motion.progress < 0.9) {
+      pausedByProgress = false;
+      syncLoop();
+      return;
+    }
+    // GSAP ScrollTrigger updates motion.progress on the next animation frame.
+    wakeChecks = 2;
+    if (!wakeRaf) {
+      wakeRaf = requestAnimationFrame(checkWake);
+    }
+  }
+
+  const onScrollWake = () => scheduleWake();
+
+  function setScrollWake(active: boolean) {
+    if (active === scrollListening) return;
+    scrollListening = active;
+    if (active) {
+      window.addEventListener("scroll", onScrollWake, { passive: true });
+    } else {
+      window.removeEventListener("scroll", onScrollWake);
+      cancelWake();
+    }
+  }
+
+  function syncLoop() {
+    if (disposed || !isIntersecting || document.hidden) {
+      renderer.setAnimationLoop(null);
+      setScrollWake(false);
+      return;
+    }
+    if (pausedByProgress && motion.progress < 0.9) {
+      pausedByProgress = false;
+    }
+    if (pausedByProgress) {
+      renderer.setAnimationLoop(null);
+      setScrollWake(true);
+    } else {
+      setScrollWake(false);
+      renderer.setAnimationLoop(draw);
+    }
+  }
+
+  const resize = new ResizeObserver(() => {
+    const width = canvas.clientWidth,
+      height = canvas.clientHeight;
+    if (!width || !height) return;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    renderer.setSize(width, height, false);
+    if (pausedByProgress && isIntersecting && !document.hidden) scheduleWake();
+  });
+  resize.observe(canvas);
+
+  let pointer = 0;
+  const steer = (e: PointerEvent) => {
+    pointer = e.clientX / (innerWidth || 1) - 0.5;
+  };
+  window.addEventListener("pointermove", steer, { passive: true });
+
+  function draw(ms: number) {
+    const t = ms / 1000,
+      p = motion.progress;
+    if (p >= 0.9) {
+      if (!cleared) {
+        renderer.clear();
+        cleared = true;
+      }
+      pausedByProgress = true;
+      syncLoop();
+      return;
+    }
+    cleared = false;
+    const mobile = camera.aspect < 1.05;
+    const anchors = mobile ? narrow : wide;
+    const angle = p * 2.5 + pointer * 0.07;
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
+    const scaleBase = mobile ? 0.072 : 0.103;
+    const radiusScale = 1 - p * 0.86;
+    const rotY = 0.45 + pointer * 0.6;
+    const zBase = p * 12;
+    const rotZBase = p * 9;
+    for (let i = 0; i < blades.length; i++) {
+      const mesh = blades[i];
+      const [x, y] = anchors[i];
+      const halfHeight = halfHeights[i];
+      const dx = (2 * x - 1) * camera.aspect,
+        dy = 1 - 2 * y;
+      const radius = halfHeight * radiusScale;
+      const phase = t + i;
+      mesh.position.set(
+        (dx * cosA - dy * sinA) * radius,
+        (dy * cosA + dx * sinA) * radius + 0.055 * Math.sin(phase),
+        zBase - i * 0.5
+      );
+      mesh.rotation.set(0.45 * Math.cos(phase), rotY, t * (1 + i * 0.23) + rotZBase);
+      mesh.scale.setScalar(halfHeight * scaleBase * bladeSizeFactors[i]);
+    }
+    renderer.render(scene, camera);
+  }
+
+  const visible = new IntersectionObserver(([entry]) => {
+    isIntersecting = entry.isIntersecting;
+    syncLoop();
+    if (pausedByProgress && isIntersecting && !document.hidden) scheduleWake();
+  });
   visible.observe(canvas);
-  return ()=>{
-    visible.disconnect();resize.disconnect();
-    window.removeEventListener("pointermove",steer);
+
+  const onVisibilityChange = () => {
+    syncLoop();
+    if (pausedByProgress && isIntersecting && !document.hidden) scheduleWake();
+  };
+  document.addEventListener("visibilitychange", onVisibilityChange);
+
+  return () => {
+    disposed = true;
+    visible.disconnect();
+    resize.disconnect();
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    window.removeEventListener("pointermove", steer);
+    setScrollWake(false);
     renderer.setAnimationLoop(null);
-    geo.dispose();steel.dispose();edge.dispose();renderer.dispose();
+    geo.dispose();
+    steel.dispose();
+    edge.dispose();
+    renderer.dispose();
   };
 }

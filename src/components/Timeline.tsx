@@ -1,87 +1,165 @@
+"use client";
+
 import { useEffect, useRef, useState } from "react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { milestones } from "@/lib/site";
 import { getLenisInstance } from "@/lib/scroll";
-import { createCity } from "./city";
+import type { createCity } from "./city";
 
 export default function Timeline() {
   const area = useRef<HTMLElement>(null);
   const view = useRef<HTMLCanvasElement>(null);
-  const [active,setActive] = useState(0);
+  const activeRef = useRef(0);
+  const [active, setActive] = useState(0);
 
-  useEffect(()=>{
-    const section=area.current!;
-    const canvas=view.current!;
-    const query=matchMedia("(prefers-reduced-motion:no-preference)");
-    let city:ReturnType<typeof createCity>;
-    let ready=false;
-    let lastProgress=-1;
-    function update(){
-      if(!ready) return;
-      const rect=section.getBoundingClientRect();
-      const p=Math.max(0,Math.min(1,-rect.top/Math.max(1,rect.height-canvas.clientHeight)));
-      if(p===lastProgress) return;
-      lastProgress=p;
-      const smooth=(v:number)=>{
-        const x=Math.max(0,Math.min(1,v));
-        return x*x*(3-2*x);
-      };
+  useEffect(() => {
+    const section = area.current;
+    const canvas = view.current;
+    if (!section || !canvas) return;
+    const query = matchMedia("(prefers-reduced-motion: no-preference)");
+    let city: ReturnType<typeof createCity>;
+    let ready = false;
+    let loading = false;
+    let cancelled = false;
+    let setupVersion = 0;
+    let lastProgress = -1;
+    let sectionTop = 0;
+    let scrollRange = 1;
+    let pendingFrame = 0;
+
+    const sectionEl = section;
+    const canvasEl = canvas;
+
+    function smooth(v: number) {
+      const x = Math.max(0, Math.min(1, v));
+      return x * x * (3 - 2 * x);
+    }
+
+    function measure() {
+      const rect = sectionEl.getBoundingClientRect();
+      sectionTop = rect.top + window.scrollY;
+      scrollRange = Math.max(1, rect.height - canvasEl.clientHeight);
+    }
+
+    function update() {
+      pendingFrame = 0;
+      if (!ready) return;
+      const p = Math.max(0, Math.min(1, (window.scrollY - sectionTop) / scrollRange));
+      if (p === lastProgress) return;
+      lastProgress = p;
       // Slow at the gate, then accelerate through it as the second day opens.
-      const approach=smooth((p-.09)/.38);
-      const exit=smooth((p-.5)/.41);
-      const travel=(approach+exit)/2;
+      const approach = smooth((p - 0.09) / 0.38);
+      const exit = smooth((p - 0.5) / 0.41);
+      const travel = (approach + exit) / 2;
       city?.move(travel);
-      if(!city) section.style.setProperty("--travel",String(travel));
-      setActive(Math.round(p*(milestones.length-1)));
-      const wipe=smooth((p-.31)/.15);
-      const reveal=smooth((p-.54)/.15);
-      section.style.setProperty("--cut",(wipe-reveal).toString());
-      section.style.setProperty("--night",smooth((p-.43)/.12)*-186+"deg");
-      section.style.setProperty("--seal",String(smooth((p-.39)/.07)-smooth((p-.53)/.07)));
-      section.style.setProperty("--progress",p*100+"%");
+      if (!city) sectionEl.style.setProperty("--travel", String(travel));
+      const nextActive = Math.round(p * (milestones.length - 1));
+      if (nextActive !== activeRef.current) {
+        activeRef.current = nextActive;
+        setActive(nextActive);
+      }
+      const wipe = smooth((p - 0.31) / 0.15);
+      const reveal = smooth((p - 0.54) / 0.15);
+      sectionEl.style.setProperty("--cut", (wipe - reveal).toString());
+      sectionEl.style.setProperty("--night", smooth((p - 0.43) / 0.12) * -186 + "deg");
+      sectionEl.style.setProperty("--seal", String(smooth((p - 0.39) / 0.07) - smooth((p - 0.53) / 0.07)));
+      sectionEl.style.setProperty("--progress", p * 100 + "%");
     }
-    // Reserve the sticky section immediately, but build its geometry only on approach.
-    const approachObserver=new IntersectionObserver(([entry])=>{
-      if(!query.matches || !entry.isIntersecting || ready) return;
+
+    function scheduleUpdate() {
+      if (!ready || pendingFrame) return;
+      pendingFrame = requestAnimationFrame(update);
+    }
+
+    function remeasure() {
+      if (!query.matches) return;
+      measure();
+      lastProgress = -1;
+      if (ready) scheduleUpdate();
+    }
+
+    // Reserve the sticky section immediately, and load/build WebGL geometry only on approach.
+    const approachObserver = new IntersectionObserver(
+      async ([entry]) => {
+        if (!query.matches || !entry?.isIntersecting || ready || loading) return;
+        loading = true;
+        approachObserver.disconnect();
+        const version = setupVersion;
+        try {
+          const { createCity } = await import("./city");
+          if (cancelled || version !== setupVersion || !query.matches) return;
+          city = createCity(canvasEl);
+        } catch {
+          if (cancelled || version !== setupVersion || !query.matches) return;
+          city = undefined;
+        }
+        loading = false;
+        measure();
+        ready = true;
+        lastProgress = -1;
+        sectionEl.classList.toggle("flatFlight", !city);
+        update();
+      },
+      { rootMargin: "100% 0px" }
+    );
+
+    function setup() {
+      setupVersion++;
       approachObserver.disconnect();
-      city=createCity(canvas);
-      ready=true;
-      section.classList.toggle("flatFlight",!city);
-      update();
-    },{rootMargin:"100% 0px"});
-    function setup(){
-      approachObserver.disconnect();
+      if (pendingFrame) {
+        cancelAnimationFrame(pendingFrame);
+        pendingFrame = 0;
+      }
       city?.dispose();
-      city=undefined;
-      ready=false;
-      section.classList.remove("flatFlight");
-      lastProgress=-1;
-      section.classList.toggle("immersive",query.matches);
-      if(query.matches) approachObserver.observe(section);
+      city = undefined;
+      ready = false;
+      loading = false;
+      sectionEl.classList.remove("flatFlight");
+      lastProgress = -1;
+      sectionEl.classList.toggle("immersive", query.matches);
+      if (query.matches) {
+        measure();
+        approachObserver.observe(sectionEl);
+      }
     }
+
     setup();
-    const size = new ResizeObserver(update);
-    size.observe(document.body);
+    const size = new ResizeObserver(remeasure);
+    size.observe(section);
     size.observe(canvas);
-    query.addEventListener("change",setup);
-    window.addEventListener("scroll",update,{passive:true});
-    window.addEventListener("resize",update);
-    return ()=>{
+    query.addEventListener("change", setup);
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", remeasure, { passive: true });
+    ScrollTrigger.addEventListener("refresh", remeasure);
+
+    return () => {
+      cancelled = true;
+      setupVersion++;
+      if (pendingFrame) {
+        cancelAnimationFrame(pendingFrame);
+        pendingFrame = 0;
+      }
       approachObserver.disconnect();
       size.disconnect();
-      query.removeEventListener("change",setup);
-      window.removeEventListener("scroll",update);
-      window.removeEventListener("resize",update);
+      query.removeEventListener("change", setup);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", remeasure);
+      ScrollTrigger.removeEventListener("refresh", remeasure);
       city?.dispose();
-      section.classList.remove("immersive","flatFlight");
+      city = undefined;
+      section.classList.remove("immersive", "flatFlight");
     };
-  },[]);
+  }, []);
 
-  function jump(i:number){
-    const rect=area.current!.getBoundingClientRect();
-    const top=window.scrollY+rect.top+(rect.height-view.current!.clientHeight)*i/(milestones.length-1);
-    const lenis=getLenisInstance();
-    if(lenis) lenis.scrollTo(top,{duration:1.15});
-    else window.scrollTo({top,behavior:"smooth"});
+  function jump(i: number) {
+    const section = area.current;
+    const canvas = view.current;
+    if (!section || !canvas) return;
+    const rect = section.getBoundingClientRect();
+    const top = window.scrollY + rect.top + (rect.height - canvas.clientHeight) * i / (milestones.length - 1);
+    const lenis = getLenisInstance();
+    if (lenis) lenis.scrollTo(top, { duration: 1.15 });
+    else window.scrollTo({ top, behavior: "smooth" });
   }
 
   return <section id="timeline" ref={area} aria-labelledby="timeline-title">
@@ -89,7 +167,7 @@ export default function Timeline() {
       <canvas ref={view} aria-hidden="true"/>
       <svg className="gateCrest" viewBox="0 0 48 48" aria-hidden="true"><use href="#crest"/></svg>
       <div className="cityTitle">
-        <div className="label">02 / Techfest 2027</div>
+        <div className="label">02 / MLCOE TechZest 2027</div>
         <h2 id="timeline-title">Timeline</h2>
       </div>
       <ol id="schedule">
@@ -98,7 +176,7 @@ export default function Timeline() {
         </li>)}
       </ol>
       <div className="cityNav" role="group" aria-label="Jump to festival day">
-        {milestones.map((m,i)=><button key={m.title} aria-label={`Day ${i+1}: ${m.title}`} aria-current={active===i?"step":undefined} onClick={()=>jump(i)}>Day {i+1}</button>)}
+        {milestones.map((m,i)=><button key={m.title} type="button" aria-label={`Day ${i+1}: ${m.title}`} aria-current={active===i?"step":undefined} onClick={()=>jump(i)}>Day {i+1}</button>)}
       </div>
     </div>
   </section>;

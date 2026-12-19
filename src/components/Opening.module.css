@@ -3,9 +3,11 @@
   .opening {
     display:grid;place-items:center;position:fixed;inset:0;overflow:hidden;
     background:#090812;color:var(--paper);z-index:100;
+    contain:strict;overscroll-behavior:contain;will-change:opacity;
     animation:exit .48s 1.78s both;
   }
-  html:has(.opening){animation:lock 2.26s step-end}
+  .panel,.portrait,.title{will-change:clip-path,transform,opacity;backface-visibility:hidden}
+  html:has(> body > main > .opening){animation:lock 2.26s step-end}
 }
 .panel,.portrait{position:absolute;inset:0}
 .panel{animation:aperture 2.22s cubic-bezier(.72,0,.2,1) both}
@@ -18,8 +20,8 @@
   animation:lettering 1.84s both;
 }
 .title div{
-  font:400 min(17.7vw,30svh)/1.2 var(--font-anton);
-  text-align:center;letter-spacing:-.02em;transform:skew(-6deg);
+  font:700 min(14.2vw,25svh)/1.12 var(--font-space-grotesk),system-ui,sans-serif;
+  text-align:center;letter-spacing:-.03em;transform:skew(-6deg);
   background:linear-gradient(110deg,#ffcc54aa,transparent 48%,#fff1cb55),var(--festival-art) 50% 0%/cover;
   background-clip:text;color:transparent;
   -webkit-text-stroke:clamp(1px,.14vw,3px) var(--paper);
@@ -27,12 +29,12 @@
 }
 .title span{
   display:flex;align-items:center;gap:2vw;
-  font:700 clamp(10px,1.1vw,18px) var(--font-inter);
+  font:700 clamp(10px,1.05vw,16px) var(--font-jetbrains),monospace;
   letter-spacing:.14em;text-transform:uppercase;
 }
 .title span:before,.title span:after{
   content:"";height:5px;flex:1;background:var(--fire);
-  transform-origin:left;animation:bar 1.2s ease-out both;
+  transform-origin:left;will-change:transform;animation:bar 1.2s ease-out both;
 }
 .title span:after{transform-origin:right}
 .opening button{
@@ -41,17 +43,17 @@
 }
 .cue{position:absolute;animation:signal 1.85s}
 @keyframes signal{from{opacity:0}to{opacity:1}}
-@keyframes bar{from{transform:scaleX(0)}}
+@keyframes bar{from{transform:scale3d(0,1,1)}to{transform:scale3d(1,1,1)}}
 @keyframes scan{to{background-position:50% 0%,50% 100%}}
 @keyframes aperture{
   0%,54%{clip-path:polygon(0 58%,100% 42%,100% 42%,0 58%)}
   100%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
 }
-@keyframes camera{from{transform:scale(1.8)}to{transform:none}}
+@keyframes camera{from{transform:scale3d(1.8,1.8,1)}to{transform:scale3d(1,1,1)}}
 @keyframes lettering{
-  0%{opacity:0;transform:scale(.8);clip-path:inset(0 100% 0 -10%)}
-  25%,72%{opacity:1;transform:none;clip-path:inset(0 -10%)}
-  100%{opacity:0;transform:scale(1.75)}
+  0%{opacity:0;transform:scale3d(.8,.8,1);clip-path:inset(0 100% 0 -10%)}
+  25%,72%{opacity:1;transform:scale3d(1,1,1);clip-path:inset(0 -10%)}
+  100%{opacity:0;transform:scale3d(1.75,1.75,1)}
 }
 @keyframes exit{to{opacity:0;visibility:hidden}}
 @keyframes lock{from{overflow:hidden}to{overflow:visible}}

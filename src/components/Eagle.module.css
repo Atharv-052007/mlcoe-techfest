@@ -9,6 +9,7 @@
   justify-content:center;
   pointer-events:none;
   user-select:none;
+  contain:layout style;
 }
 .bird {
   width:clamp(54px,6vw,84px);
@@ -21,16 +22,16 @@
   border-radius:5px;
   padding:6px 10px;
   color:var(--fire);
-  font:700 clamp(11px,1vw,13px)/1.35 var(--font-inter);
+  font:700 clamp(11px,1vw,13px)/1.35 var(--font-jakarta),system-ui,sans-serif;
   box-shadow:0 3px 10px #09041855;
   white-space:nowrap;
 }
 .ribbon span {display:block;color:#fff4df;font-weight:500}
 .near,.far { transform-origin:82px 90px }
 @media(prefers-reduced-motion:no-preference){
-  .fly { display:flex; animation:cross 9s linear both, swoop 9s ease-in-out both }
+  .fly { display:flex; will-change:transform; animation:cross 9s linear both, swoop 9s ease-in-out both }
   .fly .near { animation:beat 1s ease-in-out 9 }
-  .fly .far { animation:beat 1s -.09s ease-in-out 9;translate:12px -4px }
+  .fly .far { animation:beat 1s -.09s ease-in-out 9; translate:12px -4px }
 }
 @keyframes beat {
   0%,100% { transform:rotate(5deg) scaleY(1) }
@@ -40,7 +41,6 @@
   from {transform:translate3d(-100%,-50%,0)}
   to {transform:translate3d(100vw,-50%,0);visibility:hidden}
 }
-
 @keyframes swoop {
   0% {translate:0 -6px;rotate:5deg}
   25% {translate:0 8px;rotate:0deg}
