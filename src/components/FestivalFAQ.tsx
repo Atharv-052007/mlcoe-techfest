@@ -24,7 +24,7 @@ const topics = [
   {
     title: "Registration",
     items: [
-      ["Where do I register?", "Check the registration section below for the latest entry information and the sign-up link when it opens."],
+      ["Where do I register?", "Click Register in the top navigation bar or in the registration section below to open the MLCOE TechZest registration page."],
       ["How much does it cost?", "The fee per student for technical competitions and Esports is yet to be announced. The proposed EggVerse activity is free."],
       ["How do I save the dates?", "Use the calendar download below to add both festival days to your calendar. Saving the dates does not register your team."],
     ],

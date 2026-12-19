@@ -6,8 +6,12 @@ import { site } from "@/lib/site";
 import styles from "./Opening.module.css";
 
 export default function Opening() {
-  const [done, setDone] = useState(false);
-  const enteredRef = useRef(false);
+  const [done, setDone] = useState(
+    () =>
+      typeof document !== "undefined" &&
+      document.documentElement.dataset.techzestEntered === "true"
+  );
+  const enteredRef = useRef(done);
   const timeoutRef = useRef(0);
   const frameRef = useRef(0);
 
@@ -39,7 +43,11 @@ export default function Opening() {
         finish();
       }
     };
-    if (window.location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (
+      document.documentElement.dataset.techzestEntered === "true" ||
+      window.location.hash ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
       frameRef.current = requestAnimationFrame(finish);
       return () => {
         cancelAnimationFrame(frameRef.current);

@@ -16,7 +16,13 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
       return;
     }
 
-    const lenis = new Lenis({ anchors: true, autoRaf: false, lerp: 0.09 });
+    const lenis = new Lenis({
+      anchors: true,
+      autoRaf: false,
+      lerp: 0.125,
+      wheelMultiplier: 1.05,
+      syncTouch: false,
+    });
     setLenisInstance(lenis);
 
     const unsubscribeScroll = lenis.on("scroll", ScrollTrigger.update);

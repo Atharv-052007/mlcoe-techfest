@@ -23,6 +23,11 @@ export default function Timeline() {
     let cancelled = false;
     let setupVersion = 0;
     let lastProgress = -1;
+    let lastCut = "";
+    let lastSeal = "";
+    let lastProgressVar = "";
+    let lastNight = "";
+    let lastTravel = "";
     let sectionTop = 0;
     let scrollRange = 1;
     let pendingFrame = 0;
@@ -51,8 +56,22 @@ export default function Timeline() {
       const approach = smooth((p - 0.09) / 0.38);
       const exit = smooth((p - 0.5) / 0.41);
       const travel = (approach + exit) / 2;
-      city?.move(travel);
-      if (!city) sectionEl.style.setProperty("--travel", String(travel));
+      const nightBlend = smooth((p - 0.44) / 0.12);
+      if (city) {
+        city.move(travel);
+        city.setNight(nightBlend);
+      } else {
+        const nextTravel = String(Math.round(travel * 1000) / 1000);
+        if (nextTravel !== lastTravel) {
+          lastTravel = nextTravel;
+          sectionEl.style.setProperty("--travel", nextTravel);
+        }
+        const nextNight = `${Math.round(nightBlend * -186 * 10) / 10}deg`;
+        if (nextNight !== lastNight) {
+          lastNight = nextNight;
+          sectionEl.style.setProperty("--night", nextNight);
+        }
+      }
       const nextActive = Math.round(p * (milestones.length - 1));
       if (nextActive !== activeRef.current) {
         activeRef.current = nextActive;
@@ -60,10 +79,22 @@ export default function Timeline() {
       }
       const wipe = smooth((p - 0.42) / 0.075);
       const reveal = smooth((p - 0.505) / 0.075);
-      sectionEl.style.setProperty("--cut", (wipe - reveal).toString());
-      sectionEl.style.setProperty("--night", smooth((p - 0.44) / 0.12) * -186 + "deg");
-      sectionEl.style.setProperty("--seal", String(smooth((p - 0.43) / 0.06) - smooth((p - 0.51) / 0.06)));
-      sectionEl.style.setProperty("--progress", p * 100 + "%");
+      const nextCut = String(Math.round((wipe - reveal) * 1000) / 1000);
+      if (nextCut !== lastCut) {
+        lastCut = nextCut;
+        sectionEl.style.setProperty("--cut", nextCut);
+      }
+      const sealRaw = smooth((p - 0.43) / 0.06) - smooth((p - 0.51) / 0.06);
+      const nextSeal = String(Math.round(sealRaw * 1000) / 1000);
+      if (nextSeal !== lastSeal) {
+        lastSeal = nextSeal;
+        sectionEl.style.setProperty("--seal", nextSeal);
+      }
+      const nextProgress = `${Math.round(p * 1000) / 10}%`;
+      if (nextProgress !== lastProgressVar) {
+        lastProgressVar = nextProgress;
+        sectionEl.style.setProperty("--progress", nextProgress);
+      }
     }
 
     function scheduleUpdate() {
@@ -100,7 +131,7 @@ export default function Timeline() {
         sectionEl.classList.toggle("flatFlight", !city);
         update();
       },
-      { rootMargin: "100% 0px" }
+      { rootMargin: "65% 0px" }
     );
 
     function setup() {
@@ -116,10 +147,16 @@ export default function Timeline() {
       loading = false;
       sectionEl.classList.remove("flatFlight");
       lastProgress = -1;
+      lastCut = "0";
+      lastSeal = "0";
+      lastProgressVar = "0%";
+      lastNight = "";
+      lastTravel = "";
       sectionEl.style.setProperty("--cut", "0");
       sectionEl.style.setProperty("--seal", "0");
-      sectionEl.style.setProperty("--night", "0deg");
       sectionEl.style.setProperty("--progress", "0%");
+      sectionEl.style.removeProperty("--night");
+      sectionEl.style.removeProperty("--travel");
       sectionEl.classList.toggle("immersive", query.matches);
       if (query.matches) {
         measure();
@@ -167,7 +204,7 @@ export default function Timeline() {
     else window.scrollTo({ top, behavior: "smooth" });
   }
 
-  return <section id="timeline" ref={area} aria-labelledby="timeline-title">
+  return <section id="timeline" ref={area} data-day={active + 1} aria-labelledby="timeline-title">
     <div className="flight">
       <canvas ref={view} aria-hidden="true"/>
       <svg className="gateCrest" viewBox="0 0 48 48" aria-hidden="true"><use href="#crest"/></svg>

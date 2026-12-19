@@ -26,9 +26,10 @@ function flatBlades(canvas: HTMLCanvasElement) {
 }
 
 export function launchBlades(canvas: HTMLCanvasElement, motion: { progress: number }) {
+  const useAA = devicePixelRatio < 1.5;
   const context = canvas.getContext("webgl2", {
     alpha: true,
-    antialias: true,
+    antialias: useAA,
     powerPreference: "high-performance",
     stencil: false,
   });
@@ -37,7 +38,7 @@ export function launchBlades(canvas: HTMLCanvasElement, motion: { progress: numb
     canvas,
     context,
     alpha: true,
-    antialias: true,
+    antialias: useAA,
     powerPreference: "high-performance",
     stencil: false,
   });
@@ -82,10 +83,26 @@ export function launchBlades(canvas: HTMLCanvasElement, motion: { progress: numb
   let isIntersecting = false;
   let pausedByProgress = false;
   let scrollListening = false;
+  let pointerListening = false;
+  let pointer = 0;
   let wakeRaf = 0;
   let wakeChecks = 0;
   let cleared = false;
   let disposed = false;
+
+  const steer = (e: PointerEvent) => {
+    pointer = e.clientX / (innerWidth || 1) - 0.5;
+  };
+
+  function setPointerSteering(active: boolean) {
+    if (active === pointerListening) return;
+    pointerListening = active;
+    if (active) {
+      window.addEventListener("pointermove", steer, { passive: true });
+    } else {
+      window.removeEventListener("pointermove", steer);
+    }
+  }
 
   function cancelWake() {
     if (wakeRaf) {
@@ -141,6 +158,7 @@ export function launchBlades(canvas: HTMLCanvasElement, motion: { progress: numb
   function syncLoop() {
     if (disposed || !isIntersecting || document.hidden) {
       renderer.setAnimationLoop(null);
+      setPointerSteering(false);
       setScrollWake(false);
       return;
     }
@@ -149,9 +167,11 @@ export function launchBlades(canvas: HTMLCanvasElement, motion: { progress: numb
     }
     if (pausedByProgress) {
       renderer.setAnimationLoop(null);
+      setPointerSteering(false);
       setScrollWake(true);
     } else {
       setScrollWake(false);
+      setPointerSteering(true);
       renderer.setAnimationLoop(draw);
     }
   }
@@ -162,17 +182,12 @@ export function launchBlades(canvas: HTMLCanvasElement, motion: { progress: numb
     if (!width || !height) return;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-    renderer.setSize(width, height, false);
+    const ratio = Math.min(devicePixelRatio, 1.25, Math.sqrt(1200000 / (width * height)));
+    renderer.setPixelRatio(1);
+    renderer.setSize(Math.round(width * ratio), Math.round(height * ratio), false);
     if (pausedByProgress && isIntersecting && !document.hidden) scheduleWake();
   });
   resize.observe(canvas);
-
-  let pointer = 0;
-  const steer = (e: PointerEvent) => {
-    pointer = e.clientX / (innerWidth || 1) - 0.5;
-  };
-  window.addEventListener("pointermove", steer, { passive: true });
 
   function draw(ms: number) {
     const t = ms / 1000,
@@ -234,7 +249,7 @@ export function launchBlades(canvas: HTMLCanvasElement, motion: { progress: numb
     visible.disconnect();
     resize.disconnect();
     document.removeEventListener("visibilitychange", onVisibilityChange);
-    window.removeEventListener("pointermove", steer);
+    setPointerSteering(false);
     setScrollWake(false);
     renderer.setAnimationLoop(null);
     geo.dispose();

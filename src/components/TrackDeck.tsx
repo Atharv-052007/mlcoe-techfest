@@ -8,6 +8,14 @@ import styles from "./TrackDeck.module.css";
 
 const filters = ["All", "FY", "SY", "Common", "Internal"] as const;
 
+const filterCounts: Record<(typeof filters)[number], number> = {
+  All: events.length,
+  FY: events.filter((event) => event.category === "FY").length,
+  SY: events.filter((event) => event.category === "SY").length,
+  Common: events.filter((event) => event.category === "Common").length,
+  Internal: events.filter((event) => event.category === "Internal").length,
+};
+
 type PatternId =
   | "spiral"
   | "rings"
@@ -450,9 +458,7 @@ export default function TrackDeck() {
             onClick={() => handleFilterChange(key)}
           >
             {key === "All" ? "All events" : key === "Common" ? "Esports" : key}{" "}
-            <span>
-              {events.filter((e) => key === "All" || key === e.category).length}
-            </span>
+            <span>{filterCounts[key]}</span>
           </button>
         ))}
       </div>

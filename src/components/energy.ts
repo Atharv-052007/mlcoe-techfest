@@ -1,5 +1,5 @@
 ﻿const TAU = 2 * Math.PI;
-const RING_STEPS = 96;
+const RING_STEPS = 64;
 const RING_COS = new Float64Array(RING_STEPS + 1);
 const RING_SIN = new Float64Array(RING_STEPS + 1);
 const RING_SIN5 = new Float64Array(RING_STEPS + 1);
@@ -20,7 +20,7 @@ for (let j = 0; j <= RING_STEPS; j++) {
   RING_COS31[j] = Math.cos(a * 31);
 }
 
-const STREAK_COUNT = 120;
+const STREAK_COUNT = 84;
 const STREAK_COS = new Float64Array(STREAK_COUNT);
 const STREAK_SIN = new Float64Array(STREAK_COUNT);
 const STREAK_COS2 = new Float64Array(STREAK_COUNT);
@@ -36,7 +36,7 @@ for (let i = 0; i < STREAK_COUNT; i++) {
 const STREAK_COLORS = ["#ecd6ffad", "#68bdff99", "#68bdff99"] as const;
 const STREAK_WIDTHS = [0.6, 1.6, 2.6] as const;
 
-const SPARK_COUNT = 48;
+const SPARK_COUNT = 36;
 const SPARK_COS = new Float64Array(SPARK_COUNT);
 const SPARK_SIN = new Float64Array(SPARK_COUNT);
 const SPARK_RADIUS = new Float64Array(SPARK_COUNT);
@@ -93,6 +93,8 @@ export function energy(canvas: HTMLCanvasElement) {
     diag = 0;
   let frame = 0;
   let progress = 0;
+  let lastProgressChangeTime = 0;
+  let skipIdleFrame = false;
   let isIntersecting = false;
   let dirty = false;
   let disposed = false;
@@ -118,11 +120,13 @@ export function energy(canvas: HTMLCanvasElement) {
     const width = canvas.clientWidth,
       height = canvas.clientHeight;
     if (!width || !height) return;
-    const ratio = Math.min(1.25, devicePixelRatio, Math.sqrt(1600000 / (width * height)));
+    const ratio = Math.min(1, devicePixelRatio, Math.sqrt(900000 / (width * height)));
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     diag = Math.hypot(canvas.width, canvas.height);
     dirty = false;
+    lastProgressChangeTime = performance.now();
+    skipIdleFrame = false;
     // Match the centered, contained 828 × 1357 portrait, including letterboxing.
     const box = portrait.getBoundingClientRect();
     const view = canvas.getBoundingClientRect();
@@ -145,6 +149,15 @@ export function energy(canvas: HTMLCanvasElement) {
     if (!ctx || !canRender()) return;
     const w = canvas.width,
       h = canvas.height;
+    if (progress > 0 && progress < 1 && w && h && time - lastProgressChangeTime > 180) {
+      skipIdleFrame = !skipIdleFrame;
+      if (skipIdleFrame) {
+        frame = requestAnimationFrame(draw);
+        return;
+      }
+    } else {
+      skipIdleFrame = false;
+    }
     ctx.clearRect(0, 0, w, h);
     dirty = false;
     if (progress <= 0 || progress >= 1 || !w || !h) return;
@@ -164,14 +177,15 @@ export function energy(canvas: HTMLCanvasElement) {
     const baseAlpha = Math.min(1, progress * 22, (1 - progress) * 6);
     ctx.globalAlpha = baseAlpha;
     const warmIdx = burst > 0.15 ? Math.round(smooth((burst - 0.15) / 0.55) * WARM_STEPS) : 0;
-    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 1.8);
+    const glowR = radius * 1.8;
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, glowR);
     glow.addColorStop(0, "#e9ffff");
     glow.addColorStop(0.23, "#5acbff");
     glow.addColorStop(0.48, GLOW_STOP_MID[warmIdx]);
     glow.addColorStop(0.7, GLOW_STOP_OUTER[warmIdx]);
     glow.addColorStop(1, warmIdx > 0 ? "#f6bd3300" : "#23116b00");
     ctx.fillStyle = glow;
-    ctx.fillRect(-cx, -cy, w, h);
+    ctx.fillRect(-glowR, -glowR, glowR * 2, glowR * 2);
 
     // Curved filaments tighten around the core, then unfurl into the shockwave.
     if (burst < 1) {
@@ -238,7 +252,7 @@ export function energy(canvas: HTMLCanvasElement) {
     const t3 = t * 3;
     const t4 = t * 4;
     const t5 = t * 5;
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 6; i++) {
       const p5 = t3 + i;
       const c5 = Math.cos(p5) * 0.08;
       const s5 = Math.sin(p5) * 0.08;
@@ -248,7 +262,7 @@ export function energy(canvas: HTMLCanvasElement) {
       const p31 = i + t5;
       const c31 = Math.cos(p31) * 0.034;
       const s31 = Math.sin(p31) * 0.034;
-      const base = 0.85 + i * 0.045;
+      const base = 0.85 + i * 0.068;
       ctx.beginPath();
       for (let j = 0; j <= RING_STEPS; j++) {
         const r =
@@ -271,7 +285,7 @@ export function energy(canvas: HTMLCanvasElement) {
       ctx.stroke();
     }
 
-    // Detonation climax: golden-cyan shockwave ring + 48 batched radial plasma sparks.
+    // Detonation climax: golden-cyan shockwave ring + 36 batched radial plasma sparks.
     if (burst > 0) {
       const shockAlpha = smooth(burst / 0.36) * (1 - smooth((burst - 0.54) / 0.42));
       if (shockAlpha > 0.001) {
@@ -359,7 +373,11 @@ export function energy(canvas: HTMLCanvasElement) {
 
   return {
     set(value: number) {
-      progress = value;
+      if (value !== progress) {
+        progress = value;
+        lastProgressChangeTime = performance.now();
+        skipIdleFrame = false;
+      }
       syncLoop();
     },
     dispose() {

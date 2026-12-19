@@ -6,6 +6,7 @@ import "./eclipse.css";
 import "./festival.css";
 
 import GoogleTagManager from "@/components/GoogleTagManager";
+import PageTransitionProvider from "@/components/PageTransition";
 import { site } from "@/lib/site";
 
 const spaceGrotesk = Space_Grotesk({
@@ -53,7 +54,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <link rel="preload" as="image" href="/goku.webp" type="image/webp" fetchPriority="high" />
       </head>
       <body className="min-h-screen font-sans">
-        <SmoothScroll>{children}</SmoothScroll>
+        <svg width="0" height="0" aria-hidden="true" className="absolute">
+          <symbol id="crest" viewBox="0 0 48 48">
+            <path fill="currentColor" d="M24 1 47 43 30 35 24 22 18 35 1 43ZM24 31 29 41 24 47 19 41Z" />
+            <path fill="currentColor" d="M3 9 15 14 10 23ZM45 9 33 14 38 23Z" />
+          </symbol>
+        </svg>
+        <SmoothScroll>
+          <PageTransitionProvider>{children}</PageTransitionProvider>
+        </SmoothScroll>
         <GoogleTagManager />
       </body>
     </html>

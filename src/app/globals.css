@@ -23,7 +23,8 @@ a span{font-size:21px}
 #home{min-height:clamp(640px,calc(100svh - 62px),68vw);position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;padding:110px var(--side) 60px}
 .scene,.sparks{position:absolute;inset:0;z-index:-1;pointer-events:none}
 .sparks{contain:strict;will-change:transform}
-.sparks i{position:absolute;bottom:-10px;width:7px;height:3px;background:var(--fire);box-shadow:0 0 9px var(--fire);will-change:transform,opacity;animation:rise linear infinite}
+.sparks i{position:absolute;bottom:-10px;width:7px;height:3px;border-radius:1px;background:linear-gradient(90deg,#fff6cf,var(--fire));will-change:transform,opacity;animation:rise linear infinite}
+.sparks[data-paused="true"] i{animation-play-state:paused}
 @keyframes rise{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(13vw,-100vh,0) rotate(390deg);opacity:0}}
 .intro{animation:enter .7s ease-out}
 .intro:has(:focus-visible){opacity:1!important}

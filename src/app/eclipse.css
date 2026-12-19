@@ -1,6 +1,6 @@
 main{isolation:isolate}
 .world{position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none;background:#0c0819;contain:strict}
-.world .scene{inset:0;height:100%;transform:translate3d(0,0,0);will-change:transform,filter;backface-visibility:hidden;contain:strict}
+.world .scene{inset:0;height:100%;transform:translate3d(0,0,0);will-change:transform;backface-visibility:hidden;contain:strict}
 #tracks h2{animation:none}
 #tracks,#prizes{text-shadow:0 2px 10px #090415}
 section#timeline{padding:0;border:none}
@@ -14,11 +14,10 @@ section#timeline{padding:0;border:none}
 #schedule h3{font:700 clamp(28px,3.4vw,54px)/1.08 var(--font-space-grotesk),system-ui,sans-serif;letter-spacing:-.025em;text-transform:uppercase;margin:16px 0;text-wrap:balance}
 #schedule p{color:#fff4e6;margin:auto;max-width:44ch;text-wrap:balance}
 #schedule small{color:var(--highlight);background:#180b1de0;padding:6px 12px;line-height:2}
-.immersive .flight canvas{filter:hue-rotate(var(--night,0deg));will-change:filter}
 .immersive .gateCrest{
   display:block;position:absolute;width:min(23vw,18svh);height:auto;color:var(--paper);
   opacity:var(--seal,0);transform:scale(calc(.3 + var(--seal,0) * .7));
-  filter:drop-shadow(0 0 14px var(--fire)) hue-rotate(var(--night,0deg));
+  filter:drop-shadow(0 0 12px var(--fire));
   will-change:transform,opacity;
 }
 .immersive .flight{height:100svh;position:sticky;top:0;display:flex;align-items:center;justify-content:center;padding:0 5vw;overflow:hidden}
@@ -33,7 +32,8 @@ section#timeline{padding:0;border:none}
   will-change:transform,opacity;
 }
 .immersive #schedule .current:last-child{transform:perspective(900px) translateZ(calc(150px * var(--cut,0))) rotateX(calc(-18deg * var(--cut,0)))}
-.immersive #schedule small{display:inline-block;filter:hue-rotate(var(--night,0deg))}
+.immersive #schedule small{display:inline-block;transition:color .3s,background-color .3s}
+.immersive[data-day="2"] #schedule small{color:#7ceeff;background:#0a1829e6}
 .immersive .cityNav{display:flex;position:absolute;bottom:7svh;justify-content:space-between;width:min(75vw,340px)}
 .cityNav:before{content:"";position:absolute;left:22px;right:22px;top:50%;height:2px;z-index:-1;background:linear-gradient(90deg,var(--fire) var(--progress,0%),#ffffff50 0)}
 .cityNav button{width:92px;height:46px;color:#fff1d3;background:#160c22;border:1px solid var(--highlight);border-radius:4px;font:700 14px var(--font-space-grotesk),system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;transition:transform .25s,background-color .25s,color .25s,box-shadow .25s}

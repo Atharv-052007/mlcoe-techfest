@@ -10,6 +10,7 @@ import { useMotion } from "@/components/useMotion";
 import { useState, type CSSProperties } from "react";
 import { competitionCount, site } from "@/lib/site";
 import ApplyButton from "@/components/ApplyButton";
+import { usePageTransition } from "@/components/PageTransition";
 
 const navItems = ["Events", "Timeline", "Prizes", "FAQ"].map((label) => ({
   label,
@@ -18,9 +19,8 @@ const navItems = ["Events", "Timeline", "Prizes", "FAQ"].map((label) => ({
 const starAngles = [0, 90, 180, 270] as const;
 const tapeCopies = [0, 1, 2, 3] as const;
 const festLetters = site.festName.split("");
-const registrationReady = Boolean(site.devfolioSlug || String(site.applyUrl) !== "#register");
-const sparkStyles: CSSProperties[] = Array.from({ length: 18 }, (_, i) => ({
-  left: `${(i * 37) % 100}%`,
+const sparkStyles: CSSProperties[] = Array.from({ length: 12 }, (_, i) => ({
+  left: `${4 + ((i * 5) % 12) * 8}%`,
   animationDelay: `${-i * 1.7}s`,
   animationDuration: `${6 + (i % 6)}s`,
 }));
@@ -34,18 +34,20 @@ function Star() {
 export default function Home() {
   useMotion();
   const [menu, toggle] = useState(false);
+  const { navigate } = usePageTransition();
+  const openRegister = () => {
+    toggle(false);
+    navigate("/register", {
+      label: "ENTRY PASS",
+      sublabel: `${site.college} ${site.festName} · ${site.datesLabel}`,
+    });
+  };
   return <>
-    <svg width="0" height="0" aria-hidden="true" className="absolute">
-      <symbol id="crest" viewBox="0 0 48 48">
-        <path fill="currentColor" d="M24 1 47 43 30 35 24 22 18 35 1 43ZM24 31 29 41 24 47 19 41Z"/>
-        <path fill="currentColor" d="M3 9 15 14 10 23ZM45 9 33 14 38 23Z"/>
-      </symbol>
-    </svg>
     <Opening />
     <header onKeyDown={event=>{if(event.key==="Escape") toggle(false)}}>
       <a className="brand" href="#top" onClick={()=>toggle(false)}><svg aria-hidden="true" viewBox="0 0 48 48" width="40" height="40"><use href="#crest"/></svg>{site.festName}</a>
       <nav aria-label="Main" id="navigation" className={menu?"open":""}>{navItems.map(({label, href})=><a key={label} href={href} onClick={()=>toggle(false)}>{label}</a>)}</nav>
-      <a className="cta" href="#register" onClick={()=>toggle(false)}>Entry info <span aria-hidden="true">&darr;</span></a>
+      <button type="button" className="cta" onClick={openRegister}>Register <span aria-hidden="true">&rarr;</span></button>
       <button type="button" className="menu" aria-controls="navigation" aria-expanded={menu} aria-label="Toggle navigation" onClick={()=>toggle(!menu)}>{menu?"×":"☰"}</button>
     </header>
     <main id="top">
@@ -67,7 +69,7 @@ export default function Home() {
           <b aria-hidden="true"/>
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>{site.college}
         </div>
-        <div className="actions"><a className="cta" href="#events">Explore events <span aria-hidden="true">&darr;</span></a><a href="#register">{registrationReady ? "Register now" : "Entry info"} <span aria-hidden="true">&darr;</span></a></div>
+        <div className="actions"><a className="cta" href="#events">Explore events <span aria-hidden="true">&darr;</span></a><button type="button" className="actionLink" onClick={openRegister}>Register now <span aria-hidden="true">&rarr;</span></button></div>
       </div>
     </section></div>
     <div className="tape">{tapeCopies.map(i=><div key={i} aria-hidden={i!==0}><Star/>2 Days<Star/>{competitionCount} Competitions<Star/>MLCOE TechZest<Star/>{site.datesLabel}</div>)}</div>
@@ -79,9 +81,12 @@ export default function Home() {
     <section id="register" aria-labelledby="registration-title">
       <div>
         <h2 id="registration-title">Registration</h2>
-        {registrationReady ? <ApplyButton/> : <p>Registration is not open yet. We’ll post the entry link and fees here.</p>}
+        <p>Register your team on the official {site.college} TechZest {site.edition} registration page.</p>
       </div>
-      <a className="calendar" download href="/techzest-2027.ics">Save both dates <span aria-hidden="true">&darr;</span></a>
+      <div className="registerActions">
+        <ApplyButton onOpen={openRegister} />
+        <a className="calendar" download href="/techzest-2027.ics">Save both dates <span aria-hidden="true">&darr;</span></a>
+      </div>
     </section>
   </main>
   <footer className="siteFooter">
