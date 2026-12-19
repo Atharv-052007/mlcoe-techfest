@@ -29,10 +29,10 @@ section#timeline{padding:0;border:none}
 .immersive #schedule li{display:none;border:none;padding:0}
 .immersive #schedule .current{
   display:block;opacity:calc(1 - var(--cut,0));
-  transform:perspective(850px) translateZ(calc(-400px * var(--cut,0))) rotateX(calc(48deg * var(--cut,0)));
+  transform:perspective(900px) translateZ(calc(-200px * var(--cut,0))) rotateX(calc(24deg * var(--cut,0)));
   will-change:transform,opacity;
 }
-.immersive #schedule .current:last-child{transform:perspective(850px) translateZ(calc(260px * var(--cut,0))) rotateX(calc(-30deg * var(--cut,0)))}
+.immersive #schedule .current:last-child{transform:perspective(900px) translateZ(calc(150px * var(--cut,0))) rotateX(calc(-18deg * var(--cut,0)))}
 .immersive #schedule small{display:inline-block;filter:hue-rotate(var(--night,0deg))}
 .immersive .cityNav{display:flex;position:absolute;bottom:7svh;justify-content:space-between;width:min(75vw,340px)}
 .cityNav:before{content:"";position:absolute;left:22px;right:22px;top:50%;height:2px;z-index:-1;background:linear-gradient(90deg,var(--fire) var(--progress,0%),#ffffff50 0)}

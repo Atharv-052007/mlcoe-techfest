@@ -36,6 +36,47 @@ for (let i = 0; i < STREAK_COUNT; i++) {
 const STREAK_COLORS = ["#ecd6ffad", "#68bdff99", "#68bdff99"] as const;
 const STREAK_WIDTHS = [0.6, 1.6, 2.6] as const;
 
+const SPARK_COUNT = 48;
+const SPARK_COS = new Float64Array(SPARK_COUNT);
+const SPARK_SIN = new Float64Array(SPARK_COUNT);
+const SPARK_RADIUS = new Float64Array(SPARK_COUNT);
+const SPARK_SPEED = new Float64Array(SPARK_COUNT);
+const SPARK_LEN = new Float64Array(SPARK_COUNT);
+for (let i = 0; i < SPARK_COUNT; i++) {
+  const jAngle = (i * 0.61803398875) % 1;
+  const jRadius = (i * 0.75487766625 + 0.23) % 1;
+  const jSpeed = (i * 0.56984029099 + 0.41) % 1;
+  const jLen = (i * 0.41421356237 + 0.67) % 1;
+  const a = (TAU * i) / SPARK_COUNT + (jAngle - 0.5) * (TAU / SPARK_COUNT) * 0.72;
+  SPARK_COS[i] = Math.cos(a);
+  SPARK_SIN[i] = Math.sin(a);
+  SPARK_RADIUS[i] = 0.09 + jRadius * 0.14;
+  SPARK_SPEED[i] = 0.42 + jSpeed * 0.83;
+  SPARK_LEN[i] = 0.045 + jLen * 0.105;
+}
+const SPARK_COLORS = ["#ffdf72", "#8beeff"] as const;
+const SPARK_ALPHAS = [0.94, 0.88] as const;
+const SPARK_WIDTH_FACTORS = [0.0034, 0.0027] as const;
+const SPARK_MIN_WIDTHS = [1.5, 1.25] as const;
+
+const WARM_STEPS = 32;
+const GLOW_STOP_MID: string[] = new Array(WARM_STEPS + 1);
+const GLOW_STOP_OUTER: string[] = new Array(WARM_STEPS + 1);
+for (let k = 0; k <= WARM_STEPS; k++) {
+  const s = k / WARM_STEPS;
+  const arc = Math.sin(s * Math.PI);
+  const mr = Math.round(66 + (98 - 66) * s);
+  const mg = Math.round(70 + (174 - 70) * s);
+  const mb = Math.round(187 + (228 - 187) * s);
+  const ma = +(0.667 + (0.54 - 0.667) * s).toFixed(3);
+  GLOW_STOP_MID[k] = `rgba(${mr},${mg},${mb},${ma})`;
+  const or = Math.min(255, Math.round(119 + (246 - 119) * s + 34 * arc));
+  const og = Math.min(255, Math.round(52 + (189 - 52) * s + 8 * arc));
+  const ob = Math.max(0, Math.round(191 + (51 - 191) * s - 28 * arc));
+  const oa = +(0.333 + (0.38 - 0.333) * s + 0.03 * arc).toFixed(3);
+  GLOW_STOP_OUTER[k] = `rgba(${or},${og},${ob},${oa})`;
+}
+
 function smooth(n: number) {
   const x = Math.min(1, Math.max(0, n));
   return x * x * (3 - 2 * x);
@@ -120,13 +161,15 @@ export function energy(canvas: HTMLCanvasElement) {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = Math.min(1, progress * 22, (1 - progress) * 6);
+    const baseAlpha = Math.min(1, progress * 22, (1 - progress) * 6);
+    ctx.globalAlpha = baseAlpha;
+    const warmIdx = burst > 0.15 ? Math.round(smooth((burst - 0.15) / 0.55) * WARM_STEPS) : 0;
     const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 1.8);
     glow.addColorStop(0, "#e9ffff");
     glow.addColorStop(0.23, "#5acbff");
-    glow.addColorStop(0.48, "#4246bbaa");
-    glow.addColorStop(0.7, "#7734bf55");
-    glow.addColorStop(1, "#23116b00");
+    glow.addColorStop(0.48, GLOW_STOP_MID[warmIdx]);
+    glow.addColorStop(0.7, GLOW_STOP_OUTER[warmIdx]);
+    glow.addColorStop(1, warmIdx > 0 ? "#f6bd3300" : "#23116b00");
     ctx.fillStyle = glow;
     ctx.fillRect(-cx, -cy, w, h);
 
@@ -227,6 +270,79 @@ export function energy(canvas: HTMLCanvasElement) {
       ctx.strokeStyle = i % 2 ? "#8deaffcc" : "#b283ffbb";
       ctx.stroke();
     }
+
+    // Detonation climax: golden-cyan shockwave ring + 48 batched radial plasma sparks.
+    if (burst > 0) {
+      const shockAlpha = smooth(burst / 0.36) * (1 - smooth((burst - 0.54) / 0.42));
+      if (shockAlpha > 0.001) {
+        const shockRadius = radius * (0.65 + burst * 1.15);
+        const widthDecay = 1 - burst * 0.42;
+
+        // Leading electric cyan halo
+        ctx.beginPath();
+        ctx.arc(0, 0, shockRadius * 1.014, 0, TAU);
+        ctx.strokeStyle = "#69e8ff";
+        ctx.lineWidth = Math.max(6, size * 0.038 * widthDecay);
+        ctx.globalAlpha = baseAlpha * shockAlpha * 0.2;
+        ctx.stroke();
+        ctx.lineWidth = Math.max(2.5, size * 0.012 * widthDecay);
+        ctx.globalAlpha = baseAlpha * shockAlpha * 0.46;
+        ctx.stroke();
+
+        // Blazing gold body + crisp white-gold core stroke
+        ctx.beginPath();
+        ctx.arc(0, 0, shockRadius, 0, TAU);
+        ctx.strokeStyle = "#f6bd33";
+        ctx.lineWidth = Math.max(3.5, size * 0.018 * widthDecay);
+        ctx.globalAlpha = baseAlpha * shockAlpha * 0.62;
+        ctx.stroke();
+        ctx.strokeStyle = "#fff4c2";
+        ctx.lineWidth = Math.max(1.5, size * 0.0048 * widthDecay);
+        ctx.globalAlpha = baseAlpha * shockAlpha * 0.92;
+        ctx.stroke();
+
+        // Trailing inner golden resonance ring
+        ctx.beginPath();
+        ctx.arc(0, 0, shockRadius * 0.89, 0, TAU);
+        ctx.strokeStyle = "#f6bd33";
+        ctx.lineWidth = Math.max(1.2, size * 0.003 * widthDecay);
+        ctx.globalAlpha = baseAlpha * shockAlpha * 0.3;
+        ctx.stroke();
+      }
+
+      const sparkAlpha = smooth(burst / 0.18) * (1 - smooth((burst - 0.62) / 0.36));
+      if (sparkAlpha > 0.001) {
+        const sparkEase = burst * (2 - burst);
+        const sparkReach = diag * 0.54;
+        const lenScale = (0.32 + 0.92 * (1 - burst * 0.52)) * smooth(burst / 0.16);
+        const sparkWidthScale = 1 - burst * 0.35;
+        const tSpark = t * 10;
+        ctx.lineCap = "round";
+        for (let group = 0; group < 2; group++) {
+          ctx.beginPath();
+          ctx.strokeStyle = SPARK_COLORS[group];
+          ctx.lineWidth = Math.max(
+            SPARK_MIN_WIDTHS[group],
+            size * SPARK_WIDTH_FACTORS[group] * sparkWidthScale
+          );
+          ctx.globalAlpha = baseAlpha * sparkAlpha * SPARK_ALPHAS[group];
+          for (let i = group; i < SPARK_COUNT; i += 2) {
+            const shimmer = Math.sin(tSpark + i * 1.9);
+            const head =
+              SPARK_RADIUS[i] * size +
+              sparkEase * SPARK_SPEED[i] * sparkReach +
+              size * 0.005 * shimmer;
+            const tail = Math.max(0, head - SPARK_LEN[i] * size * lenScale * (1 + 0.14 * shimmer));
+            const cs = SPARK_COS[i];
+            const sn = SPARK_SIN[i];
+            ctx.moveTo(cs * tail, sn * tail);
+            ctx.lineTo(cs * head, sn * head);
+          }
+          ctx.stroke();
+        }
+      }
+    }
+
     ctx.restore();
     dirty = true;
     if (canRender()) frame = requestAnimationFrame(draw);

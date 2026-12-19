@@ -1,6 +1,7 @@
 "use client";
 
 import FestivalFAQ from "@/components/FestivalFAQ";
+import HeroSeal from "@/components/HeroSeal";
 import Awards from "@/components/Awards";
 import Opening from "@/components/Opening";
 import TrackDeck from "@/components/TrackDeck";
@@ -40,6 +41,7 @@ export default function Home() {
         <path fill="currentColor" d="M3 9 15 14 10 23ZM45 9 33 14 38 23Z"/>
       </symbol>
     </svg>
+    <Opening />
     <header onKeyDown={event=>{if(event.key==="Escape") toggle(false)}}>
       <a className="brand" href="#top" onClick={()=>toggle(false)}><svg aria-hidden="true" viewBox="0 0 48 48" width="40" height="40"><use href="#crest"/></svg>{site.festName}</a>
       <nav aria-label="Main" id="navigation" className={menu?"open":""}>{navItems.map(({label, href})=><a key={label} href={href} onClick={()=>toggle(false)}>{label}</a>)}</nav>
@@ -48,7 +50,6 @@ export default function Home() {
     </header>
     <main id="top">
     <div className="world" aria-hidden="true"><div className="scene"/><div className="sparks" aria-hidden="true">{sparkStyles.map((style, i) => <i key={i} style={style}/>)}</div></div>
-    <Opening/>
     <div className="opening"><section id="home">
       <div key="heroPortrait" className="heroPortrait" aria-hidden="true"/>
       
@@ -56,10 +57,7 @@ export default function Home() {
       <a key="descend" className="descend" href="#events">Scroll to explore <span aria-hidden="true">↓</span></a>
       <canvas key="blades" className="blades" aria-hidden="true"/>
       <canvas key="energy" className="energy" aria-hidden="true" />
-      <div key="seal" className="seal" aria-hidden="true">
-        <div className="sigil"><Star/></div>
-        <div className="impact"><span>2 DAYS</span><em>{competitionCount} COMPETITIONS</em></div>
-      </div>
+      <HeroSeal key="seal" />
       
       <div key="intro" className="intro">
         <div className="label">MLCOE TechZest &nbsp; / &nbsp; {site.edition}</div>

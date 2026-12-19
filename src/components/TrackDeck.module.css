@@ -224,10 +224,10 @@
       rgba(12, 8, 25, 0) 76%
     ),
     linear-gradient(125deg, var(--row-bg) 0%, var(--row-bg-deep) 100%);
-  transform: scaleY(0);
-  transform-origin: bottom;
+  clip-path: inset(100% 0% 0% 0%);
+  will-change: clip-path;
   pointer-events: none;
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: clip-path 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .revealPattern {
@@ -430,10 +430,12 @@
   color: var(--ink);
   pointer-events: none;
   opacity: 1;
+  clip-path: inset(0% 0% 0% 0%);
   transform: translate3d(0, 0, 0);
+  will-change: clip-path, transform;
   transition:
-    opacity 0.28s ease-out 0.08s,
-    transform 0.36s cubic-bezier(0.2, 0.75, 0.2, 1) 0.06s;
+    clip-path 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .restIndex {
@@ -579,11 +581,13 @@
   color: var(--paper);
   text-shadow: none;
   pointer-events: none;
-  opacity: 0;
-  transform: translate3d(0, 16px, 0);
+  opacity: 1;
+  clip-path: inset(100% 0% 0% 0%);
+  transform: translate3d(0, 10px, 0);
+  will-change: clip-path, transform;
   transition:
-    opacity 0.18s ease-in 0s,
-    transform 0.22s ease-in 0s;
+    clip-path 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .indexNum {
@@ -722,7 +726,7 @@
 
 .card[data-revealed="true"] .revealBg,
 .card[data-dismissed="false"] .trigger:focus-visible ~ .revealBg {
-  transform: scaleY(1);
+  clip-path: inset(0% 0% 0% 0%);
 }
 
 .card[data-revealed="true"] .showcase::before,
@@ -763,20 +767,14 @@
 
 .card[data-revealed="true"] .restStage,
 .card[data-dismissed="false"] .trigger:focus-visible ~ .restStage {
-  opacity: 0;
-  transform: translate3d(0, -12px, 0);
-  transition:
-    opacity 0.14s ease-out 0s,
-    transform 0.22s cubic-bezier(0.2, 0.75, 0.2, 1) 0s;
+  clip-path: inset(0% 0% 100% 0%);
+  transform: translate3d(0, -10px, 0);
 }
 
 .card[data-revealed="true"] .reveal,
 .card[data-dismissed="false"] .trigger:focus-visible ~ .reveal {
-  opacity: 1;
+  clip-path: inset(0% 0% 0% 0%);
   transform: translate3d(0, 0, 0);
-  transition:
-    opacity 0.28s ease-out 0.14s,
-    transform 0.36s cubic-bezier(0.2, 0.75, 0.2, 1) 0.12s;
 }
 
 /* Desktop pointer hover reveal (never sticky on touch devices) */
@@ -798,7 +796,7 @@
   }
 
   .card[data-dismissed="false"]:hover .revealBg {
-    transform: scaleY(1);
+    clip-path: inset(0% 0% 0% 0%);
   }
 
   .card[data-dismissed="false"]:hover .showcase::before {
@@ -832,19 +830,13 @@
   }
 
   .card[data-dismissed="false"]:hover .restStage {
-    opacity: 0;
-    transform: translate3d(0, -12px, 0);
-    transition:
-      opacity 0.14s ease-out 0s,
-      transform 0.22s cubic-bezier(0.2, 0.75, 0.2, 1) 0s;
+    clip-path: inset(0% 0% 100% 0%);
+    transform: translate3d(0, -10px, 0);
   }
 
   .card[data-dismissed="false"]:hover .reveal {
-    opacity: 1;
+    clip-path: inset(0% 0% 0% 0%);
     transform: translate3d(0, 0, 0);
-    transition:
-      opacity 0.28s ease-out 0.14s,
-      transform 0.36s cubic-bezier(0.2, 0.75, 0.2, 1) 0.12s;
   }
 }
 
@@ -1228,14 +1220,40 @@
     transition: none;
   }
 
+  .revealBg,
+  .restStage,
+  .reveal {
+    will-change: auto;
+    clip-path: none;
+  }
+
   .revealBg {
-    transform: none;
+    opacity: 0;
+  }
+
+  .restStage {
+    opacity: 1;
+  }
+
+  .reveal {
     opacity: 0;
   }
 
   .card[data-revealed="true"] .revealBg,
   .card[data-dismissed="false"] .trigger:focus-visible ~ .revealBg {
-    transform: none;
+    clip-path: none;
+    opacity: 1;
+  }
+
+  .card[data-revealed="true"] .restStage,
+  .card[data-dismissed="false"] .trigger:focus-visible ~ .restStage {
+    clip-path: none;
+    opacity: 0;
+  }
+
+  .card[data-revealed="true"] .reveal,
+  .card[data-dismissed="false"] .trigger:focus-visible ~ .reveal {
+    clip-path: none;
     opacity: 1;
   }
 
@@ -1263,7 +1281,17 @@
 
 @media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
   .card[data-dismissed="false"]:hover .revealBg {
-    transform: none;
+    clip-path: none;
+    opacity: 1;
+  }
+
+  .card[data-dismissed="false"]:hover .restStage {
+    clip-path: none;
+    opacity: 0;
+  }
+
+  .card[data-dismissed="false"]:hover .reveal {
+    clip-path: none;
     opacity: 1;
   }
 

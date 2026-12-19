@@ -3,7 +3,7 @@
   edition: "2027",
   college: "MLCOE",
   datesLabel: "12 & 13 Feb 2027",
-  durationLabel: "Two days · Seven competitions",
+  durationLabel: "Two days · Eight competitions",
   heroLine: "Six technical competitions for first-year and second-year students from any college, plus Esports exclusively for MLCOE students.",
   applyUrl: "#register",
   devfolioSlug: "",
@@ -65,7 +65,7 @@ export const events: Competition[] = [
   },
 ];
 
-export const competitionCount = events.filter(event => event.category !== "Internal").length;
+export const competitionCount = events.length;
 
 export const milestones = [
   {title: "Friday, 12 February", date: "Day 01 / 2027", desc: "Opening day of MLCOE TechZest. The event lineup, venues and start times for Friday will be announced here."},

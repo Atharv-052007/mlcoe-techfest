@@ -7,7 +7,8 @@
     animation:exit .48s 1.78s both;
   }
   .panel,.portrait,.title{will-change:clip-path,transform,opacity;backface-visibility:hidden}
-  html:has(> body > main > .opening){animation:lock 2.26s step-end}
+  html:has(.opening){animation:lock 2.26s step-end}
+  html:has(.opening) header{pointer-events:none}
 }
 .panel,.portrait{position:absolute;inset:0}
 .panel{animation:aperture 2.22s cubic-bezier(.72,0,.2,1) both}
@@ -23,7 +24,7 @@
   font:700 min(14.2vw,25svh)/1.12 var(--font-space-grotesk),system-ui,sans-serif;
   text-align:center;letter-spacing:-.03em;transform:skew(-6deg);
   background:linear-gradient(110deg,#ffcc54aa,transparent 48%,#fff1cb55),var(--festival-art) 50% 0%/cover;
-  background-clip:text;color:transparent;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
   -webkit-text-stroke:clamp(1px,.14vw,3px) var(--paper);
   animation:scan 1.8s cubic-bezier(.25,.7,.35,1) both;
 }

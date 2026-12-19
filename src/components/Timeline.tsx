@@ -58,11 +58,11 @@ export default function Timeline() {
         activeRef.current = nextActive;
         setActive(nextActive);
       }
-      const wipe = smooth((p - 0.31) / 0.15);
-      const reveal = smooth((p - 0.54) / 0.15);
+      const wipe = smooth((p - 0.42) / 0.075);
+      const reveal = smooth((p - 0.505) / 0.075);
       sectionEl.style.setProperty("--cut", (wipe - reveal).toString());
-      sectionEl.style.setProperty("--night", smooth((p - 0.43) / 0.12) * -186 + "deg");
-      sectionEl.style.setProperty("--seal", String(smooth((p - 0.39) / 0.07) - smooth((p - 0.53) / 0.07)));
+      sectionEl.style.setProperty("--night", smooth((p - 0.44) / 0.12) * -186 + "deg");
+      sectionEl.style.setProperty("--seal", String(smooth((p - 0.43) / 0.06) - smooth((p - 0.51) / 0.06)));
       sectionEl.style.setProperty("--progress", p * 100 + "%");
     }
 
@@ -116,6 +116,10 @@ export default function Timeline() {
       loading = false;
       sectionEl.classList.remove("flatFlight");
       lastProgress = -1;
+      sectionEl.style.setProperty("--cut", "0");
+      sectionEl.style.setProperty("--seal", "0");
+      sectionEl.style.setProperty("--night", "0deg");
+      sectionEl.style.setProperty("--progress", "0%");
       sectionEl.classList.toggle("immersive", query.matches);
       if (query.matches) {
         measure();
@@ -127,6 +131,7 @@ export default function Timeline() {
     const size = new ResizeObserver(remeasure);
     size.observe(section);
     size.observe(canvas);
+    if (section.parentElement) size.observe(section.parentElement);
     query.addEventListener("change", setup);
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
     window.addEventListener("resize", remeasure, { passive: true });

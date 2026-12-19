@@ -34,11 +34,17 @@ export function useMotion() {
           .catch(() => {});
       }
 
+      const waitingForOpening =
+        Boolean(document.querySelector("[data-opening]")) &&
+        document.documentElement.dataset.techzestEntered !== "true" &&
+        !location.hash &&
+        window.scrollY <= 8;
+
       const intro = gsap.timeline({
-        delay: document.querySelector("[data-opening]") && !location.hash ? 1.85 : 0,
+        delay: waitingForOpening ? 1.85 : 0,
       });
       const enter = () => {
-        if (!intro.progress()) intro.restart();
+        if (!intro.progress() && window.scrollY <= 8) intro.restart();
       };
       window.addEventListener("techzest:enter", enter);
       intro.from("h1 b", {
@@ -49,7 +55,7 @@ export function useMotion() {
         stagger: 0.05,
         duration: 0.72,
         ease: "back.out(1.6)",
-        clearProps: "transform",
+        clearProps: "opacity,transform",
       });
       intro.from(
         ".label:first-child:is(.intro *), .facts, .actions",
@@ -58,19 +64,35 @@ export function useMotion() {
           opacity: 0,
           stagger: 0.12,
           duration: 0.65,
+          clearProps: "opacity,transform",
         },
         0.35
       );
+      if (window.scrollY > 8) intro.progress(1);
 
       const hero = gsap.timeline({
-        scrollTrigger: { trigger: ".opening", start: "top top", end: "bottom bottom", scrub: true },
+        scrollTrigger: {
+          trigger: ".opening",
+          start: "top top",
+          end: "bottom bottom",
+          scrub: true,
+          onUpdate: (self) => {
+            if (self.progress > 0.005 && intro.progress() < 1) intro.progress(1);
+          },
+        },
       });
       hero
         .to(motion, { progress: 1, duration: 1, ease: "none" }, 0)
         .to(".scene", { scale: 1.18, transformOrigin: "64% 26%", ease: "none", duration: 1 }, 0)
-        .to(".intro .label, .facts, .actions", { y: 15, autoAlpha: 0, duration: 0.18 }, 0.03)
-        .to(
+        .fromTo(
+          ".intro .label, .facts, .actions",
+          { y: 0, autoAlpha: 1 },
+          { y: 15, autoAlpha: 0, duration: 0.18, immediateRender: false },
+          0.03
+        )
+        .fromTo(
           "h1 span",
+          { yPercent: 0, xPercent: 0, rotation: 0, opacity: 1 },
           {
             yPercent: (i) => (i % 2 ? -110 : 95),
             xPercent: -35,
@@ -79,11 +101,12 @@ export function useMotion() {
             stagger: { each: 0.025, from: "end" },
             duration: 0.21,
             ease: "power2.in",
+            immediateRender: false,
           },
           0.06
         )
-        .to(".intro", { autoAlpha: 0, duration: 0.14 }, 0.32)
-        .to(".descend", { autoAlpha: 0, duration: 0.1 }, 0)
+        .fromTo(".intro", { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.14, immediateRender: false }, 0.32)
+        .fromTo(".descend", { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.1, immediateRender: false }, 0)
         .fromTo(".veil", { opacity: 0 }, { opacity: 1, duration: 0.28 }, 0.25)
         .to(".scene", { filter: "brightness(.45) saturate(1.25)", duration: 0.3 }, 0.38)
         .to(
@@ -92,22 +115,57 @@ export function useMotion() {
           0
         )
         .fromTo(
+          ".sealShock",
+          { scale: 0.35, opacity: 0.85 },
+          { scale: 1.42, opacity: 0, duration: 0.3, ease: "power2.out" },
+          0.79
+        )
+        .fromTo(
           ".seal",
-          { scale: 0.45, opacity: 0 },
-          { scale: 1, opacity: 1, duration: 0.23, ease: "power3.out" },
+          { scale: 0.56, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.24, ease: "power3.out" },
+          0.81
+        )
+        .fromTo(
+          ".sigil",
+          { scale: 0.72, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.32, ease: "power3.out" },
+          0.81
+        )
+        .fromTo(
+          ".sealRingOuter",
+          { rotation: -75 },
+          { rotation: 0, duration: 0.42, ease: "power2.out" },
+          0.81
+        )
+        .fromTo(
+          ".sealRingInner",
+          { rotation: 90, scale: 0.8 },
+          { rotation: 0, scale: 1, duration: 0.4, ease: "power2.out" },
           0.83
         )
-        .fromTo(".sigil", { rotation: -115 }, { rotation: 0, duration: 0.44, ease: "power2.out" }, 0.83)
         .fromTo(
-          ".impact span",
-          { yPercent: 36, scale: 1.6, opacity: 0 },
-          { yPercent: 0, scale: 1, opacity: 1, duration: 0.18, ease: "power3.out" },
-          0.94
+          ".impactPrimary",
+          { yPercent: 20, scale: 1.42, opacity: 0, skewX: -6 },
+          { yPercent: 0, scale: 1, opacity: 1, skewX: -6, duration: 0.2, ease: "power3.out" },
+          0.9
         )
         .fromTo(
-          ".impact em",
-          { yPercent: 50, opacity: 0, clipPath: "inset(0 50%)" },
-          { yPercent: 0, opacity: 1, clipPath: "inset(0 0%)", duration: 0.2, ease: "power2.out" },
+          ".impactSecondary",
+          { yPercent: 32, opacity: 0, clipPath: "inset(-15% 50% -25% 50%)" },
+          {
+            yPercent: 0,
+            opacity: 1,
+            clipPath: "inset(-15% -12% -25% -12%)",
+            duration: 0.2,
+            ease: "power3.out",
+          },
+          0.97
+        )
+        .fromTo(
+          ".impactEyebrow",
+          { yPercent: -24, opacity: 0 },
+          { yPercent: 0, opacity: 1, duration: 0.16, ease: "power2.out" },
           1.01
         )
         .to(".seal", { scale: 1.035, duration: 0.23 }, 1.16);
@@ -133,18 +191,26 @@ export function useMotion() {
         .timeline({
           scrollTrigger: { trigger: ".tape", start: "top bottom", end: "top 24%", scrub: true },
         })
-        .to(".seal", { y: "32svh", ease: "none" }, 0)
-        .to(".sigil", { rotation: 72, scale: 1.45, opacity: 0, ease: "power1.in" }, 0)
-        .to(".impact", { scale: 0.78, yPercent: 12, opacity: 0, ease: "power2.in" }, 0)
+        .to(".seal", { y: "30svh", ease: "none", immediateRender: false }, 0)
+        .to(
+          ".sigil",
+          { rotation: 54, scale: 1.38, opacity: 0, ease: "power1.in", immediateRender: false },
+          0
+        )
+        .to(
+          ".impact",
+          { scale: 0.8, yPercent: 12, opacity: 0, ease: "power2.in", immediateRender: false },
+          0
+        )
         .from(".tape", { skewY: -3, transformOrigin: "left center", ease: "power2.out" }, 0);
 
       gsap.from("#tracks .eligibility, .lineupFilters, #tracks .feeLine", {
-        y: 20,
-        opacity: 0,
+        y: 18,
         stagger: 0.07,
         duration: 0.45,
         ease: "power2.out",
-        scrollTrigger: { trigger: "#tracks h2", start: "top 88%", once: true },
+        clearProps: "transform",
+        scrollTrigger: { trigger: "#tracks h2", start: "top 96%", once: true },
       });
 
       let trophyLoading = false;

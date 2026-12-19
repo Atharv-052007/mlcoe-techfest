@@ -1,0 +1,346 @@
+.seal {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seal {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .seal {
+    display: grid;
+    place-items: center;
+    margin: auto;
+    width: min(84vw, 74svh);
+    height: min(84vw, 74svh);
+    opacity: 0;
+    container-type: inline-size;
+    will-change: transform, opacity;
+    z-index: 2;
+    --rx: 0deg;
+    --ry: 0deg;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-height: 540px) and (orientation: landscape) {
+  .seal {
+    width: min(70vw, 80svh);
+    height: min(70vw, 80svh);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 520px) {
+  .seal {
+    width: min(90vw, 72svh);
+    height: min(90vw, 72svh);
+  }
+}
+
+/* Single glowing circular detonation shockwave */
+.shock {
+  position: absolute;
+  inset: -3%;
+  border-radius: 50%;
+  pointer-events: none;
+  border: max(1.5px, 0.35cqw) solid rgba(255, 223, 114, 0.78);
+  box-shadow:
+    0 0 2.2cqw rgba(246, 189, 51, 0.45),
+    0 0 4.6cqw rgba(105, 232, 255, 0.28),
+    inset 0 0 1.8cqw rgba(105, 232, 255, 0.22);
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+}
+
+/* Restrained 3D parallax container */
+.core {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+  transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* Minimal orbital frame assembly */
+.sigil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  pointer-events: none;
+  translate: 0 0 -10px;
+  will-change: transform, opacity;
+}
+
+/* Clean dark-obsidian vignette with subtle cyan-gold ambient rim */
+.aura {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(10, 6, 26, 0.88) 0%,
+    rgba(10, 6, 26, 0.82) 34%,
+    rgba(10, 6, 26, 0.46) 52%,
+    transparent 68%
+  );
+}
+
+.aura::after {
+  content: "";
+  position: absolute;
+  inset: -8%;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle at 65% 35%,
+      rgba(246, 189, 51, 0.12) 0%,
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 35% 65%,
+      rgba(105, 232, 255, 0.12) 0%,
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 50% 50%,
+      transparent 46%,
+      rgba(105, 232, 255, 0.13) 55%,
+      rgba(246, 189, 51, 0.11) 61%,
+      transparent 70%
+    );
+  mix-blend-mode: screen;
+}
+
+/* Ultra-clean dual orbital rings (CSS rotate composes cleanly with GSAP transform) */
+.ringOuter,
+.ringInner {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.ringOuter {
+  animation: orbitCw 38s linear infinite;
+}
+
+.ringInner {
+  animation: orbitCcw 52s linear infinite;
+}
+
+.arcGold {
+  filter: drop-shadow(0 0 5px rgba(246, 189, 51, 0.56));
+}
+
+.arcCyan {
+  filter: drop-shadow(0 0 5px rgba(105, 232, 255, 0.52));
+}
+
+.crest {
+  color: #d8c4ff;
+  opacity: 0.09;
+}
+
+/* Editorial-anime title card lockup */
+.impact {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3.1cqw;
+  text-align: center;
+  font-family: var(--font-space-grotesk), system-ui, sans-serif;
+  translate: 0 0 22px;
+  will-change: transform, opacity;
+}
+
+.eyebrow {
+  white-space: nowrap;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: clamp(9.5px, 2.2cqw, 15px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(239, 232, 220, 0.78);
+  text-shadow: 0 1px 8px rgba(10, 6, 26, 0.85);
+  will-change: transform, opacity;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2cqw;
+  transform: skew(-6deg);
+  will-change: transform, opacity;
+}
+
+.bigNum {
+  display: inline-block;
+  white-space: nowrap;
+  padding-inline: 0.05em;
+  margin-inline: -0.05em;
+  font-family: var(--font-space-grotesk), system-ui, sans-serif;
+  font-size: 27cqw;
+  font-weight: 800;
+  line-height: 0.84;
+  letter-spacing: -0.04em;
+  background: linear-gradient(180deg, #fffdf5 0%, #ffdf72 36%, #f6bd33 74%, #d99112 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0.4cqw 0.5cqw 0 var(--ink))
+    drop-shadow(0 0 2.4cqw rgba(246, 189, 51, 0.38));
+}
+
+.bigWord {
+  display: inline-block;
+  white-space: nowrap;
+  font-family: var(--font-space-grotesk), system-ui, sans-serif;
+  font-size: 18cqw;
+  font-weight: 800;
+  line-height: 0.86;
+  letter-spacing: -0.03em;
+  color: var(--paper);
+  text-shadow: 0.4cqw 0.5cqw 0 var(--ink);
+}
+
+/* Slanted golden ribbon matching TechZest's .cta geometry */
+.secondary {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 1.6cqw;
+  padding: 1.45cqw 4.8cqw 1.35cqw 4.6cqw;
+  color: var(--ink);
+  font-family: var(--font-space-grotesk), system-ui, sans-serif;
+  text-transform: uppercase;
+  filter: drop-shadow(0.45cqw 0.55cqw 0 rgba(12, 8, 25, 0.9));
+  will-change: transform, opacity;
+}
+
+.secondary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(95deg, #f6bd33 0%, #ffdf72 52%, #f6bd33 100%);
+  clip-path: polygon(2cqw 0, 100% 0, calc(100% - 2cqw) 100%, 0 100%);
+}
+
+.secondary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  clip-path: polygon(2cqw 0, 100% 0, calc(100% - 2cqw) 100%, 0 100%);
+  background: rgba(255, 255, 255, 0.52);
+  -webkit-mask-image: linear-gradient(
+    108deg,
+    transparent 0%,
+    transparent 42%,
+    #000 50%,
+    transparent 58%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    108deg,
+    transparent 0%,
+    transparent 42%,
+    #000 50%,
+    transparent 58%,
+    transparent 100%
+  );
+  -webkit-mask-size: 300% 100%;
+  mask-size: 300% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: ribbonSheen 4s cubic-bezier(0.35, 0, 0.2, 1) infinite;
+}
+
+.compNum {
+  display: inline-block;
+  white-space: nowrap;
+  font-size: 6.8cqw;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.compWord {
+  display: inline-block;
+  white-space: nowrap;
+  font-size: 5.8cqw;
+  font-weight: 800;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: 0.06em;
+}
+
+@container (max-width: 360px) {
+  .eyebrow {
+    letter-spacing: 0.16em;
+  }
+}
+
+@keyframes orbitCw {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes orbitCcw {
+  from {
+    rotate: 360deg;
+  }
+  to {
+    rotate: 0deg;
+  }
+}
+
+@keyframes ribbonSheen {
+  0%,
+  64% {
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+    opacity: 0;
+  }
+  70% {
+    opacity: 1;
+  }
+  94% {
+    opacity: 1;
+  }
+  100% {
+    -webkit-mask-position: 0% 0;
+    mask-position: 0% 0;
+    opacity: 0;
+  }
+}
