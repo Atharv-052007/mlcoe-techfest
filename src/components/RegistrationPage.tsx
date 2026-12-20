@@ -66,6 +66,7 @@ const PORTRAIT_POSITION_CLASS: Record<string, string> = {
   aiml: styles.posAiml,
   it: styles.posIt,
   entc: styles.posEntc,
+  esports: styles.posEsports,
   eggverse: styles.posEggverse,
 };
 
@@ -699,7 +700,6 @@ export default function RegistrationPage() {
   const activePortraitPosClass = activeDossierCompetition
     ? PORTRAIT_POSITION_CLASS[activeDossierCompetition.id] ?? ""
     : "";
-  const isActiveEsports = activeDossierCompetition?.id === "esports";
 
   const step1Label = submitted
     ? "RECORDED"
@@ -1286,17 +1286,16 @@ export default function RegistrationPage() {
                     {/* Tablet/Mobile Compact Competition Dossier Strip (< 1024px) */}
                     {selectedCompetition && (
                       <div className={styles.mobileCompStrip} aria-live="polite">
-                        <div
-                          className={`${styles.mobileCompPortrait}${selectedCompetition.id === "esports" ? ` ${styles.mobileCompPortraitEsports}` : ""}`}
-                        >
+                        <div className={styles.mobileCompPortrait}>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={`/${selectedCompetition.portrait}`}
                             alt={`${selectedCompetition.name} artwork`}
-                            className={
-                              PORTRAIT_POSITION_CLASS[selectedCompetition.id] ??
-                              ""
-                            }
+                            className={`${styles.mobileCompPortraitImg}${
+                              PORTRAIT_POSITION_CLASS[selectedCompetition.id]
+                                ? ` ${PORTRAIT_POSITION_CLASS[selectedCompetition.id]}`
+                                : ""
+                            }`}
                           />
                         </div>
                         <div className={styles.mobileCompInfo}>
@@ -1932,8 +1931,9 @@ export default function RegistrationPage() {
                         <span className={styles.freeNoticeLabel}>
                           FREE ENTRY
                         </span>
-                        Payment screenshot is optional for EggVerse. First-year
-                        MLCOE students can submit without attaching a receipt.
+                        Payment screenshot is optional for EggVerse. Students of
+                        any year from any college can submit without attaching a
+                        receipt.
                       </div>
                     )}
 
@@ -2163,7 +2163,7 @@ export default function RegistrationPage() {
                           <img
                             src={`/${activeDossierCompetition.portrait}`}
                             alt={`${activeDossierCompetition.name} artwork`}
-                            className={`${styles.dossierPortraitImg}${isActiveEsports ? ` ${styles.dossierPortraitEsports}` : activePortraitPosClass ? ` ${activePortraitPosClass}` : ""}`}
+                            className={`${styles.dossierPortraitImg}${activePortraitPosClass ? ` ${activePortraitPosClass}` : ""}`}
                           />
                           <span className={styles.dossierPortraitStamp}>
                             {activeDossierCompetition.category}

@@ -6,14 +6,13 @@ import { events } from "@/lib/site";
 import Eagle from "./Eagle";
 import styles from "./TrackDeck.module.css";
 
-const filters = ["All", "FY", "SY", "Common", "Internal"] as const;
+const filters = ["All", "Technical", "Esports", "Open"] as const;
 
 const filterCounts: Record<(typeof filters)[number], number> = {
   All: events.length,
-  FY: events.filter((event) => event.category === "FY").length,
-  SY: events.filter((event) => event.category === "SY").length,
-  Common: events.filter((event) => event.category === "Common").length,
-  Internal: events.filter((event) => event.category === "Internal").length,
+  Technical: events.filter((event) => event.category === "Technical").length,
+  Esports: events.filter((event) => event.category === "Esports").length,
+  Open: events.filter((event) => event.category === "Open").length,
 };
 
 type PatternId =
@@ -27,8 +26,6 @@ type PatternId =
   | "sunburst";
 
 type EventIdentity = {
-  character: string;
-  jp: string;
   kanji: string;
   pattern: PatternId;
   bg: string;
@@ -38,71 +35,55 @@ type EventIdentity = {
 
 const eventIdentities: Record<string, EventIdentity> = {
   trivia: {
-    character: "Naruto Uzumaki",
-    jp: "うずまきナルト",
-    kanji: "忍",
-    pattern: "spiral",
-    bg: "#b83c0c",
-    bgDeep: "#7c2307",
-    accent: "#f6bd33",
-  },
-  genai: {
-    character: "Satoru Gojo",
-    jp: "五条 悟",
-    kanji: "無",
-    pattern: "rings",
-    bg: "#4a1d96",
-    bgDeep: "#2b105c",
-    accent: "#a78bfa",
-  },
-  ce: {
-    character: "Levi Ackerman",
-    jp: "リヴァイ",
     kanji: "翼",
     pattern: "blades",
     bg: "#115852",
     bgDeep: "#0a3532",
     accent: "#5eead4",
   },
+  genai: {
+    kanji: "創",
+    pattern: "rings",
+    bg: "#0e4f8b",
+    bgDeep: "#082f56",
+    accent: "#38bdf8",
+  },
+  ce: {
+    kanji: "電",
+    pattern: "slashes",
+    bg: "#3b1d7a",
+    bgDeep: "#1e0d45",
+    accent: "#7dd3fc",
+  },
   aiml: {
-    character: "Tanjiro Kamado",
-    jp: "竈門 炭治郎",
-    kanji: "炎",
+    kanji: "晴",
     pattern: "waves",
-    bg: "#a61b29",
-    bgDeep: "#680f19",
+    bg: "#1d4ed8",
+    bgDeep: "#102a73",
     accent: "#f6bd33",
   },
   it: {
-    character: "Ichigo Kurosaki",
-    jp: "黒崎 一護",
-    kanji: "斬",
-    pattern: "slashes",
-    bg: "#881337",
-    bgDeep: "#4c081e",
-    accent: "#fb7185",
+    kanji: "影",
+    pattern: "hex",
+    bg: "#311268",
+    bgDeep: "#170738",
+    accent: "#a78bfa",
   },
   entc: {
-    character: "Izuku Midoriya",
-    jp: "緑谷 出久",
-    kanji: "雷",
+    kanji: "科",
     pattern: "circuit",
     bg: "#065f46",
     bgDeep: "#03392a",
     accent: "#34d399",
   },
   esports: {
-    character: "Battle Arena",
-    jp: "競技アリーナ",
-    kanji: "戦",
-    pattern: "hex",
-    bg: "#1d1535",
-    bgDeep: "#100b21",
+    kanji: "巨",
+    pattern: "spiral",
+    bg: "#7f1d1d",
+    bgDeep: "#3f0b12",
     accent: "#f6bd33",
   },
   eggverse: {
-    character: "Monkey D. Luffy",
-    jp: "モンキー・D・ルフィ",
     kanji: "王",
     pattern: "sunburst",
     bg: "#b42318",
@@ -145,27 +126,31 @@ const seigaihaCenters: readonly [number, number][] = [
 
 // Abstract strokes in a common 160 x 200 frame fired over the right showcase on reveal.
 const accents: Record<string, string[]> = {
-  trivia: [
-    "M80 100c-14-14 14-32 31-15C145 121 63 156 38 104S92 5 150 64",
-    "M80 100c14 14-14 32-31 15C15 79 97 44 122 96S68 195 10 136",
-  ],
+  trivia: ["M-10 201L170 0", "M-10 161L170 -12", "M170 170L-10 20"],
   genai: [
-    "M-10 20C120 200 200 67 90 83S80 193 170 120",
-    "M170 20C40 200-40 67 70 83S80 193-10 120",
+    "M16 178C14 78 144 38 148 106C152 162 46 176 38 110C30 44 128 8 168 48",
+    "M-10 56C56 12 166 56 126 128C92 188 4 148 48 82C84 28 142 96 170 174",
   ],
-  ce: ["M-10 201L170 0", "M-10 161L170 -12", "M170 170L-10 20"],
+  ce: [
+    "M144 -6L94 44L112 46L58 104L80 102L26 164L46 160L4 208",
+    "M42 -8L14 54L36 48L6 108L28 104L-6 158",
+    "M166 58L122 114L142 110L96 172L116 168L78 208",
+  ],
   aiml: [
-    "M-10 201Q105 187 84 130C60 69 2 138 51 149Q22 112 71 112Q173 133 166 31",
-    "M-10 186Q53 183 38 152C2 78 101 63 112 118Q159 99 172 5",
+    "M-10 172Q72 44 170 26",
+    "M-10 198Q90 104 170 68",
+    "M132 -10Q86 84 22 208",
   ],
-  it: ["M-10 190Q139 170 163 -10", "M-10 177Q111 145 160 -10"],
+  it: ["M-10 192Q128 158 166 -10", "M-10 164Q104 128 154 -10"],
   entc: [
-    "M130 -5L84 48L94 45L51 106L70 99L21 163L38 159L6 208",
-    "M57 -5L25 60L45 52L16 112M162 68L126 130L145 123L97 204",
+    "M134 -6L92 42L108 42L60 98L78 98L28 158L46 156L8 208",
+    "M52 -6L22 58L42 54L12 116",
+    "M164 66L128 126L146 122L100 206",
   ],
   esports: [
-    "M5 82H30L48 64H115L132 82H160",
-    "M0 120H28L44 136H120L138 120H160",
+    "M-10 30L64 88L52 96L170 182",
+    "M170 18L92 92L106 100L-10 190",
+    "M-10 124L74 104L170 68",
   ],
   eggverse: [
     "M0 201Q109 185 60 142T142 112Q68 45 170 12",
@@ -443,7 +428,7 @@ export default function TrackDeck() {
       <div className="label">01 / Competition guide</div>
       <h2 id="events-title">Find your event</h2>
       <p className={`${styles.eligibility} eligibility`}>
-        First-year and second-year students from any college can enter all six technical competitions, across both FY and SY categories. Esports is for MLCOE students only.
+        Every competition is open to students of any year, from MLCOE and any other college.
       </p>
       <div
         className={`${styles.lineupFilters} lineupFilters`}
@@ -457,21 +442,20 @@ export default function TrackDeck() {
             aria-pressed={filter === key}
             onClick={() => handleFilterChange(key)}
           >
-            {key === "All" ? "All events" : key === "Common" ? "Esports" : key}{" "}
+            {key === "All" ? "All events" : key}{" "}
             <span>{filterCounts[key]}</span>
           </button>
         ))}
       </div>
       <p className={`${styles.feeLine} feeLine`} aria-live="polite">
-        {filter === "Internal"
-          ? "Free entry for MLCOE first-year students only."
+        {filter === "Open"
+          ? "Free entry for students of any year from any college."
           : "Registration fees per student will be announced once confirmed."}
       </p>
       <ul className={styles.grid}>
         {events.map((event, index) => {
           const isHidden = filter !== "All" && filter !== event.category;
-          const isInternal = event.category === "Internal";
-          const isEsports = event.id === "esports";
+          const isOpen = event.category === "Open";
           const isPinned = revealedId === event.id;
           const isDismissed = dismissedId === event.id;
           const isExpanded =
@@ -482,8 +466,7 @@ export default function TrackDeck() {
           const portraitSrc = "/" + event.portrait;
           const posClass = portraitPositionClass[event.id] ?? "";
           const identity = eventIdentities[event.id] ?? defaultIdentity;
-          const categoryLabel =
-            event.category === "Common" ? "Esports" : event.category;
+          const categoryLabel = event.category;
 
           const cardThemeStyle = {
             "--row-bg": identity.bg,
@@ -494,7 +477,7 @@ export default function TrackDeck() {
           return (
             <li key={event.id} hidden={isHidden} className={styles.item}>
               <article
-                className={`${styles.card}${isInternal ? ` ${styles.internalCard}` : ""}`}
+                className={`${styles.card}${isOpen ? ` ${styles.internalCard}` : ""}`}
                 style={cardThemeStyle}
                 data-track-card=""
                 data-revealed={isPinned ? "true" : "false"}
@@ -571,9 +554,7 @@ export default function TrackDeck() {
                     </svg>
                     <div className={styles.portraitWrap}>
                       <div className={styles.portraitFrame}>
-                        <div
-                          className={`${styles.portraitInner}${isEsports ? ` ${styles.portraitInnerEsports}` : ""}`}
-                        >
+                        <div className={styles.portraitInner}>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             className={`${styles.portrait} ${posClass}`}
@@ -606,21 +587,19 @@ export default function TrackDeck() {
                   <div className={styles.restCopy}>
                     <div className={styles.restMeta}>
                       <span className={styles.catPill}>{categoryLabel}</span>
-                      <span className={styles.jpName}>{identity.jp}</span>
+                      <span className={styles.restBranch}>{event.branch}</span>
                       {event.proposed && (
                         <span className={styles.restProposal}>Proposed</span>
                       )}
                     </div>
-                    <div className={styles.characterName}>
-                      {identity.character}
-                    </div>
+                    <div className={styles.restTitle}>{event.name}</div>
                     <span className={styles.hoverCue}>
                       <span className={styles.cueDot} />
                       <span className={styles.cueDesktop}>
-                        Hover to reveal event
+                        Hover for event details
                       </span>
                       <span className={styles.cueTouch}>
-                        Tap to reveal event
+                        Tap for event details
                       </span>
                       <span className={styles.cueArrow}>&rarr;</span>
                     </span>

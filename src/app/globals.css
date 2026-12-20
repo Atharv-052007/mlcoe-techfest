@@ -12,6 +12,7 @@ header{position:absolute;inset:0 0 auto;z-index:5;padding:0 var(--side);height:8
 .brand,h1,h2,strong,.tape{font-family:var(--font-space-grotesk),system-ui,sans-serif;font-weight:700;text-transform:uppercase}
 .brand{gap:10px;font-size:21px;letter-spacing:.045em}
 .brand svg{color:var(--fire)}
+.brandLogo{display:block;width:auto;height:56px}
 nav{gap:3vw}
 header,.actions,#register a{font-size:14px;font-weight:700}
 nav a,.actions a{transition:color .25s,background-color .25s,transform .25s}
@@ -56,9 +57,11 @@ p{color:#d0c9e0;line-height:1.7;margin:8px 0 22px;max-width:60ch}
 strong{font-size:clamp(28px,4vw,68px)}
 #register a{display:block;width:fit-content;margin-top:32px}
 .blades{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media(max-width:1100px){.brandLogo{height:48px}}
 @media(max-width:850px){
 header{height:68px}
 .brand{font-size:18px;gap:6px}
+.brandLogo{height:38px}
 header .cta{margin-left:auto;height:38px;font-size:13px;gap:6px;padding:0 16px}
 .menu{display:block;font-size:22px;margin-left:14px}
 nav{display:none;position:absolute;inset:100% 0 auto;background:var(--paper);padding:20px}

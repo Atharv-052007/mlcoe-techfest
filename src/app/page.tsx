@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import FestivalFAQ from "@/components/FestivalFAQ";
 import HeroSeal from "@/components/HeroSeal";
 import Awards from "@/components/Awards";
@@ -45,7 +46,7 @@ export default function Home() {
   return <>
     <Opening />
     <header onKeyDown={event=>{if(event.key==="Escape") toggle(false)}}>
-      <a className="brand" href="#top" onClick={()=>toggle(false)}><svg aria-hidden="true" viewBox="0 0 48 48" width="40" height="40"><use href="#crest"/></svg>{site.festName}</a>
+      <a className="brand" href="#top" onClick={()=>toggle(false)}><Image src={site.collegeLogo} alt={site.collegeFullName + ", Pune"} width={593} height={115} sizes="(max-width: 850px) 196px, 289px" className="brandLogo" /></a>
       <nav aria-label="Main" id="navigation" className={menu?"open":""}>{navItems.map(({label, href})=><a key={label} href={href} onClick={()=>toggle(false)}>{label}</a>)}</nav>
       <button type="button" className="cta" onClick={openRegister}>Register <span aria-hidden="true">&rarr;</span></button>
       <button type="button" className="menu" aria-controls="navigation" aria-expanded={menu} aria-label="Toggle navigation" onClick={()=>toggle(!menu)}>{menu?"×":"☰"}</button>
@@ -67,7 +68,7 @@ export default function Home() {
         <div className="facts">
           <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>{site.datesLabel}
           <b aria-hidden="true"/>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>{site.college}
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>{site.collegeFullName}
         </div>
         <div className="actions"><a className="cta" href="#events">Explore events <span aria-hidden="true">&darr;</span></a><button type="button" className="actionLink" onClick={openRegister}>Register now <span aria-hidden="true">&rarr;</span></button></div>
       </div>

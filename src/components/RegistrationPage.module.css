@@ -600,20 +600,16 @@
   transform: skew(4deg) scale(1.08);
 }
 
-.dossierPortraitEsports {
-  object-fit: contain;
-  object-position: center center;
-  padding: 16px;
-  transform: skew(4deg);
-  background: radial-gradient(
-    circle at 50% 50%,
-    rgba(246, 189, 51, 0.22) 0%,
-    var(--ink) 78%
-  );
+.mobileCompPortraitImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
 }
 
 .posTrivia {
-  object-position: 50% 14%;
+  object-position: 50% 18%;
 }
 
 .posGenai {
@@ -621,19 +617,23 @@
 }
 
 .posCe {
-  object-position: 50% 20%;
-}
-
-.posAiml {
   object-position: 50% 18%;
 }
 
-.posIt {
+.posAiml {
   object-position: 50% 20%;
 }
 
+.posIt {
+  object-position: 50% 18%;
+}
+
 .posEntc {
-  object-position: 50% 24%;
+  object-position: 50% 14%;
+}
+
+.posEsports {
+  object-position: 48% 22%;
 }
 
 .posEggverse {
@@ -671,6 +671,7 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
 }
 
 .dossierBranch {
@@ -686,9 +687,11 @@
   font-family: var(--font-space-grotesk), system-ui, sans-serif;
   font-size: 18px;
   font-weight: 700;
-  line-height: 1.12;
+  line-height: 1.18;
   letter-spacing: -0.02em;
   text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: break-word;
   color: var(--paper);
 }
 
@@ -1201,6 +1204,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
 }
 
 .teamBarTitle {
@@ -1214,6 +1218,8 @@
 
 .teamBarSub {
   font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: break-word;
   color: #463f54;
 }
 
@@ -1721,16 +1727,22 @@
 }
 
 .formFooterStatus {
+  flex: 1 1 220px;
+  min-width: 0;
   font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: 11.5px;
   font-weight: 700;
+  line-height: 1.45;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  overflow-wrap: break-word;
   color: #393440;
 }
 
 .formFooterStatusStrong {
   color: var(--ink);
+  line-height: 1.45;
+  overflow-wrap: break-word;
 }
 
 .formFooterStatusError {
@@ -1954,6 +1966,7 @@
 }
 
 .stubMetaCell {
+  min-width: 0;
   padding: 13px 15px;
   display: flex;
   flex-direction: column;
@@ -1983,12 +1996,16 @@
   font-family: var(--font-space-grotesk), system-ui, sans-serif;
   font-size: 15px;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.28;
+  text-wrap: balance;
+  overflow-wrap: break-word;
   color: var(--ink);
 }
 
 .stubMetaSub {
   font-size: 12.5px;
+  line-height: 1.4;
+  overflow-wrap: break-word;
   color: #393440;
 }
 
@@ -2316,20 +2333,6 @@
     overflow: hidden;
   }
 
-  .mobileCompPortrait img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center top;
-    display: block;
-  }
-
-  .mobileCompPortraitEsports img {
-    object-fit: contain;
-    object-position: center center;
-    padding: 10px;
-  }
-
   .mobileCompInfo {
     display: flex;
     flex-direction: column;
@@ -2342,13 +2345,18 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 8px;
+    min-width: 0;
   }
 
   .mobileCompName {
+    min-width: 0;
     font-family: var(--font-space-grotesk), system-ui, sans-serif;
     font-size: 15px;
     font-weight: 700;
+    line-height: 1.22;
     text-transform: uppercase;
+    text-wrap: balance;
+    overflow-wrap: break-word;
     color: var(--ink);
   }
 
@@ -2434,6 +2442,10 @@
     padding: 16px;
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .formFooterStatus {
+    flex: 0 1 auto;
   }
 
   .formFooterActions {
