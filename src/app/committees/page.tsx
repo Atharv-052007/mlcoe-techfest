@@ -13,7 +13,13 @@ export const metadata: Metadata = {
 type Member = { role: string; focus: string; name?: string; photo?: string; linkedin?: string };
 
 const committees: Member[] = [
-  { role: "Faculty Coordinator", focus: "Faculty guidance and coordination with the college." },
+  {
+    role: "Faculty Coordinator",
+    name: "Ketan Karandikar",
+    focus: "Faculty guidance and coordination with the college.",
+    photo: "/faculty-coordinator.jpg",
+    linkedin: "https://www.linkedin.com/in/ketankarandikar/",
+  },
   { role: "Event Lead", focus: "Competition planning, schedules and event-day coordination." },
   {
     role: "Technical Head",
@@ -30,7 +36,7 @@ const committees: Member[] = [
 ];
 
 function Portrait({role, name, photo}: Member) {
-  return <div className={styles.portrait}>
+  return <div className={`${styles.portrait} ${role === "Faculty Coordinator" ? styles.faculty : ""}`}>
       {photo ? <Image src={photo} alt={name || role} fill unoptimized /> :
         <svg viewBox="0 0 240 280" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
           <path fill="currentColor" d="M0 280v-9q4-35 38-48l51-21 4-27q-14-12-17-32-8-3-9-18-1-11 6-9C62 67 88 48 120 48s58 19 47 68q7-2 6 9-1 15-9 18-3 20-17 32l4 27 51 21q34 13 38 48v9Z"/>

@@ -30,6 +30,9 @@
 }
 .portrait svg{color:var(--ink);object-fit:cover}
 .portrait img{object-fit:cover;object-position:center 30%}
+.faculty{container-type:inline-size}
+.faculty:before{background:white}
+.faculty img{max-height:160cqw;margin-top:auto;object-position:34% top}
 .portrait:after{content:"";position:absolute;inset:75% 0 0;background:linear-gradient(transparent,#0c0819a8)}
 .end{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:28px var(--side);background:var(--paper);color:var(--ink)}
 .end b{color:inherit}

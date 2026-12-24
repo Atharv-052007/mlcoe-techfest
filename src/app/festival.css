@@ -42,7 +42,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 .label{letter-spacing:.2em}
 .tape:hover>div{animation-play-state:paused}
 
-#timeline.immersive{height:350svh}
+#timeline.immersive{height:1050svh}
+#timeline.immersive.flatFlight{height:350svh}
 
 .world .scene{background:linear-gradient(90deg,#080617de,#10081bb5 34%,#10082142 72%,#10081b5c),linear-gradient(transparent 55%,#0b0719dc),var(--festival-art) center/cover no-repeat}
 .heroPortrait{

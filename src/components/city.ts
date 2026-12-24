@@ -1,4 +1,6 @@
 import { festivalDistrict } from "./festivalDistrict";
+import { streetRunner } from "./streetRunner";
+import { shrineReveal } from "./shrineReveal";
 import { streetFrame, commuterTrain, railwayExtensions } from "./streetRoute";
 import * as THREE from "three";
 
@@ -349,8 +351,12 @@ export function createCity(canvas: HTMLCanvasElement) {
   }
   const target = new THREE.Vector3();
   let flight: { mixer: THREE.AnimationMixer; camera: THREE.Camera; start: number; duration: number } | undefined;
+  let runner: ReturnType<typeof streetRunner> | undefined;
+  let journey = 0;
+  let runnerPending = true;
   let sampled = -1;
   function draw(ms: number) {
+    if (runnerPending) return;
     adaptResolution(ms);
     const t = ms * 0.0005;
     const beat = progress * Math.PI * 2;
@@ -383,8 +389,10 @@ export function createCity(canvas: HTMLCanvasElement) {
       train.position.set((distance - 34) * 2.1,8.35,0);
       train.visible = Math.abs(train.position.x) < 34;
     }
+    if (runner) runner.update(camera, journey, !!reveal);
+    reveal?.update(journey,camera.aspect);
     // Lift between the last gateway and the next span of utility lines.
-    if (rise > 0) {
+    if (!runner && rise > 0) {
       camera.position.y += rise * 39;
       // Interpolate viewing directions to avoid roll when yaw and pitch change together.
       upperDirection.subVectors(lookout, camera.position).normalize();
@@ -401,10 +409,21 @@ export function createCity(canvas: HTMLCanvasElement) {
   let disposed = false;
   let market: THREE.Group | undefined;
   let tower: THREE.Group | undefined;
+  let reveal: ReturnType<typeof shrineReveal> | undefined;
+  let cupRequested = false;
   const viewerLoader = Promise.all([
     import("three/examples/jsm/loaders/GLTFLoader.js"),
     import("three/examples/jsm/libs/meshopt_decoder.module.js"),
   ]).then(([{ GLTFLoader }, { MeshoptDecoder }]) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder));
+  void viewerLoader.then(async loader => {
+    if (disposed) return;
+    const model = await loader.loadAsync("/street-runner.glb");
+    const actor = streetRunner(model);
+    if (disposed) return actor.dispose();
+    runner = actor;
+    scene.add(actor.group);
+  }).catch(error => console.warn("Street runner unavailable", error))
+    .finally(() => { runnerPending = false; });
   void viewerLoader.then(async loader => {
     if (disposed) return;
     const model = await loader.loadAsync("/lantern-tower.glb");
@@ -413,13 +432,27 @@ export function createCity(canvas: HTMLCanvasElement) {
     tower.position.set(13,0,-138);
     tower.rotation.y = -.19;
     scene.add(tower);
+    loadCup();
   }).catch(error => console.warn("Lantern tower unavailable", error));
+  function loadCup() {
+    if (cupRequested || !tower || journey < .32 || disposed) return;
+    cupRequested=true;
+    void viewerLoader.then(async loader=>{
+      const cup=await loader.loadAsync("/shrine-cup.glb");
+      if (disposed) return releaseMarket(cup.scene);
+      reveal=shrineReveal(cup.scene);
+      tower?.add(reveal.stage);
+    }).catch(error=>console.warn("Shrine trophy unavailable",error));
+  }
   function releaseMarket(group: THREE.Group) {
     group.traverse(child => {
       if (!(child instanceof THREE.Mesh)) return;
       child.geometry.dispose();
       const materials = Array.isArray(child.material) ? child.material : [child.material];
-      for (const material of materials) material.dispose();
+      for (const material of materials) {
+        material.map?.dispose();
+        material.dispose();
+      }
     });
   }
   // The original street stays usable on slow connections or if decoding fails.
@@ -455,7 +488,9 @@ export function createCity(canvas: HTMLCanvasElement) {
   const onVisibilityChange = () => syncLoop();
   document.addEventListener("visibilitychange", onVisibilityChange);
   return {
-    move(value: number, ascent = 0) {
+    move(value: number, ascent = 0, runProgress = value) {
+      journey = runProgress;
+      loadCup();
       rise = ascent;
       if (Math.abs(value - progress) < 1e-6) return;
       progress = value;
@@ -476,6 +511,7 @@ export function createCity(canvas: HTMLCanvasElement) {
     dispose() {
       disposed = true;
       district.dispose();
+      runner?.dispose();
       if (tower) releaseMarket(tower);
       if (market) {
         flight?.mixer.stopAllAction();

@@ -53,14 +53,13 @@ export default function Timeline() {
       const p = Math.max(0, Math.min(1, (window.scrollY - sectionTop) / scrollRange));
       if (p === lastProgress) return;
       lastProgress = p;
-      // Keep moving through the portal, with a short burst of speed at the crossing.
-      const glide = smooth((p - 0.06) / 0.88);
-      const crossing = smooth((p - 0.39) / 0.22);
-      const travel = 0.78 * glide + 0.22 * crossing;
-      const ascent = smooth((p - 0.78) / 0.145);
+      // Start on the first scroll pixel. Give the banners more time than the climb.
+      const journey = p <= .69 ? p * .66 / .69 : .66 + (p-.69)*.34/.21;
+      const travel = Math.min(1, journey * 167 / 92);
+      const ascent = smooth((p - .69) / .28);
       const nightBlend = smooth((p - 0.32) / 0.36);
       if (city) {
-        city.move(travel, ascent);
+        city.move(travel, ascent, journey);
         city.setNight(nightBlend);
       } else {
         const nextTravel = String(Math.round(travel * 1000) / 1000);
@@ -79,8 +78,8 @@ export default function Timeline() {
         activeRef.current = nextActive;
         setActive(nextActive);
       }
-      const wipe = smooth((p - 0.14) / 0.14);
-      const reveal = smooth((p - 0.925) / 0.055);
+      const wipe = smooth(p / .035);
+      const reveal = smooth((p - .978) / .022);
       const nextCut = String(Math.round((wipe - reveal) * 1000) / 1000);
       if (nextCut !== lastCut) {
         lastCut = nextCut;
@@ -136,7 +135,7 @@ export default function Timeline() {
         sectionEl.classList.toggle("flatFlight", !city);
         update();
       },
-      { rootMargin: "65% 0px" }
+      { rootMargin: "150% 0px" }
     );
 
     function setup() {
