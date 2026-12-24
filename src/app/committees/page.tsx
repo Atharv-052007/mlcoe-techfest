@@ -20,7 +20,13 @@ const committees: Member[] = [
     photo: "/faculty-coordinator.jpg",
     linkedin: "https://www.linkedin.com/in/ketankarandikar/",
   },
-  { role: "Event Lead", focus: "Competition planning, schedules and event-day coordination." },
+  {
+    role: "Event Lead",
+    name: "Prathamesh Bhujbal",
+    focus: "Competition planning, schedules and event-day coordination.",
+    photo: "/prathamesh-bhujbal.webp",
+    linkedin: "https://www.linkedin.com/in/prathamesh-bhujbal-psb/",
+  },
   {
     role: "Technical Head",
     name: "Atharv Chougule",
@@ -28,11 +34,35 @@ const committees: Member[] = [
     photo: "/technical-head.png",
     linkedin: "https://www.linkedin.com/in/atharv-chougule-626452393/",
   },
-  { role: "Publicity Lead", focus: "Campus outreach and connections with other colleges." },
+  {
+    role: "Finance Head",
+    name: "Ranveer Marne",
+    focus: "Budgeting, payment tracking and financial coordination for the fest.",
+    photo: "/ranveer-marne.webp",
+    linkedin: "https://www.linkedin.com/in/ranveer-marne-74b597365",
+  },
   { role: "Social Media Lead", focus: "Digital announcements, live updates and festival coverage." },
-  { role: "Volunteer Lead", focus: "Volunteer assignments and on-site support for participants." },
-  { role: "Decoration Lead", focus: "Stage design, venue decor and themed installations." },
-  { role: "Registration Desk Lead", focus: "Team check-in, registration queries and participant assistance." },
+  {
+    role: "Volunteer Head",
+    name: "Yuvraj Kanade",
+    focus: "Volunteer assignments and on-site support for participants.",
+    photo: "/yuvraj-kanade.webp",
+    linkedin: "https://www.linkedin.com/in/yuvraj-kanade-b3262839a",
+  },
+  {
+    role: "Decoration Head",
+    name: "Samruddhi Pawar",
+    focus: "Stage design, venue decor and themed installations.",
+    photo: "/samruddhi-pawar.webp",
+    linkedin: "https://www.linkedin.com/in/samruddhi-pawar-3787443ab",
+  },
+  {
+    role: "Registration & Hospitality Head",
+    name: "Aditi Temghare",
+    focus: "Team check-in, registration queries and hospitality for participants.",
+    photo: "/aditi-temghare.webp",
+    linkedin: "https://www.linkedin.com/in/aditee-temghare-4103103ab",
+  },
 ];
 
 function Portrait({role, name, photo}: Member) {
