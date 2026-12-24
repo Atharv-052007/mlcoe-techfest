@@ -608,3 +608,31 @@
     display: none;
   }
 }
+
+/* A single diagonal cut through two matching layers of type. */
+.teamCut,.half{position:absolute;inset:0}
+.half{
+  display:grid;place-items:center;
+  background:radial-gradient(#efe8dc12 1px,transparent 1px) 0 0/5px 5px,var(--ink);
+  color:var(--paper);
+  clip-path:polygon(0 0,100% 0,100% calc(50% - 4vw + 1px),0 calc(50% + 4vw + 1px));
+  --from:-105%;--away:-18%;
+  animation:meet .43s cubic-bezier(.76,0,.16,1) both;
+}
+.half[data-side="lower"]{
+  background:radial-gradient(#0c081916 1px,transparent 1px) 0 0/5px 5px,var(--paper);
+  color:var(--ink);
+  clip-path:polygon(0 calc(50% + 4vw),100% calc(50% - 4vw),100% 100%,0 100%);
+  --from:105%;--away:18%;
+}
+.type{position:relative;transform:skew(-8deg);animation:lockTitle .66s cubic-bezier(.19,1,.22,1) both}
+.type b{display:block;font:700 min(13.1vw,27svh)/1 var(--font-space-grotesk);letter-spacing:-.065em}
+.type span{position:absolute;bottom:125%;left:1%;font:700 clamp(10px,1vw,16px) var(--font-jetbrains);letter-spacing:.2em;color:var(--fire)}
+.streak{position:absolute;top:50%;left:-5%;width:110%;height:clamp(4px,.65vw,12px);background:var(--fire);transform:rotate(-4.574deg);clip-path:polygon(0 45%,80% 0,66% 30%,100% 45%,13% 100%,24% 65%);animation:cutAcross .38s .32s both}
+.overlay[data-stage="out"] .half{animation:part .54s cubic-bezier(.76,0,.16,1) both}
+.overlay[data-stage="out"] .streak{animation:cutAway .18s both}
+@keyframes meet{from{transform:translateY(var(--from))}to{transform:none}}
+@keyframes lockTitle{from{translate:var(--from) 0}to{translate:0 0}}
+@keyframes cutAcross{from{translate:-105% 9.24vw}to{translate:0 0}}
+@keyframes cutAway{to{translate:105% -9.24vw}}
+@keyframes part{from{transform:none}to{transform:translate(var(--away),var(--from))}}

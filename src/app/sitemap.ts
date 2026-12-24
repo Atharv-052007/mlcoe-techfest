@@ -17,6 +17,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.9,
     },
+    {
+      url: `${siteUrl}/committees`,
+      changeFrequency: "weekly",
+      priority: 0.7,
+    },
     ...events.map(({ id }) => ({
       url: `${siteUrl}/register/${id}`,
       changeFrequency: "weekly" as const,

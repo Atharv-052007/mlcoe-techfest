@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+﻿import Artwork from "@/components/Artwork";
+import { useState } from "react";
 import { eligibility, events, site } from "@/lib/site";
 
 const topics = [
@@ -38,7 +39,9 @@ export default function FestivalFAQ() {
       <div className="faqIntro">
         <div className="label">04 / {site.festName} FAQ</div>
         <h2 id="faq-title">Got <em>questions?</em></h2>
-        <div className="faqPortrait" aria-hidden="true" />
+        <div className="faqPortrait" aria-hidden="true">
+          <Artwork file="Spike_Spiegel.webp" sizes="(max-width: 850px) 28vw, min(36vw, 560px)" />
+        </div>
       </div>
       <div className="faqBody">
         <div className="faqTopics" role="group" aria-label="Question topics">

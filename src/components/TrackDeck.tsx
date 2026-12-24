@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import Artwork from "@/components/Artwork";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useState, type CSSProperties } from "react";
 import { eligibility, events } from "@/lib/site";
@@ -359,7 +360,6 @@ export default function TrackDeck() {
             isPinned || (focusedId === event.id && !isDismissed);
           const detailsId = `event-details-${event.id}`;
           const trackNumber = String(index + 1).padStart(2, "0");
-          const portraitSrc = "/" + event.portrait;
           const posClass = portraitPositionClass[event.id] ?? "";
           const identity = eventIdentities[event.id] ?? defaultIdentity;
           const categoryLabel = event.category;
@@ -452,13 +452,10 @@ export default function TrackDeck() {
                     <div className={styles.portraitWrap}>
                       <div className={styles.portraitFrame}>
                         <div className={styles.portraitInner}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          <Artwork
                             className={`${styles.portrait} ${posClass}`}
-                            src={portraitSrc}
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
+                            file={event.portrait}
+                            sizes="(max-width: 680px) 136px, (max-width: 1024px) 190px, 230px"
                           />
                         </div>
                       </div>

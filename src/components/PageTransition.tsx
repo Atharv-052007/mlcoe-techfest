@@ -130,7 +130,7 @@ export default function PageTransitionProvider({
 
   const [phase, setPhase] = useState<TransitionPhase>("idle");
   const [runId, setRunId] = useState(0);
-  const [banner, setBanner] = useState<{ label: string; sublabel: string }>({
+  const [banner, setBanner] = useState<{ label: string; sublabel: string; committees?: boolean }>({
     label: "TECHZEST '27",
     sublabel: DEFAULT_SUBLABEL,
   });
@@ -352,6 +352,7 @@ export default function PageTransitionProvider({
       revealTriggeredRef.current = false;
 
       setBanner({
+        committees: targetPath === "/committees",
         label: options?.label ?? defaultLabelForPath(targetPath),
         sublabel: options?.sublabel ?? DEFAULT_SUBLABEL,
       });
@@ -418,6 +419,19 @@ export default function PageTransitionProvider({
           data-lenis-prevent=""
           aria-hidden="true"
         >
+          {banner.committees ? (
+            <div className={styles.teamCut}>
+              {["upper", "lower"].map(side => (
+                <div key={side} className={styles.half} data-side={side}>
+                  <div className={styles.type}>
+                    <span>{banner.sublabel} / 2027</span>
+                    <b>{banner.label}</b>
+                  </div>
+                </div>
+              ))}
+              <div className={styles.streak}/>
+            </div>
+          ) : <>
           <div className={styles.bladeDeck}>
             {BLADES.map((blade) => {
               const bladeStyle = {
@@ -520,6 +534,7 @@ export default function PageTransitionProvider({
 
             <div className={styles.sublabel}>{banner.sublabel}</div>
           </div>
+          </>}
         </div>
       )}
     </PageTransitionContext.Provider>

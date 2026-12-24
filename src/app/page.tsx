@@ -1,6 +1,8 @@
 "use client";
 
+import Artwork from "@/components/Artwork";
 import Image from "next/image";
+import Link from "next/link";
 import FestivalFAQ from "@/components/FestivalFAQ";
 import HeroSeal from "@/components/HeroSeal";
 import Awards from "@/components/Awards";
@@ -36,6 +38,11 @@ export default function Home() {
   useMotion();
   const [menu, toggle] = useState(false);
   const { navigate } = usePageTransition();
+  const openCommittees = (event: { preventDefault: () => void }) => {
+    event.preventDefault();
+    toggle(false);
+    navigate("/committees", {label:"COMMITTEES", sublabel:site.festName});
+  };
   const openRegister = () => {
     toggle(false);
     navigate("/register", {
@@ -46,15 +53,20 @@ export default function Home() {
   return <>
     <Opening />
     <header onKeyDown={event=>{if(event.key==="Escape") toggle(false)}}>
-      <a className="brand" href="#top" onClick={()=>toggle(false)}><Image src={site.collegeLogo} alt={site.collegeFullName + ", Pune"} width={593} height={115} sizes="(max-width: 850px) 196px, 289px" className="brandLogo" /></a>
-      <nav aria-label="Main" id="navigation" className={menu?"open":""}>{navItems.map(({label, href})=><a key={label} href={href} onClick={()=>toggle(false)}>{label}</a>)}</nav>
+      <a className="brand" href="#top" onClick={()=>toggle(false)}><Image src={site.collegeLogo} alt={site.collegeFullName + ", Pune"} width={593} height={115} unoptimized className="brandLogo" /></a>
+      <nav aria-label="Main" id="navigation" className={menu?"open":""}>
+        {navItems.map(({label, href})=><a key={label} href={href} onClick={()=>toggle(false)}>{label}</a>)}
+        <Link href="/committees" onNavigate={openCommittees}>Committees</Link>
+      </nav>
       <button type="button" className="cta" onClick={openRegister}>Register <span aria-hidden="true">&rarr;</span></button>
       <button type="button" className="menu" aria-controls="navigation" aria-expanded={menu} aria-label="Toggle navigation" onClick={()=>toggle(!menu)}>{menu?"×":"☰"}</button>
     </header>
     <main id="top">
     <div className="world" aria-hidden="true"><div className="scene"/><div className="sparks" aria-hidden="true">{sparkStyles.map((style, i) => <i key={i} style={style}/>)}</div></div>
     <div className="opening"><section id="home">
-      <div key="heroPortrait" className="heroPortrait" aria-hidden="true"/>
+      <div key="heroPortrait" className="heroPortrait" aria-hidden="true">
+        <Artwork file="goku.webp" sizes="(orientation: portrait) min(88vw, 55vh), min(47vw, 61vh)" priority />
+      </div>
       
       <div key="veil" className="veil" aria-hidden="true"/>
       <a key="descend" className="descend" href="#events">Scroll to explore <span aria-hidden="true">↓</span></a>
@@ -98,6 +110,7 @@ export default function Home() {
       </div>
       <nav aria-label="Footer">
         {navItems.map(({label, href}) => <a key={label} href={href}>{label}</a>)}
+        <Link href="/committees" onNavigate={openCommittees}>Committees</Link>
         <a href="#register">Registration</a>
       </nav>
     </div>

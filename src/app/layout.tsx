@@ -46,12 +46,22 @@ export const viewport: Viewport = {
   themeColor: "#0c0819",
 };
 
+const backgrounds = [
+  { media: "(width <= 1100px) and (orientation: portrait)", file: "/anime-collage-mobile.webp" },
+  { media: "(width <= 1100px) and (orientation: landscape), (1100px < width < 2200px) and (resolution < 1.5dppx)", file: "/anime-collage-desktop.webp" },
+  { media: "(width >= 2200px), (width > 1100px) and (resolution >= 1.5dppx)", file: "/anime-collage-4k.webp" },
+];
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${spaceGrotesk.variable} ${plusJakartaSans.variable} ${jetBrainsMono.variable} antialiased`}>
       <head>
-        <link rel="preload" as="image" href="/anime-collage.webp" type="image/webp" fetchPriority="high" />
-        <link rel="preload" as="image" href="/goku.webp" type="image/webp" fetchPriority="high" />
+        <style>{backgrounds.map(({ media, file }) =>
+          `@media ${media}{:root{--festival-art:url(${file})}}`
+        ).join("")}</style>
+        {backgrounds.map(({ media, file }) => (
+          <link key={file} rel="preload" as="image" href={file} media={media} type="image/webp" fetchPriority="high" />
+        ))}
       </head>
       <body className="min-h-screen font-sans">
         <svg width="0" height="0" aria-hidden="true" className="absolute">

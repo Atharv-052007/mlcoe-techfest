@@ -1,5 +1,6 @@
 "use client";
 
+import Artwork from "@/components/Artwork";
 import Image from "next/image";
 import {
   useEffect,
@@ -1296,9 +1297,9 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
                     {selectedCompetition && !event && (
                       <div className={styles.mobileCompStrip} aria-live="polite">
                         <div className={styles.mobileCompPortrait}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={`/${selectedCompetition.portrait}`}
+                          <Artwork
+                            file={selectedCompetition.portrait}
+                            sizes="120px"
                             alt={`${selectedCompetition.name} artwork`}
                             className={`${styles.mobileCompPortraitImg}${
                               PORTRAIT_POSITION_CLASS[selectedCompetition.id]
@@ -2157,9 +2158,9 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
                         className={styles.dossierCard}
                       >
                         <div className={styles.dossierPortraitFrame}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={`/${activeDossierCompetition.portrait}`}
+                          <Artwork
+                            file={activeDossierCompetition.portrait}
+                            sizes="340px"
                             alt={`${activeDossierCompetition.name} artwork`}
                             className={`${styles.dossierPortraitImg}${activePortraitPosClass ? ` ${activePortraitPosClass}` : ""}`}
                           />

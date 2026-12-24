@@ -5,7 +5,8 @@
  --font-mono:var(--font-jetbrains),ui-monospace,monospace;
  --color-flame:#f6bd33;
 }
-:root{--festival-art:url(/anime-collage.webp);--paper:#efe8dc;--fire:#f6bd33;--highlight:#ffdf72;--ink:#0c0819;--line:#ffffff26;--side:max(6vw,(100vw - 1400px)/2);scroll-behavior:auto;color-scheme:dark}
+:where(:root){--festival-art:url(/anime-collage.webp)}
+:root{--paper:#efe8dc;--fire:#f6bd33;--highlight:#ffdf72;--ink:#0c0819;--line:#ffffff26;--side:max(6vw,(100vw - 1400px)/2);scroll-behavior:auto;color-scheme:dark}
 body{margin:0;background:var(--ink);color:#fff8e9;font-family:var(--font-jakarta),system-ui,sans-serif}
 header,.brand,nav,.actions,.facts,.actions a,.cta,.label,.tape,.tape>div,summary{display:flex;align-items:center}
 header{position:absolute;inset:0 0 auto;z-index:5;padding:0 var(--side);height:86px;justify-content:space-between;background:var(--paper);color:var(--ink);border-bottom:2px solid var(--ink)}
@@ -14,6 +15,10 @@ header{position:absolute;inset:0 0 auto;z-index:5;padding:0 var(--side);height:8
 .brand svg{color:var(--fire)}
 .brandLogo{display:block;width:auto;height:56px}
 nav{gap:3vw}
+@media(min-width:851px) and (max-width:1100px){
+  #navigation{gap:1.6vw;font-size:13px}
+  header .brandLogo{max-height:42px}
+}
 header,.actions,#register a{font-size:14px;font-weight:700}
 nav a,.actions a{transition:color .25s,background-color .25s,transform .25s}
 .actions a:nth-child(2):hover{color:var(--highlight)}

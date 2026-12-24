@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Artwork from "@/components/Artwork";
 import type { Competition } from "@/lib/site";
 import type { EventIdentity } from "@/lib/eventThemes";
 import { site } from "@/lib/site";
@@ -22,15 +22,8 @@ export default function EventBanner({ event, theme }: {
           <p>{site.datesLabel} · {event.eligibility}</p>
         </div>
         <div className={event.id === "trivia" ? `${styles.art} ${styles.trivia}` : styles.art} aria-hidden="true">
-          {event.id === "trivia" ? (
-            <Image src="/levi-banner.png" alt="" fill sizes="(max-width: 720px) 52vw, (max-width: 1440px) 33vw, 460px" fetchPriority="high" />
-          ) : (
-            <>
-              <span>{theme.kanji}</span>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/${event.portrait}`} alt="" fetchPriority="high" />
-            </>
-          )}
+          {event.id !== "trivia" && <span>{theme.kanji}</span>}
+          <Artwork file={event.portrait} sizes="(max-width: 720px) max(53vw, 260px), (max-width: 1440px) 35vw, 500px" priority />
         </div>
       </div>
     </div>
