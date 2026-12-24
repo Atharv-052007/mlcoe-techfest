@@ -1,3 +1,4 @@
+import type { cityModels } from "./cityModels";
 import { festivalDistrict } from "./festivalDistrict";
 import { streetRunner } from "./streetRunner";
 import { shrineReveal } from "./shrineReveal";
@@ -8,7 +9,7 @@ const BLOCK_COUNT = 4608;
 const EMBER_FLOATS = 2250;
 const MAX_PIXELS = 3840 * 2160;
 
-export function createCity(canvas: HTMLCanvasElement) {
+export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof cityModels>) {
   const gl = canvas.getContext("webgl2", {
     alpha: true,
     antialias: true,
@@ -353,10 +354,8 @@ export function createCity(canvas: HTMLCanvasElement) {
   let flight: { mixer: THREE.AnimationMixer; camera: THREE.Camera; start: number; duration: number } | undefined;
   let runner: ReturnType<typeof streetRunner> | undefined;
   let journey = 0;
-  let runnerPending = true;
   let sampled = -1;
   function draw(ms: number) {
-    if (runnerPending) return;
     adaptResolution(ms);
     const t = ms * 0.0005;
     const beat = progress * Math.PI * 2;
@@ -410,7 +409,6 @@ export function createCity(canvas: HTMLCanvasElement) {
   let market: THREE.Group | undefined;
   let tower: THREE.Group | undefined;
   let reveal: ReturnType<typeof shrineReveal> | undefined;
-  let cupRequested = false;
   // Compile hidden combat and shrine effects during the approach, before
   // they first appear. Rendering never waits for the warm-up to finish.
   function warmShaders(group: THREE.Group) {
@@ -425,35 +423,27 @@ export function createCity(canvas: HTMLCanvasElement) {
   ]).then(([{ GLTFLoader }, { MeshoptDecoder }]) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder));
   void viewerLoader.then(async loader => {
     if (disposed) return;
-    const model = await loader.loadAsync("/street-runner.glb");
+    const model = await models.load(loader, "street-runner");
+    if (disposed) return releaseMarket(model.scene);
     const actor = streetRunner(model);
-    if (disposed) return actor.dispose();
     runner = actor;
     scene.add(actor.group);
     warmShaders(actor.group);
-  }).catch(error => console.warn("Street runner unavailable", error))
-    .finally(() => { runnerPending = false; });
+  }).catch(error => console.warn("Street runner unavailable", error));
   void viewerLoader.then(async loader => {
     if (disposed) return;
-    const model = await loader.loadAsync("/lantern-tower.glb");
+    const model = await models.load(loader, "lantern-tower");
     if (disposed) return releaseMarket(model.scene);
     tower = model.scene;
     tower.position.set(13,0,-138);
     tower.rotation.y = -.19;
     scene.add(tower);
-    loadCup();
-  }).catch(error => console.warn("Lantern tower unavailable", error));
-  function loadCup() {
-    if (cupRequested || !tower || journey < .32 || disposed) return;
-    cupRequested=true;
-    void viewerLoader.then(async loader=>{
-      const cup=await loader.loadAsync("/shrine-cup.glb");
-      if (disposed) return releaseMarket(cup.scene);
-      reveal=shrineReveal(cup.scene);
-      tower?.add(reveal.stage);
-      warmShaders(reveal.stage);
-    }).catch(error=>console.warn("Shrine trophy unavailable",error));
-  }
+    const cup = await models.load(loader, "shrine-cup");
+    if (disposed) return releaseMarket(cup.scene);
+    reveal = shrineReveal(cup.scene);
+    tower.add(reveal.stage);
+    warmShaders(reveal.stage);
+  }).catch(error => console.warn("Lantern tower or trophy unavailable", error));
   function releaseMarket(group: THREE.Group) {
     group.traverse(child => {
       if (!(child instanceof THREE.Mesh)) return;
@@ -468,7 +458,7 @@ export function createCity(canvas: HTMLCanvasElement) {
   // The original street stays usable on slow connections or if decoding fails.
   void viewerLoader.then(async loader => {
     if (disposed) return;
-    const model = await loader.loadAsync("/avenue.glb");
+    const model = await models.load(loader, "avenue");
     if (disposed) return releaseMarket(model.scene);
     const source = model.cameras[0];
     if (!source || model.animations.length < 2) {
@@ -500,7 +490,6 @@ export function createCity(canvas: HTMLCanvasElement) {
   return {
     move(value: number, ascent = 0, runProgress = value) {
       journey = runProgress;
-      loadCup();
       rise = ascent;
       if (Math.abs(value - progress) < 1e-6) return;
       progress = value;

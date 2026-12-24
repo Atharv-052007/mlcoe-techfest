@@ -9,6 +9,16 @@
 section#tracks{position:relative;isolation:isolate;overflow:clip}
 main section#tracks{padding-top:clamp(80px,9vw,150px)}
 main section#tracks,main section#prizes{background:linear-gradient(100deg,#0a0719df,#11091b85)}
+/* The next section enters from below before the sticky scene leaves.
+   Keep the wallpaper behind the content, away from both moving edges. */
+@media (pointer:coarse), (max-width:850px){
+  main section#tracks,main section#prizes{
+    background:
+      linear-gradient(var(--ink) 0 16svh,transparent 36svh),
+      linear-gradient(to top,var(--ink),transparent 20svh),
+      linear-gradient(100deg,#0a0719df,#11091b85);
+  }
+}
 #tracks h2{letter-spacing:-.015em}
 
 main section#prizes{

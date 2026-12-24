@@ -151,6 +151,9 @@ export function useMotion() {
           { clipPath: "polygon(0 0%,100% -10%,100% 100%,0 110%)", duration: 0.21, ease: "power3.inOut" },
           0.81
         )
+        // Back the sticky layer itself during compositing and toolbar changes.
+        .set(".opening", { backgroundColor: "var(--ink)" }, 0.58)
+        .set(".opening", { backgroundColor: "var(--paper)" }, 1.03)
         .fromTo(".impactSlash", { scaleX: 0, transformOrigin: "left center" },
           { scaleX: 1, duration: 0.17, ease: "power3.out" }, 0.94)
         .fromTo(".impactPrimary", { x: -180, opacity: 0 },

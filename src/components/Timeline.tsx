@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { milestones } from "@/lib/site";
 import { getLenisInstance } from "@/lib/scroll";
+import { cityModels } from "./cityModels";
 import type { createCity } from "./city";
 import Sakura from "./Sakura";
 
@@ -19,6 +20,11 @@ export default function Timeline() {
     if (!section || !canvas) return;
     const query = matchMedia("(prefers-reduced-motion: no-preference)");
     let city: ReturnType<typeof createCity>;
+    let models: ReturnType<typeof cityModels> | undefined;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    function preload() {
+      if (!connection?.saveData && !loading && !ready) void models?.preload();
+    }
     let ready = false;
     let loading = false;
     let cancelled = false;
@@ -125,14 +131,14 @@ export default function Timeline() {
     // Reserve the sticky section immediately, and load/build WebGL geometry only on approach.
     const approachObserver = new IntersectionObserver(
       async ([entry]) => {
-        if (!query.matches || !entry?.isIntersecting || ready || loading) return;
+        if (!query.matches || !entry?.isIntersecting || ready || loading || !models) return;
         loading = true;
         approachObserver.disconnect();
         const version = setupVersion;
         try {
           const { createCity } = await import("./city");
           if (cancelled || version !== setupVersion || !query.matches) return;
-          city = createCity(canvasEl);
+          city = createCity(canvasEl, models);
         } catch {
           if (cancelled || version !== setupVersion || !query.matches) return;
           city = undefined;
@@ -144,7 +150,7 @@ export default function Timeline() {
         sectionEl.classList.toggle("flatFlight", !city);
         update();
       },
-      { rootMargin: "150% 0px" }
+      { rootMargin: `${Math.ceil(window.innerHeight * 2)}px 0px` }
     );
 
     function setup() {
@@ -154,6 +160,9 @@ export default function Timeline() {
         cancelAnimationFrame(pendingFrame);
         pendingFrame = 0;
       }
+      window.removeEventListener("load", preload);
+      models?.dispose();
+      models = undefined;
       city?.dispose();
       city = undefined;
       ready = false;
@@ -176,6 +185,9 @@ export default function Timeline() {
       sectionEl.style.removeProperty("--travel");
       sectionEl.classList.toggle("immersive", query.matches);
       if (query.matches) {
+        models = cityModels();
+        if (document.readyState === "complete") preload();
+        else window.addEventListener("load", preload, { once: true });
         measure();
         approachObserver.observe(sectionEl);
       }
@@ -203,6 +215,9 @@ export default function Timeline() {
       query.removeEventListener("change", setup);
       window.removeEventListener("scroll", scheduleUpdate);
       ScrollTrigger.removeEventListener("refresh", remeasure);
+      window.removeEventListener("load", preload);
+      models?.dispose();
+      models = undefined;
       city?.dispose();
       city = undefined;
       section.classList.remove("immersive", "flatFlight");
