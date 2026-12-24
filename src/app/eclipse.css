@@ -53,7 +53,7 @@ section#timeline{padding:0;border:none}
   filter:drop-shadow(0 0 12px var(--gate-color));
   will-change:transform,opacity;
 }
-.immersive .flight{height:100svh;position:sticky;top:0;display:flex;align-items:center;justify-content:center;padding:0 5vw;overflow:hidden}
+.immersive .flight{height:100lvh;position:sticky;top:0;display:flex;align-items:center;justify-content:center;padding:0 5vw;overflow:hidden}
 .immersive canvas,.immersive .flight:before{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:-2}
 .immersive .flight:before{content:"";z-index:-1;background:radial-gradient(ellipse at center,#080419fa 0%,#09051ad9 21%,transparent 52%),linear-gradient(#0c061bef,transparent 26%,transparent 70%,#0d061cf0)}
 .immersive .cityTitle{position:absolute;top:6svh;text-shadow:0 3px 16px #120819}
@@ -68,7 +68,8 @@ section#timeline{padding:0;border:none}
 .immersive #schedule small{display:inline-block;transition:color .3s,background-color .3s}
 .immersive[data-day="2"] #schedule small{color:#7ceeff;background:#0a1829e6}
 .immersive .cityNav{display:flex;position:absolute;bottom:7svh;justify-content:space-between;width:min(75vw,340px)}
-.cityNav:before{content:"";position:absolute;left:22px;right:22px;top:50%;height:2px;z-index:-1;background:linear-gradient(90deg,var(--fire) var(--progress,0%),#ffffff50 0)}
+.cityNav:before,.cityNav:after{content:"";position:absolute;left:22px;right:22px;top:50%;height:2px;z-index:-1;background:#ffffff50}
+.cityNav:after{background:var(--fire);transform-origin:left;transform:scaleX(var(--progress,0))}
 .cityNav button{width:92px;height:46px;color:#fff1d3;background:#160c22;border:1px solid var(--highlight);border-radius:4px;font:700 14px var(--font-space-grotesk),system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;transition:transform .25s,background-color .25s,color .25s,box-shadow .25s}
 .cityNav button:is(:hover,[aria-current]){transform:scale(1.12);background:var(--fire);color:#170e22;box-shadow:0 0 26px #f6bd33aa}
 @media(max-width:850px){
@@ -88,7 +89,7 @@ section#timeline{padding:0;border:none}
   position:absolute;inset:0 -5%;width:110%;height:100%;z-index:1;
   color:color-mix(in srgb,#fff3dc,#b8a3ee calc(var(--gate-phase,0) * 100%));
   opacity:calc(.48 - .24 * var(--gate-phase,0));
-  transform:translateX(calc(var(--progress,0%) * .04));
+
   pointer-events:none;
 }
 .streetSky:after{
@@ -97,7 +98,7 @@ section#timeline{padding:0;border:none}
 }
 .streetSky:before{
   content:"";position:absolute;z-index:1;opacity:var(--gate-phase,0);
-  left:calc(54% + 19% * var(--ascent,0));top:calc(34% - 14% * var(--ascent,0));
+  left:54%;top:34%;translate:calc(19vw * var(--ascent,0)) calc(-14lvh * var(--ascent,0));
   width:min(13svh,21vw);aspect-ratio:1;transform:translate(-50%,-50%);
   background:url(/avenue-moon.svg) center/contain no-repeat;
   filter:drop-shadow(0 0 1svh #fff2c788) drop-shadow(0 0 3.5svh #b9caff99);

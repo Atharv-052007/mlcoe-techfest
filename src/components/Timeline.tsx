@@ -26,7 +26,10 @@ export default function Timeline() {
     let lastProgress = -1;
     let lastCut = "";
     let lastSeal = "";
-    let lastProgressVar = "";
+    const nav = section.querySelector<HTMLElement>(".cityNav");
+    const clouds = section.querySelector<SVGElement>(".avenueClouds");
+    let lastPhase = "";
+    let lastAscent = "";
     let lastNight = "";
     let lastTravel = "";
     let sectionTop = 0;
@@ -92,12 +95,18 @@ export default function Timeline() {
         sectionEl.toggleAttribute("data-gate-open", nextSeal !== "0");
         sectionEl.style.setProperty("--seal", nextSeal);
       }
-      const nextProgress = `${Math.round(p * 1000) / 10}%`;
-      if (nextProgress !== lastProgressVar) {
-        lastProgressVar = nextProgress;
-        sectionEl.style.setProperty("--progress", nextProgress);
-        sectionEl.style.setProperty("--gate-phase", nightBlend.toFixed(3));
-        sectionEl.style.setProperty("--ascent", ascent.toFixed(3));
+      // Keep per-frame changes local to the two moving elements.
+      nav?.style.setProperty("--progress", p.toFixed(4));
+      if (clouds && city) clouds.style.transform = `translateX(${(p * 4).toFixed(3)}%)`;
+      const phase = nightBlend.toFixed(3);
+      if (phase !== lastPhase) {
+        lastPhase = phase;
+        sectionEl.style.setProperty("--gate-phase", phase);
+      }
+      const height = ascent.toFixed(3);
+      if (height !== lastAscent) {
+        lastAscent = height;
+        sectionEl.style.setProperty("--ascent", height);
       }
     }
 
@@ -153,7 +162,7 @@ export default function Timeline() {
       lastProgress = -1;
       lastCut = "0";
       lastSeal = "0";
-      lastProgressVar = "0%";
+      lastPhase = lastAscent = "";
       lastNight = "";
       lastTravel = "";
       sectionEl.style.setProperty("--cut", "0");
@@ -161,7 +170,8 @@ export default function Timeline() {
       sectionEl.removeAttribute("data-gate-open");
       sectionEl.style.removeProperty("--gate-phase");
       sectionEl.style.removeProperty("--ascent");
-      sectionEl.style.setProperty("--progress", "0%");
+      nav?.style.removeProperty("--progress");
+      clouds?.style.removeProperty("transform");
       sectionEl.style.removeProperty("--night");
       sectionEl.style.removeProperty("--travel");
       sectionEl.classList.toggle("immersive", query.matches);
@@ -172,13 +182,13 @@ export default function Timeline() {
     }
 
     setup();
+    // Observe the pinned surface so toolbar-only resizes need no remeasurement.
     const size = new ResizeObserver(remeasure);
     size.observe(section);
     size.observe(canvas);
     if (section.parentElement) size.observe(section.parentElement);
     query.addEventListener("change", setup);
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", remeasure, { passive: true });
     ScrollTrigger.addEventListener("refresh", remeasure);
 
     return () => {
@@ -192,7 +202,6 @@ export default function Timeline() {
       size.disconnect();
       query.removeEventListener("change", setup);
       window.removeEventListener("scroll", scheduleUpdate);
-      window.removeEventListener("resize", remeasure);
       ScrollTrigger.removeEventListener("refresh", remeasure);
       city?.dispose();
       city = undefined;

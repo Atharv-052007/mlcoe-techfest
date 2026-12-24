@@ -411,6 +411,14 @@ export function createCity(canvas: HTMLCanvasElement) {
   let tower: THREE.Group | undefined;
   let reveal: ReturnType<typeof shrineReveal> | undefined;
   let cupRequested = false;
+  // Compile hidden combat and shrine effects during the approach, before
+  // they first appear. Rendering never waits for the warm-up to finish.
+  function warmShaders(group: THREE.Group) {
+    if (!renderer.extensions.has("KHR_parallel_shader_compile")) return;
+    void renderer.compileAsync(group, camera, scene).catch(error => {
+      if (!disposed) console.warn("Shader warm-up unavailable", error);
+    });
+  }
   const viewerLoader = Promise.all([
     import("three/examples/jsm/loaders/GLTFLoader.js"),
     import("three/examples/jsm/libs/meshopt_decoder.module.js"),
@@ -422,6 +430,7 @@ export function createCity(canvas: HTMLCanvasElement) {
     if (disposed) return actor.dispose();
     runner = actor;
     scene.add(actor.group);
+    warmShaders(actor.group);
   }).catch(error => console.warn("Street runner unavailable", error))
     .finally(() => { runnerPending = false; });
   void viewerLoader.then(async loader => {
@@ -442,6 +451,7 @@ export function createCity(canvas: HTMLCanvasElement) {
       if (disposed) return releaseMarket(cup.scene);
       reveal=shrineReveal(cup.scene);
       tower?.add(reveal.stage);
+      warmShaders(reveal.stage);
     }).catch(error=>console.warn("Shrine trophy unavailable",error));
   }
   function releaseMarket(group: THREE.Group) {

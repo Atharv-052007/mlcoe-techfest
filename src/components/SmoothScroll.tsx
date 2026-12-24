@@ -12,7 +12,8 @@ gsap.registerPlugin(ScrollTrigger);
 /** Lenis smooth scroll, driven by GSAP's ticker and synced to ScrollTrigger. */
 export default function SmoothScroll({ children }: { children: ReactNode }) {
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // Touch scrolling is native. Avoid a second scroll listener and idle ticker.
+    if (window.matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse)").matches) {
       return;
     }
 

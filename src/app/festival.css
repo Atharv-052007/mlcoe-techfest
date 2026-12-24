@@ -321,3 +321,16 @@ main section#register{
   .immersive .cityNav{bottom:3svh}
   .immersive #schedule{transform:translateY(-3svh)}
 }
+
+/* Keep pinned artwork tall enough for collapsed browser controls. Reserve
+   the toolbar space for the initial hero copy without resizing the canvas. */
+@media (prefers-reduced-motion:no-preference) and (pointer:coarse){
+  #home{height:100lvh;top:0}
+  .immersive .cityNav{margin-bottom:calc(100lvh - 100dvh)}
+}
+@media (prefers-reduced-motion:no-preference) and (pointer:coarse) and (orientation:portrait){
+  #home{padding-bottom:calc(5svh + 100lvh - 100svh)}
+}
+@media (prefers-reduced-motion:no-preference) and (pointer:coarse) and (orientation:portrait) and (max-height:650px){
+  #home{padding-bottom:calc(18px + 100lvh - 100svh)}
+}

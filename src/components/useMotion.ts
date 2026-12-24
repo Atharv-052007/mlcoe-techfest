@@ -97,11 +97,16 @@ export function useMotion() {
       );
       if (window.scrollY > 8) intro.progress(1);
 
+      const opening = document.querySelector<HTMLElement>(".opening");
+      const home = document.getElementById("home");
       const hero = gsap.timeline({
         scrollTrigger: {
           trigger: ".opening",
           start: "top top",
-          end: "bottom bottom",
+          // Match the sticky release even when the address bar is showing.
+          end: () => opening && home && matchMedia("(pointer: coarse)").matches
+            ? "+=" + (opening.offsetHeight - home.offsetHeight)
+            : "bottom bottom",
           scrub: true,
           onUpdate: (self) => {
             if (self.progress > 0.005 && intro.progress() < 1) intro.progress(1);
