@@ -209,7 +209,21 @@ export default function Timeline() {
   return <section id="timeline" ref={area} data-day={active + 1} aria-labelledby="timeline-title">
     <div className="flight">
       <canvas ref={view} aria-hidden="true"/>
-      <div className="gatePulse" aria-hidden="true"/>
+      <div className="gatePulse" aria-hidden="true">
+        <svg className="gateBurst" viewBox="-100 -100 200 200" fill="currentColor">
+          {Array.from({length: 12}, (_, i) => (
+            <g key={i} transform={`rotate(${i * 30})`}>
+              <path opacity=".65" d="M85 0 182 -1 221 0 182 1Z M102 9 161 13 161 15Z M92 29 190 58 190 61Z"/>
+              <path fill="#fff6df" d="M82 16 89 15 97 19 89 18Z M126 32 128 29 130 33 128 36Z"/>
+              <path d="M56 0 54 2 50 0 54 -2Z"/>
+            </g>
+          ))}
+          <g className="gateArcs" fill="none" stroke="currentColor">
+            <circle r="49" strokeWidth="2" strokeDasharray="38 5 3 5 3 23"/>
+            <circle r="46" strokeWidth=".6" strokeDasharray="8 4 41 19.26"/>
+          </g>
+        </svg>
+      </div>
       <svg className="gateCrest" viewBox="0 0 48 48" aria-hidden="true"><use href="#crest"/></svg>
       <div className="cityTitle">
         <div className="label">02 / MLCOE TechZest 2027</div>
