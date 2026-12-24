@@ -1,0 +1,29 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+ <defs>
+  <radialGradient id="disc" cx="35%" cy="28%" r="76%">
+   <stop stop-color="#fffef4"/><stop offset=".62" stop-color="#fff2d9"/><stop offset=".88" stop-color="#e1d6d3"/><stop offset="1" stop-color="#b7afc6"/>
+  </radialGradient>
+  <radialGradient id="crater" cx="60%" cy="64%" r="64%">
+   <stop stop-color="#fffde3"/><stop offset=".68" stop-color="#d4c6c6"/><stop offset=".9" stop-color="#ae9db4"/><stop offset="1" stop-color="#fff9df"/>
+  </radialGradient>
+  <clipPath id="rim"><circle cx="128" cy="128" r="125"/></clipPath>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".094" numOctaves="4" seed="3"/><feColorMatrix type="saturate" values="0"/></filter>
+ </defs>
+ <circle cx="128" cy="128" r="126" fill="url(#disc)" stroke="#fff8e1" stroke-width="3"/>
+ <g clip-path="url(#rim)">
+  <g fill="#998aa6" opacity=".29">
+   <path d="M6 103Q19 56 45 62T77 42Q94 24 116 54L124 77 104 97 84 89Q63 88 70 118L52 126 61 142 40 160 14 153Z"/>
+   <path d="M130 83Q132 59 152 60T173 80Q174 91 194 94T212 120L206 137 214 150Q195 174 174 150L167 127 142 128 128 106 142 96Z"/>
+   <path d="M15 178Q39 184 41 162L67 158 80 180 103 179 110 195Q82 194 76 204T56 228Z"/>
+   <ellipse cx="216" cy="77" rx="15" ry="22" transform="rotate(-29 216 77)"/>
+  </g>
+  <g filter="url(#grain)" opacity=".24"><path fill="#fff" d="M0 0H256V256H0Z"/></g>
+  <g fill="url(#crater)" opacity=".72">
+   <circle cx="95" cy="111" r="12"/><circle cx="132" cy="152" r="7"/><circle cx="148" cy="211" r="15"/>
+   <circle cx="192" cy="172" r="11"/><circle cx="172" cy="187" r="5"/><circle cx="44" cy="103" r="7"/>
+   <circle cx="140" cy="36" r="5"/><circle cx="195" cy="54" r="6"/><circle cx="112" cy="218" r="7"/>
+   <circle cx="75" cy="132" r="4"/><circle cx="64" cy="69" r="5"/><circle cx="219" cy="130" r="8"/>
+  </g>
+  <path fill="#fffee8" opacity=".7" d="m149 208-21-69 24 65 21-24-17 30 41 4-45 1-9 28 3-27-48-7z"/>
+ </g>
+</svg>

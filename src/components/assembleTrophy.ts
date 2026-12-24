@@ -10,25 +10,29 @@ type Particle = {
   distance: number;
 };
 
-// Sample the cup itself so the last frame lines up with the responsive SVG.
-export function assembleTrophy(canvas: HTMLCanvasElement, trophy: SVGSVGElement) {
+// Sample the render's alpha channel so sparks follow the handles and pedestal.
+export function assembleTrophy(canvas: HTMLCanvasElement, trophy: HTMLImageElement) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   let buckets: [Particle[], Particle[], Particle[]] | null = null;
   function ensureParticles() {
     if (buckets) return buckets;
     const grouped: [Particle[], Particle[], Particle[]] = [[], [], []];
-    const paths = Array.from(trophy.querySelectorAll("path"), (path) =>
-      new Path2D(path.getAttribute("d") ?? "")
-    );
+    if (!trophy.complete || !trophy.naturalWidth) return;
+    const mask = document.createElement("canvas");
+    mask.width = mask.height = 160;
+    const sample = mask.getContext("2d");
+    if (!sample) return;
+    sample.drawImage(trophy, 0, 0, 160, 160);
+    const pixels = sample.getImageData(0, 0, 160, 160).data;
     let count = 0;
-    for (let y = 27; y < 126; y += 3) {
-      for (let x = 15; x < 146; x += 3) {
-        if (!paths.some((path) => ctx!.isPointInPath(path, x, y))) continue;
+    for (let y = 0; y < 160; y += 3) {
+      for (let x = 0; x < 160; x += 3) {
+        if (pixels[(y * 160 + x) * 4 + 3] < 128) continue;
         grouped[count % 3].push({
           x: x - 80,
-          y: y - 70,
-          angle: Math.atan2(y - 70, x - 80),
+          y: y - 80,
+          angle: Math.atan2(y - 80, x - 80),
           delay: Math.random() * 0.28,
           distance: 100 + Math.random() * 280,
         });
@@ -62,6 +66,7 @@ export function assembleTrophy(canvas: HTMLCanvasElement, trophy: SVGSVGElement)
       cy = height / 2;
     ctx.globalAlpha = Math.min(1, p * 8, (1 - p) * 6);
     const particleBuckets = ensureParticles();
+    if (!particleBuckets) return;
     for (let b = 0; b < 3; b++) {
       const bucket = particleBuckets[b];
       if (!bucket.length) continue;

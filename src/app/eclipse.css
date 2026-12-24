@@ -18,7 +18,7 @@ section#timeline{padding:0;border:none}
   --gate-color:color-mix(in srgb,#ffcf65,#7ceeff calc(var(--gate-phase,0) * 100%));
 }
 .gatePulse{display:none}
-.immersive[data-gate-open] .gatePulse{
+.flatFlight[data-gate-open] .gatePulse{
   display:block;
   position:absolute;pointer-events:none;width:min(82vw,64svh);aspect-ratio:1;
   color:var(--gate-color);opacity:var(--seal,0);
@@ -47,7 +47,7 @@ section#timeline{padding:0;border:none}
   mask-image:radial-gradient(circle closest-side,transparent 77%,black 78% 81%,transparent 82%);
   transform:rotate(calc(var(--gate-phase,0) * 45deg));
 }
-.immersive .gateCrest{
+.flatFlight .gateCrest{
   display:block;position:absolute;width:min(23vw,18svh);height:auto;color:var(--paper);
   opacity:var(--seal,0);transform:scale(calc(.3 + var(--seal,0) * .7));
   filter:drop-shadow(0 0 12px var(--gate-color));
@@ -77,3 +77,53 @@ section#timeline{padding:0;border:none}
 .immersive .flight:before{background:linear-gradient(#0c061bba,transparent 19%,#090419db 37%,#090419db 62%,transparent 79%,#0c061bdd)}
 }
 @media(prefers-reduced-motion:reduce){.world .scene{will-change:auto}}
+/* The horizon stays behind the transparent WebGL street. */
+.streetSky{display:none}
+.immersive:not(.flatFlight) .streetSky{
+  display:block;position:absolute;inset:0;z-index:-3;
+  background:radial-gradient(circle at 48% 39%,#fffbd1 0 5svh,#ffdc9577 5.2svh,transparent 19svh),
+    linear-gradient(#694b91,#ee8397 24%,#ffbd86 46%,#ffcfac 60%);
+}
+.avenueClouds{
+  position:absolute;inset:0 -5%;width:110%;height:100%;z-index:1;
+  color:color-mix(in srgb,#fff3dc,#b8a3ee calc(var(--gate-phase,0) * 100%));
+  opacity:calc(.48 - .24 * var(--gate-phase,0));
+  transform:translateX(calc(var(--progress,0%) * .04));
+  pointer-events:none;
+}
+.streetSky:after{
+  content:"";position:absolute;inset:0;opacity:var(--gate-phase,0);
+  background:linear-gradient(#100e39,#322966 33%,#b95d95 60%);
+}
+.streetSky:before{
+  content:"";position:absolute;z-index:1;opacity:var(--gate-phase,0);
+  left:calc(54% + 19% * var(--ascent,0));top:calc(34% - 14% * var(--ascent,0));
+  width:min(13svh,21vw);aspect-ratio:1;transform:translate(-50%,-50%);
+  background:url(/avenue-moon.svg) center/contain no-repeat;
+  filter:drop-shadow(0 0 1svh #fff2c788) drop-shadow(0 0 3.5svh #b9caff99);
+}
+#timeline.immersive:not(.flatFlight) .flight:before{
+  background:linear-gradient(#100b24bb,transparent 24%,transparent 47%,#0c0819ed 87%,#0c0819);
+  opacity:calc(1 - var(--cut,0) * .68);
+}
+.immersive .cityTitle{opacity:calc(1 - var(--cut,0) - var(--ascent,0))}
+.immersive .cityNav{bottom:4svh}
+@media(min-height:620px){
+  .immersive #schedule{position:absolute;bottom:15svh}
+  .immersive #schedule h3{margin:8px 0;font-size:clamp(25px,4.8svh,50px)}
+  .immersive #schedule p{font-size:clamp(14px,1.9svh,18px);line-height:1.45}
+}
+@media(max-height:619px){
+  #timeline.immersive:not(.flatFlight) .flight:before{background:#0c0819;opacity:calc(.7 - var(--cut,0) * .65)}
+}
+/* Leave the lantern path down the centre of the mountain visible. */
+@media(min-width:960px) and (min-aspect-ratio: 4/3) and (min-height:620px){
+  #timeline.immersive[data-day="2"]:not(.flatFlight) #schedule{
+    left:5vw;width:min(32vw,480px);text-align:left;bottom:17svh;
+  }
+  #timeline.immersive[data-day="2"] #schedule p{margin:0}
+  #timeline.immersive[data-day="2"]:not(.flatFlight) .flight:before{
+    background:linear-gradient(0deg,#0c0819e8,transparent 42%),
+      radial-gradient(ellipse 49% 64% at 5% 77%,#0c0819f5,transparent);
+  }
+}

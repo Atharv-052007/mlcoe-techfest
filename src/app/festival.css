@@ -18,9 +18,9 @@ main section#prizes{
 #prizes .label{justify-content:center;color:var(--highlight)}
 #prizes .label:after{content:"";background:currentColor;width:36px;height:3px;margin-left:14px}
 #prizes h2{animation:none;color:#fff4dc;line-height:1.17}
-#prizes .prizeSeal{position:relative;display:flex;justify-content:center;margin:38px auto 0;color:var(--highlight)}
+#prizes .prizeSeal{position:relative;display:flex;justify-content:center;margin:24px auto 0;background:radial-gradient(ellipse closest-side,#ffad2429,transparent 86%)}
 .prizeSeal canvas{position:absolute;width:100%;height:220%;top:-60%;pointer-events:none;mask-image:linear-gradient(transparent 12%,black 28%,black 70%,transparent 81%)}
-#prizes .prizeSeal .trophy{width:clamp(140px,18vw,230px);filter:drop-shadow(0 0 24px #f6bd3357)}
+#prizes .prizeSeal .trophy{width:min(72vw,clamp(210px,24vw,330px));height:auto;filter:drop-shadow(0 10px 14px #090415ad) drop-shadow(0 0 20px #f6bd3340)}
 #prizes #pool{font-size:clamp(34px,6.4vw,96px);margin:16px 0}
 #prizes p{margin:12px auto 0;font-size:17px;color:#ffebda}
 
@@ -42,7 +42,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 .label{letter-spacing:.2em}
 .tape:hover>div{animation-play-state:paused}
 
-#timeline.immersive{height:275svh}
+#timeline.immersive{height:350svh}
 
 .world .scene{background:linear-gradient(90deg,#080617de,#10081bb5 34%,#10082142 72%,#10081b5c),linear-gradient(transparent 55%,#0b0719dc),var(--festival-art) center/cover no-repeat}
 .heroPortrait{
@@ -96,9 +96,14 @@ main section#faq{
 .eventFeeRow span{flex:1 1 210px}
 .eventFeeRow b{color:var(--ink);white-space:nowrap}
 #faq summary{justify-content:space-between;padding:22px 0;border-color:#0c08194d;font-family:var(--font-space-grotesk),system-ui,sans-serif;font-weight:700;letter-spacing:-.015em;font-size:clamp(17px,1.45vw,23px);line-height:1.35}
-#faq summary:after{content:"+";flex:none;display:grid;place-items:center;width:32px;height:32px;color:var(--ink);font:22px/1 var(--font-jakarta),system-ui,sans-serif;border:1px solid;border-radius:50%;transition:transform .25s,background-color .25s}
-#faq summary:hover:after,#faq details[open] summary:after{background:var(--fire)}
-#faq details[open] summary:after{transform:rotate(45deg)}
+#faq .faqToggle{flex:none;width:32px;height:32px;padding:5px;color:var(--ink);border:1px solid;border-radius:50%;pointer-events:none}
+#faq details[open] .faqToggle{background:var(--fire)}
+#faq details[open] .faqVertical{transform:scaleY(0)}
+@media(hover:hover){#faq details:not([open]) summary:hover .faqToggle{background:#f6bd3350}}
+@media(prefers-reduced-motion:no-preference){
+  #faq .faqToggle{transition:background-color .18s}
+  #faq .faqVertical{transform-origin:center;transition:transform .18s}
+}
 #faq p{color:#393440;margin:0 38px 24px 0;max-width:62ch;font-size:clamp(15px,1.12vw,18px)}
 #faq :focus-visible,#register :focus-visible{outline-color:var(--ink)}
 @media(prefers-reduced-motion:no-preference){#faq details[open] p{animation:answer .25s ease-out}}

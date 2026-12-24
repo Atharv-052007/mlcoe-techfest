@@ -53,13 +53,14 @@ export default function Timeline() {
       const p = Math.max(0, Math.min(1, (window.scrollY - sectionTop) / scrollRange));
       if (p === lastProgress) return;
       lastProgress = p;
-      // Slow at the gate, then accelerate through it as the second day opens.
-      const approach = smooth((p - 0.09) / 0.38);
-      const exit = smooth((p - 0.5) / 0.41);
-      const travel = (approach + exit) / 2;
-      const nightBlend = smooth((p - 0.44) / 0.12);
+      // Keep moving through the portal, with a short burst of speed at the crossing.
+      const glide = smooth((p - 0.06) / 0.88);
+      const crossing = smooth((p - 0.39) / 0.22);
+      const travel = 0.78 * glide + 0.22 * crossing;
+      const ascent = smooth((p - 0.78) / 0.145);
+      const nightBlend = smooth((p - 0.32) / 0.36);
       if (city) {
-        city.move(travel);
+        city.move(travel, ascent);
         city.setNight(nightBlend);
       } else {
         const nextTravel = String(Math.round(travel * 1000) / 1000);
@@ -78,8 +79,8 @@ export default function Timeline() {
         activeRef.current = nextActive;
         setActive(nextActive);
       }
-      const wipe = smooth((p - 0.42) / 0.075);
-      const reveal = smooth((p - 0.505) / 0.075);
+      const wipe = smooth((p - 0.14) / 0.14);
+      const reveal = smooth((p - 0.925) / 0.055);
       const nextCut = String(Math.round((wipe - reveal) * 1000) / 1000);
       if (nextCut !== lastCut) {
         lastCut = nextCut;
@@ -97,6 +98,7 @@ export default function Timeline() {
         lastProgressVar = nextProgress;
         sectionEl.style.setProperty("--progress", nextProgress);
         sectionEl.style.setProperty("--gate-phase", nightBlend.toFixed(3));
+        sectionEl.style.setProperty("--ascent", ascent.toFixed(3));
       }
     }
 
@@ -159,6 +161,7 @@ export default function Timeline() {
       sectionEl.style.setProperty("--seal", "0");
       sectionEl.removeAttribute("data-gate-open");
       sectionEl.style.removeProperty("--gate-phase");
+      sectionEl.style.removeProperty("--ascent");
       sectionEl.style.setProperty("--progress", "0%");
       sectionEl.style.removeProperty("--night");
       sectionEl.style.removeProperty("--travel");
@@ -211,6 +214,17 @@ export default function Timeline() {
 
   return <section id="timeline" ref={area} data-day={active + 1} aria-labelledby="timeline-title">
     <div className="flight">
+      <div className="streetSky" aria-hidden="true">
+        <svg className="avenueClouds" viewBox="0 0 1000 400" preserveAspectRatio="none">
+          <g fill="currentColor">
+            <path d="M-50 80 Q10 78 41 67 Q66 51 93 60 Q125 24 164 45 Q187 48 196 64 Q232 57 256 74 L348 83 Q154 92 -50 80Z"/>
+            <path d="M565 130 L637 123 Q661 108 682 115 Q714 88 746 107 Q773 102 790 119 L867 127 Q729 137 565 130Z"/>
+            <path d="M790 47 L885 39 Q908 24 946 30 Q987 4 1030 19 V49Z"/>
+            <path opacity=".6" d="M125 101 L272 94 405 99 243 104Z M438 141 L625 135 709 140Z M35 162 Q91 159 109 152 Q144 136 180 151 L290 160Z"/>
+          </g>
+          <path fill="#ffcfb6" opacity=".42" d="M40 81 Q126 78 162 69 L191 74 237 71 319 82Z M647 130 L738 119 770 125 839 128Z"/>
+        </svg>
+      </div>
       <canvas ref={view} aria-hidden="true"/>
       <div className="gatePulse" aria-hidden="true">
         <Sakura portal/>

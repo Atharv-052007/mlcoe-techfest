@@ -1,12 +1,9 @@
+import { festivalDistrict } from "./festivalDistrict";
+import { streetFrame, commuterTrain, railwayExtensions } from "./streetRoute";
 import * as THREE from "three";
 
-const RINGS = 18;
-const SIDES = 6;
-const LEVELS = 3;
-// Exact per-cell block count: 2 lanterns x 2 blocks + 3 levels x 21 blocks = 67 -> 7,236 total.
-const BLOCK_COUNT = RINGS * SIDES * (4 + LEVELS * 21);
+const BLOCK_COUNT = 4608;
 const EMBER_FLOATS = 2250;
-const DIAL_TICKS = 64;
 const MAX_PIXELS = 3840 * 2160;
 
 export function createCity(canvas: HTMLCanvasElement) {
@@ -26,16 +23,12 @@ export function createCity(canvas: HTMLCanvasElement) {
     stencil: false,
   });
 
-  const fogDay = new THREE.Color(0x170d26);
-  const fogNight = new THREE.Color(0x091629);
-  const brassDay = new THREE.Color(0xffdf86);
-  const brassNight = new THREE.Color(0x7ceeff);
+  const fogDay = new THREE.Color(0xfba78c);
+  const fogNight = new THREE.Color(0x403569);
   const emberDay = new THREE.Color(0xffdf72);
   const emberNight = new THREE.Color(0x69e8ff);
   const glowDay = new THREE.Color(0xffca66);
-  const glowNight = new THREE.Color(0x76e8ff);
-  const streakDay = new THREE.Color(0xffebb8);
-  const streakNight = new THREE.Color(0x9cf3ff);
+  const glowNight = new THREE.Color(0xff8167);
 
   const scene = new THREE.Scene();
   const sun = new THREE.Color(0xfff1d2);
@@ -44,68 +37,190 @@ export function createCity(canvas: HTMLCanvasElement) {
   key.position.set(-3, 4, 9);
   const fill = new THREE.HemisphereLight(0xe5ebff, 0xf4bacb, 1.65);
   scene.add(key, fill);
-  const fog = new THREE.FogExp2(fogDay.getHex(), 0.033);
+  const fog = new THREE.FogExp2(fogDay.getHex(), 0.026);
   scene.fog = fog;
-  const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 85);
+  const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 240);
   const city = new THREE.InstancedMesh(
     new THREE.BoxGeometry(),
     new THREE.MeshLambertMaterial(),
     BLOCK_COUNT
   );
   const part = new THREE.Object3D();
-  const group = new THREE.Object3D();
   const shade = new THREE.Color();
-  const tmpVec = new THREE.Vector3();
+  const frame = new THREE.Matrix4();
+  const point = new THREE.Vector3();
+  let origin = 0;
+  function align(z: number) {
+    origin = z;
+    streetFrame(7-z, frame);
+  }
   let count = 0;
   function block(x: number, y: number, z: number, w: number, h: number, d: number, color: number, tilt = 0) {
-    part.position.set(x, y, z);
+    part.position.set(x, y, z-origin);
     part.scale.set(w, h, d);
     part.rotation.z = tilt;
     part.updateMatrix();
-    city.setMatrixAt(count, part.matrix.premultiply(group.matrix));
+    city.setMatrixAt(count, part.matrix.premultiply(frame));
     city.setColorAt(count++, shade.setHex(color));
   }
-  const gold = [0xf6bd33, 0xf6bd33, 0xffda8a, 0x69edff, 0xf6bd33];
-  const lanterns = new Float32Array(RINGS * SIDES * 2 * 3);
-  let lanternOffset = 0;
-  for (let ring = 0; ring < RINGS; ring++) {
-    for (let side = 0; side < SIDES; side++) {
-      const angle = (side * Math.PI) / 3 + ring * 0.21;
-      const radius = 8.2 + Math.sin(ring * 7 + side) * 1.4;
-      group.position.set(Math.sin(angle) * radius, -Math.cos(angle) * radius, -ring * 7.2);
-      group.rotation.set(0, 0, angle);
-      group.updateMatrix();
-      const light = gold[(Math.floor(ring / 4) + (side % 2)) % 5];
-      for (const x of [-1.6, 1.6]) {
-        tmpVec.set(x, 2.05, 2.82).applyMatrix4(group.matrix);
-        lanterns[lanternOffset++] = tmpVec.x;
-        lanterns[lanternOffset++] = tmpVec.y;
-        lanterns[lanternOffset++] = tmpVec.z;
-        block(x, 1.52, 2.82, 0.045, 0.9, 0.045, 0xd6a640);
-        block(x, 2.05, 2.82, 0.26, 0.46, 0.26, 0xffdf72);
-      }
-      for (let level = 0; level < LEVELS; level++) {
-        const y = level * 1.82 - 2.8;
-        const w = 6 - level * 0.72;
-        block(0, y, 0, w, 1.8, 4, 0x291627);
-        block(0, y, 2.04, w - 0.38, 1.22, 0.06, light);
-        for (let j = -2; j <= 2; j++) block((j * (w - 0.38)) / 6, y, 2.12, 0.13, 1.38, 0.13, 0x341020);
-        for (const s of [-1, 1]) {
-          block(0, y + s * 0.33, 2.15, w, 0.06, 0.09, 0x521829);
-          block(s * (w / 2 - 0.12), y, 2.16, 0.2, 1.82, 0.24, 0xb13223);
-          block(s * (w / 2 + 0.42), y + 0.97, 0, 1.1, 0.19, 5.25, 0xa03631, s * 0.27);
-        }
-        block(0, y + 0.86, 0, w + 0.52, 0.18, 5.3, 0x110e22);
-        for (const edge of [-1, 1]) {
-          block(0, y + 0.975, edge * 2.58, w + 0.55, 0.045, 0.1, light);
-          block(edge * w * 0.47, y + 0.975, 0, 0.075, 0.045, 5.1, 0xbd4240);
-        }
-        block(0, y + 0.78, 2.67, w + 0.66, 0.06, 0.08, 0xf6bd33);
-        block(0, y - 0.8, 2.42, w + 0.3, 0.14, 1, 0x6e2031);
-        block(0, y - 0.48, 2.86, w + 0.25, 0.065, 0.07, light);
+  // Static street geometry shares a single instanced draw call.
+  const lanterns: number[] = [];
+  // Radius, height and tint of each horizontal fold, shared with the Blender build.
+  const profile: [number, number, number][] = [
+    [0,-.4,0x28132a],[.145,-.4,0x28132a],[.145,-.334,0x431c2a],
+  ];
+  for (let rib = 0; rib <= 12; rib++) {
+    const u = rib / 12;
+    const radius = .14 + .135 * Math.pow(Math.sin(Math.PI * u), .62);
+    const y = (u - .5) * .65;
+    const paper = new THREE.Color(0xf53d19).lerp(new THREE.Color(0xffc060), Math.sin(Math.PI*u)).getHex();
+    profile.push([radius,y-.007,paper],[radius-.003,y,0x98251c],[radius,y+.007,paper]);
+  }
+  profile.push([.145,.334,0x431c2a],[.145,.4,0x28132a],[.014,.4,0x28132a],[.014,.5,0x28132a]);
+  const wires: number[] = [];
+  const previousPoles = new Map<number, {row: number; anchors: THREE.Vector3[]}>();
+  function span(start: THREE.Vector3, end: THREE.Vector3, sag: number) {
+    const sample = new THREE.Vector3();
+    for (let step = 0; step < 20; step++) {
+      for (const u of [step / 20, (step + 1) / 20]) {
+        sample.lerpVectors(start, end, u);
+        sample.y -= 4 * sag * u * (1 - u);
+        wires.push(sample.x, sample.y, sample.z);
       }
     }
   }
+  const ink = 0x211934;
+  const fronts = [0x814150, 0x344465, 0x51405c, 0x954b39, 0x344256];
+  const lights = [0xffab58, 0xffdf9c, 0xff767e, 0x83d8ef];
+  const signs = ["RAMEN", "TECHZEST", "CAFE", "ARCADE"];
+  const panels = signs.map((label,i) => {
+    const image = document.createElement("canvas");
+    image.width = 128;
+    image.height = 640;
+    const pen = image.getContext("2d")!;
+    pen.fillStyle = ["#cf2949","#183564","#ffd46b","#703297"][i];
+    pen.fillRect(0,0,128,640);
+    pen.strokeStyle = pen.fillStyle = i === 2 ? "#341736" : "#fff3ce";
+    pen.lineWidth = 5;
+    pen.strokeRect(7,7,114,626);
+    pen.font = "900 72px sans-serif";
+    pen.textAlign = "center";
+    pen.textBaseline = "middle";
+    Array.from(label).forEach((letter,j) => pen.fillText(letter,64,30+(j+.5)*580/label.length));
+    const texture = new THREE.CanvasTexture(image);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshBasicMaterial({map:texture});
+  });
+  const panel = new THREE.PlaneGeometry(.86,4.3);
+  block(0,-.14,-70,140,.26,220,0x323048);
+  for (let row=0; row<18; row++) {
+    const z = 8-row*7;
+    align(z);
+    block(0,.01,z,.095,.02,3.6,0xffce85);
+    if (row%5===2) {
+      for(let stripe=-5; stripe<=5; stripe++) block(stripe*.74,.025,z,.42,.02,2.4,0xc7bac0);
+    }
+    for (const side of [-1,1]) {
+      const index = row*3 + (side===1 ? 2 : 0);
+      const nearRail = row === 6 || row === 7;
+      const floors = nearRail ? 1 : 2 + (index*7%5);
+      const light = lights[index%4];
+      for(let dz=-3;dz<=3;dz++) {
+        align(z+dz);
+        block(side*5.4,.08,z+dz,2.7,.18,1.5,0x807084);
+        block(side*3.85,.01,z+dz,.09,.02,1.28,0xffeac2);
+      }
+      align(z);
+      block(side*9,floors*1.45,z,6,floors*2.9,6.88,fronts[index%5]);
+      // Recessed windows, balcony ledges and shop curtains.
+      for(let level=0;level<floors;level++) {
+        const y = level*2.9+1.55;
+        block(side*5.96,y+1.27,z,.76,.18,7,ink);
+        for(let j=-2;j<=2;j++) {
+          const lit = !level || (j+row+level)%3!==0;
+          block(side*5.965,y,z+j*1.23,.09,level?1.44:2.32,1.04,lit ? light : ink);
+          block(side*5.87,y,z+j*1.23,.09,1.55,.045,ink);
+          if (!level) block(side*5.28,2.22,z+j*1.23,.09,.64,1.17,index%2?0x9d293c:0x243659);
+        }
+        block(side*5.82,y+.26,z,.12,.08,6.84,ink);
+      }
+      block(side*5.46,2.75,z,1.54,.22,6.9,ink);
+      block(side*5.21,2.88,z,.95,.05,6.8,light);
+      if (nearRail) continue;
+      block(side*8.3,floors*2.9+.55,z,2.5,1.2,2.4,ink);
+      block(side*6.6,floors*2.9+1.2,z,.07,3,.07,ink);
+      block(side*6.6,floors*2.9+2.2,z,1.8,.05,.05,ink);
+      const sign = new THREE.Mesh(panel,panels[index%4]);
+      sign.position.set(side*4.98,5.17,2.9).applyMatrix4(frame);
+      sign.quaternion.setFromRotationMatrix(frame);
+      scene.add(sign);
+      block(side*5.32,7.28,z+2.8,1.6,.1,.12,ink);
+      for(const offset of [-2,0,2]) {
+        lanterns.push(...point.set(side*4.85,2.17,offset).applyMatrix4(frame).toArray());
+      }
+      if(row%2===0) {
+        block(side*4.25,4.5,z,.15,9,.15,ink);
+        block(side*4.25,8.4,z,1.8,.12,.12,ink);
+        // End the utility run at the railway and resume on the opposite side.
+        const anchors = [3.48, 3.98].map(x => new THREE.Vector3(side*x, 8.46, 0).applyMatrix4(frame));
+        const previous = previousPoles.get(side);
+        if (previous && previous.row + 2 === row) {
+          anchors.forEach((end, i) => {
+            const start = previous.anchors[i];
+            span(start, end, start.distanceTo(end) * (i ? .042 : .056));
+          });
+        }
+        previousPoles.set(side, { row, anchors });
+        if (side === 1 && row % 4 === 2) {
+          span(new THREE.Vector3(-4.25, 8.95, 0).applyMatrix4(frame),
+            new THREE.Vector3(4.25, 8.95, 0).applyMatrix4(frame), .53);
+        }
+      }
+    }
+  }
+  // Vermilion gateways frame the approach and the night market.
+  for(const z of [-9,-55,-72,-103]) {
+    align(z);
+    for(const side of [-1,1]) {
+      block(side*3.6,3.3,z,.43,6.6,.46,0xce3926,side*.045);
+      block(side*3.47,.55,z,.58,1.1,.6,ink);
+      block(side*3.85,6.88,z,2.6,.28,.85,ink,side*.12);
+    }
+    block(0,5.34,z,9,.26,.34,0xcf3521);
+    block(0,6.4,z,9.6,.4,.62,0xce3926);
+    block(0,6.72,z,7.8,.28,.85,ink);
+    block(0,5.88,z,.78,1.28,.72,0xffb638);
+  }
+  // The railway crosses the avenue between two rows of shops.
+  const bridgeZ = -37.5;
+  align(bridgeZ);
+  block(0,6.5,bridgeZ,32,.64,3.4,ink);
+  block(0,6.55,bridgeZ+1.72,28,.09,.04,0xffaf4d);
+  for (const side of [-1,1]) block(side*3.9,3.1,bridgeZ,.42,6.2,1.5,ink);
+  const viaduct = new THREE.Group();
+  viaduct.applyMatrix4(frame);
+  const train = commuterTrain();
+  const extensions = railwayExtensions();
+  viaduct.add(train, extensions);
+  scene.add(viaduct);
+  // World-space thickness keeps nearby spans distinct from distant wires.
+  const cables = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(.021, .021, 1, 6, 1, true),
+    new THREE.MeshBasicMaterial({ color: ink }),
+    wires.length / 6
+  );
+  const up = new THREE.Vector3(0, 1, 0);
+  const segment = new THREE.Vector3();
+  for (let i = 0; i < wires.length; i += 6) {
+    point.fromArray(wires, i);
+    segment.fromArray(wires, i + 3).sub(point);
+    part.position.copy(point).addScaledVector(segment, .5);
+    part.scale.set(1, segment.length() + .002, 1);
+    part.quaternion.setFromUnitVectors(up, segment.normalize());
+    part.updateMatrix();
+    cables.setMatrixAt(i / 6, part.matrix);
+  }
+  scene.add(cables);
   city.count = count;
   city.instanceMatrix.needsUpdate = true;
   if (city.instanceColor) city.instanceColor.needsUpdate = true;
@@ -125,11 +240,25 @@ export function createCity(canvas: HTMLCanvasElement) {
   ctx.fillStyle = halo;
   ctx.fillRect(0, 0, 64, 64);
   const map = new THREE.CanvasTexture(sprite);
+  const shadeGeometry = new THREE.LatheGeometry(profile.map(([r,y]) => new THREE.Vector2(r,y)), 20);
+  const tint = new THREE.Color();
+  const colors = new Float32Array(shadeGeometry.attributes.position.count * 3);
+  for (let i = 0; i < colors.length / 3; i++) {
+    tint.setHex(profile[i % profile.length][2]).toArray(colors, i * 3);
+  }
+  shadeGeometry.setAttribute("color", new THREE.BufferAttribute(colors,3));
+  const shades = new THREE.InstancedMesh(shadeGeometry,
+    new THREE.MeshBasicMaterial({ vertexColors: true }), lanterns.length / 3);
+  for (let i = 0; i < lanterns.length; i += 3) {
+    shades.setMatrixAt(i / 3, frame.makeTranslation(point.fromArray(lanterns, i)));
+  }
+  scene.add(shades);
   const lamps = new THREE.BufferGeometry();
-  lamps.setAttribute("position", new THREE.BufferAttribute(lanterns, 3));
+  lamps.setAttribute("position", new THREE.Float32BufferAttribute(lanterns, 3));
   const glow = new THREE.PointsMaterial({
     color: glowDay.getHex(),
-    size: 2.7,
+    size: 1.7,
+    opacity: .32,
     map,
     transparent: true,
     depthWrite: false,
@@ -149,7 +278,7 @@ export function createCity(canvas: HTMLCanvasElement) {
     dust,
     new THREE.PointsMaterial({
       color: emberDay.getHex(),
-      size: 0.095,
+      size: 0.065,
       map,
       depthWrite: false,
       transparent: true,
@@ -157,74 +286,12 @@ export function createCity(canvas: HTMLCanvasElement) {
     })
   );
   scene.add(embers);
-  // Two independently rotating bands of ticks and inset diamonds per gateway.
-  const gates = new THREE.Group();
-  gates.matrixAutoUpdate = false;
-  gates.updateMatrix();
-  const brass = new THREE.MeshBasicMaterial({ color: brassDay.getHex(), fog: false });
-  const rim = new THREE.TorusGeometry(3.8, 0.018, 8, 160);
-  const marker = new THREE.BoxGeometry();
-  const dials = [-2, -45, -94].map((z) => {
-    const dial = new THREE.Group();
-    dial.position.z = z;
-    gates.add(dial);
-    const bands = [1, 0.87].map((scale, band) => {
-      const wheel = new THREE.Group();
-      wheel.scale.setScalar(scale);
-      const rimMesh = new THREE.Mesh(rim, brass);
-      rimMesh.matrixAutoUpdate = false;
-      rimMesh.updateMatrix();
-      wheel.add(rimMesh);
-      const ticks = new THREE.InstancedMesh(marker, brass, DIAL_TICKS);
-      for (let i = 0; i < DIAL_TICKS; i++) {
-        const angle = (i * Math.PI) / 32;
-        const major = i % 8 === 0;
-        const radius = band ? 3.65 : 4.02;
-        part.position.set(-Math.sin(angle) * radius, Math.cos(angle) * radius, 0);
-        part.rotation.z = angle + (major ? Math.PI / 4 : 0);
-        if (major) part.scale.setScalar(band ? 0.14 : 0.24);
-        else part.scale.set(0.025, i % 2 ? 0.1 : 0.22, 0.025);
-        part.updateMatrix();
-        ticks.setMatrixAt(i, part.matrix);
-      }
-      ticks.instanceMatrix.needsUpdate = true;
-      ticks.computeBoundingSphere();
-      ticks.matrixAutoUpdate = false;
-      ticks.updateMatrix();
-      wheel.add(ticks);
-      dial.add(wheel);
-      return { wheel, ticks };
-    });
-    return { dial, bands };
-  });
-  scene.add(gates);
-  const rays = new THREE.BufferGeometry();
-  const lines = new Float32Array(128 * 6);
-  for (let i = 0; i < 128; i++) {
-    const a = i * 2.4,
-      r = 1.6 + (i % 11) * 0.32,
-      z = -(i % 23) * 0.78;
-    const x = r * Math.cos(a),
-      y = r * Math.sin(a);
-    const offset = i * 6;
-    lines[offset] = x;
-    lines[offset + 1] = y;
-    lines[offset + 2] = z;
-    lines[offset + 3] = x;
-    lines[offset + 4] = y;
-    lines[offset + 5] = z - 0.5 - (i % 7) * 0.45;
-  }
-  rays.setAttribute("position", new THREE.BufferAttribute(lines, 3));
-  const streaks = new THREE.LineSegments(
-    rays,
-    new THREE.LineBasicMaterial({
-      color: streakDay.getHex(),
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    })
-  );
-  scene.add(streaks);
+  const district = festivalDistrict(scene, panels);
+  const streetPosition = new THREE.Vector3();
+  const streetRotation = new THREE.Quaternion();
+  const lookout = new THREE.Vector3(13, 23, -138);
+  const upperDirection = new THREE.Vector3();
+  let rise = 0;
   let progress = 0;
   let night = 0;
   let lastFov = -1;
@@ -280,43 +347,100 @@ export function createCity(canvas: HTMLCanvasElement) {
       updateSize();
     }
   }
+  const target = new THREE.Vector3();
+  let flight: { mixer: THREE.AnimationMixer; camera: THREE.Camera; start: number; duration: number } | undefined;
+  let sampled = -1;
   function draw(ms: number) {
     adaptResolution(ms);
     const t = ms * 0.0005;
     const beat = progress * Math.PI * 2;
-    const rush = Math.exp(-Math.pow((progress - 0.53) / 0.145, 2));
-    const nextFov = (camera.aspect < 1 ? 88 : 72) + rush * 15;
+    const rush = Math.exp(-Math.pow((progress - 0.5) / 0.17, 2));
+    const nextFov = THREE.MathUtils.lerp((camera.aspect < 1 ? 88 : 72) + rush * 19,
+      camera.aspect < .7 ? 67 : 59, rise);
     if (Math.abs(nextFov - lastFov) > 1e-4 || Math.abs(camera.aspect - lastAspect) > 1e-4) {
       camera.fov = nextFov;
       camera.updateProjectionMatrix();
       lastFov = nextFov;
       lastAspect = camera.aspect;
     }
-    camera.position.set(1.15 * Math.sin(beat), 0.6 * Math.sin(beat * 2), 7 - progress * 92);
-    camera.lookAt(0, 0, camera.position.z - 14);
-    camera.rotateZ(-progress * 3.7 + 0.16 * Math.sin(beat) + 0.025 * Math.sin(t) + rush * 0.46);
-    for (const { dial, bands } of dials) {
-      const distance = camera.position.z - dial.position.z;
-      dial.visible = distance > 0 && distance < 24;
-      if (!dial.visible) continue;
-      dial.scale.setScalar(
-        Math.min(1, camera.aspect * 1.65) * THREE.MathUtils.smoothstep(24 - distance, 0, 9)
-      );
-      bands[0].wheel.rotation.z = t * 0.32 + beat;
-      bands[1].wheel.rotation.z = -t * 0.53 - beat * 1.5;
+    if (flight) {
+      if (sampled !== progress) {
+        // Sample both Blender actions together. Stay just inside the final frame
+        // so reverse scrolling never wraps the train to its starting position.
+        flight.mixer.setTime(flight.start + progress * (flight.duration - .00001));
+        flight.camera.getWorldPosition(streetPosition);
+        flight.camera.getWorldQuaternion(streetRotation);
+        sampled = progress;
+      }
+      camera.position.copy(streetPosition);
+      camera.quaternion.copy(streetRotation);
+    } else {
+      const distance = progress * 92;
+      const height = 1.65 + 1.46 * Math.sin(Math.PI * progress) - .74 * rush;
+      camera.position.set(.38 * Math.sin(beat), height, 0).applyMatrix4(streetFrame(distance,frame));
+      target.set(0, height + .58 + rush * .62, 0).applyMatrix4(streetFrame(distance + 7,frame));
+      camera.lookAt(target);
+      train.position.set((distance - 34) * 2.1,8.35,0);
+      train.visible = Math.abs(train.position.x) < 34;
     }
-    streaks.visible = rush > 0.025;
-    if (streaks.visible) {
-      streaks.position.z = camera.position.z;
-      streaks.rotation.z = beat + t * 0.1;
-      streaks.material.opacity = rush * 0.7;
+    // Lift between the last gateway and the next span of utility lines.
+    if (rise > 0) {
+      camera.position.y += rise * 39;
+      // Interpolate viewing directions to avoid roll when yaw and pitch change together.
+      upperDirection.subVectors(lookout, camera.position).normalize();
+      camera.getWorldDirection(target).lerp(upperDirection, rise).add(camera.position);
+      camera.lookAt(target);
     }
-    embers.rotation.z = t * 0.14;
+    fog.density = .026 - .019 * rise;
+    district.update(t, progress * 92, night, rise);
+    embers.position.x = camera.position.x;
     embers.position.y = Math.sin(t);
     renderer.render(scene, camera);
   }
   let isIntersecting = false;
   let disposed = false;
+  let market: THREE.Group | undefined;
+  let tower: THREE.Group | undefined;
+  const viewerLoader = Promise.all([
+    import("three/examples/jsm/loaders/GLTFLoader.js"),
+    import("three/examples/jsm/libs/meshopt_decoder.module.js"),
+  ]).then(([{ GLTFLoader }, { MeshoptDecoder }]) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder));
+  void viewerLoader.then(async loader => {
+    if (disposed) return;
+    const model = await loader.loadAsync("/lantern-tower.glb");
+    if (disposed) return releaseMarket(model.scene);
+    tower = model.scene;
+    tower.position.set(13,0,-138);
+    tower.rotation.y = -.19;
+    scene.add(tower);
+  }).catch(error => console.warn("Lantern tower unavailable", error));
+  function releaseMarket(group: THREE.Group) {
+    group.traverse(child => {
+      if (!(child instanceof THREE.Mesh)) return;
+      child.geometry.dispose();
+      const materials = Array.isArray(child.material) ? child.material : [child.material];
+      for (const material of materials) material.dispose();
+    });
+  }
+  // The original street stays usable on slow connections or if decoding fails.
+  void viewerLoader.then(async loader => {
+    if (disposed) return;
+    const model = await loader.loadAsync("/avenue.glb");
+    if (disposed) return releaseMarket(model.scene);
+    const source = model.cameras[0];
+    if (!source || model.animations.length < 2) {
+      releaseMarket(model.scene);
+      throw new Error("Missing Blender camera or train action");
+    }
+    const mixer = new THREE.AnimationMixer(model.scene);
+    for (const clip of model.animations) mixer.clipAction(clip).play();
+    const start = Math.min(...model.animations.flatMap(clip => clip.tracks.map(track => track.times[0])));
+    const duration = Math.min(...model.animations.map(clip => clip.duration)) - start;
+    flight = { mixer, camera: source, start, duration };
+    market = model.scene;
+    city.visible = train.visible = false;
+    scene.add(market);
+  }).catch(error => console.warn("Using the fallback street", error));
   function syncLoop() {
     const active = !disposed && isIntersecting && !document.hidden;
     sampleStart = 0;
@@ -331,7 +455,8 @@ export function createCity(canvas: HTMLCanvasElement) {
   const onVisibilityChange = () => syncLoop();
   document.addEventListener("visibilitychange", onVisibilityChange);
   return {
-    move(value: number) {
+    move(value: number, ascent = 0) {
+      rise = ascent;
       if (Math.abs(value - progress) < 1e-6) return;
       progress = value;
     },
@@ -339,28 +464,48 @@ export function createCity(canvas: HTMLCanvasElement) {
       const clamped = Math.max(0, Math.min(1, value));
       if (Math.abs(clamped - night) < 1e-4) return;
       night = clamped;
+      key.intensity = 2.3 - night * 1.65;
+      fill.intensity = 1.4 - night * .65;
       key.color.lerpColors(sun, moon, night);
       fog.color.lerpColors(fogDay, fogNight, night);
-      brass.color.lerpColors(brassDay, brassNight, night);
       embers.material.color.lerpColors(emberDay, emberNight, night);
+      glow.opacity = .32 + night * .52;
+      shades.material.color.setScalar(.8 + night * .55);
       glow.color.lerpColors(glowDay, glowNight, night);
-      streaks.material.color.lerpColors(streakDay, streakNight, night);
     },
     dispose() {
       disposed = true;
+      district.dispose();
+      if (tower) releaseMarket(tower);
+      if (market) {
+        flight?.mixer.stopAllAction();
+        flight?.mixer.uncacheRoot(market);
+        releaseMarket(market);
+      }
       observer.disconnect();
       resize.disconnect();
       document.removeEventListener("visibilitychange", onVisibilityChange);
       renderer.setAnimationLoop(null);
+      extensions.dispose();
+      extensions.geometry.dispose();
+      extensions.material.dispose();
+      train.dispose();
+      train.geometry.dispose();
+      train.material.dispose();
       city.dispose();
       city.geometry.dispose();
       city.material.dispose();
-      for (const { bands } of dials) for (const { ticks } of bands) ticks.dispose();
-      rim.dispose();
-      marker.dispose();
-      brass.dispose();
-      rays.dispose();
-      streaks.material.dispose();
+      panel.dispose();
+      for (const material of panels) {
+        material.map?.dispose();
+        material.dispose();
+      }
+      cables.dispose();
+      cables.geometry.dispose();
+      cables.material.dispose();
+      shades.dispose();
+      shades.geometry.dispose();
+      shades.material.dispose();
       lamps.dispose();
       glow.dispose();
       map.dispose();

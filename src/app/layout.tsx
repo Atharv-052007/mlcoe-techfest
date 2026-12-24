@@ -1,4 +1,5 @@
 import SmoothScroll from "@/components/SmoothScroll";
+import Sakura from "@/components/Sakura";
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import "./globals.css";
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SmoothScroll>
           <PageTransitionProvider>{children}</PageTransitionProvider>
         </SmoothScroll>
+        <Sakura />
         <GoogleTagManager />
       </body>
     </html>

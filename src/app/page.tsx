@@ -9,7 +9,6 @@ import Awards from "@/components/Awards";
 import Opening from "@/components/Opening";
 import TrackDeck from "@/components/TrackDeck";
 import Eagle from "@/components/Eagle";
-import Sakura from "@/components/Sakura";
 import Timeline from "@/components/Timeline";
 import { useMotion } from "@/components/useMotion";
 import { useState, type CSSProperties } from "react";
@@ -88,7 +87,6 @@ export default function Home() {
     </section></div>
     <div className="tape">{tapeCopies.map(i=><div key={i} aria-hidden={i!==0}><Star/>2 Days<Star/>{eventCount} Events<Star/>MLCOE TechZest<Star/>{site.datesLabel}</div>)}</div>
     <TrackDeck/>
-    <Sakura/>
     <Eagle/>
     <Timeline/>
     <Awards/>

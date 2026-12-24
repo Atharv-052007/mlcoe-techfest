@@ -1,0 +1,206 @@
+import { mountainRange } from "./mountainRange";
+import * as THREE from "three";
+import { streetFrame } from "./streetRoute";
+
+export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMaterial[]) {
+  const district = new THREE.Group();
+  scene.add(district);
+  // A fixed seed keeps the neighbourhood identical on return visits.
+  let seed = 27;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const frame = new THREE.Matrix4();
+  const part = new THREE.Object3D();
+  const tint = new THREE.Color();
+  function batch(geometry: THREE.BufferGeometry, capacity: number, lit = false) {
+    const mesh = new THREE.InstancedMesh(geometry, lit ? new THREE.MeshLambertMaterial() : new THREE.MeshBasicMaterial(), capacity);
+    mesh.count = 0;
+    district.add(mesh);
+    return mesh;
+  }
+  function place(mesh: THREE.InstancedMesh, color: number) {
+    part.updateMatrix();
+    mesh.setMatrixAt(mesh.count, part.matrix);
+    mesh.setColorAt(mesh.count++, tint.setHex(color));
+  }
+
+  const wood = batch(new THREE.CylinderGeometry(.65,1,1,7), 480, true);
+  const crowns = batch(new THREE.IcosahedronGeometry(1,2), 720);
+  // A notched five-petal silhouette with an apricot centre, shared by all trees.
+  const flower = new THREE.BufferGeometry();
+  const positions = [0,0,0], indices: number[] = [], colors = [1,.4,.035];
+  for(let i=0;i<30;i++) {
+    const angle = i*Math.PI/15;
+    const radius = [.24,.8,1,.86,1,.8][i%6];
+    positions.push(radius*Math.cos(angle),radius*Math.sin(angle),radius*.14);
+    colors.push(1,1,1);
+    indices.push(0,i+1,(i+1)%30+1);
+  }
+  flower.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  flower.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+  flower.setIndex(indices);
+  const blossoms = batch(flower, 3900);
+  blossoms.material.vertexColors = true;
+  blossoms.material.side = THREE.DoubleSide;
+  // Baked in tools/sakura.cjs against the street and neighbouring crowns.
+  const controller = new AbortController();
+  void fetch("/sakura.bin", { signal: controller.signal }).then(async response => {
+    if (!response.ok) throw new Error(response.statusText);
+    const values = new Float32Array(await response.arrayBuffer());
+    if (controller.signal.aborted) return;
+    const trees = [wood, crowns, blossoms];
+    const counts = values.subarray(0, trees.length);
+    if (trees.some((mesh,i) => !Number.isInteger(counts[i]) || counts[i] < 0 || counts[i] > mesh.instanceMatrix.count)
+      || values.length !== trees.length + 17 * counts.reduce((a,b) => a+b,0)) {
+      throw new Error("Unexpected sakura geometry");
+    }
+    let offset = trees.length;
+    trees.forEach((mesh,i) => {
+      for (let j=0; j<counts[i]; j++, offset+=17) {
+        mesh.setMatrixAt(j,frame.fromArray(values,offset));
+        mesh.setColorAt(j,tint.setHex(values[offset+16]));
+      }
+      mesh.count = counts[i];
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingSphere();
+    });
+  }).catch(error => {
+    if (!controller.signal.aborted) console.warn("Tree geometry unavailable", error);
+  });
+
+  const petals = batch(new THREE.SphereGeometry(1,5,3), 105);
+  const seeds = Array.from({length:105},()=>[random(),random(),random()]);
+  for(let i=0;i<seeds.length;i++) place(petals,i%3 ? 0xffb5ce : 0xffe3e7);
+  petals.frustumCulled = false;
+
+  const ridges = [mountainRange(0), mountainRange(1)];
+  district.add(...ridges);
+  // Distant apartment blocks use a shared window texture on all four sides.
+  const facade = document.createElement("canvas");
+  facade.width = 128;
+  facade.height = 512;
+  const ctx = facade.getContext("2d")!;
+  ctx.fillStyle = "#373552";
+  ctx.fillRect(0,0,128,512);
+  for(let floor=0;floor<16;floor++) {
+    const y=floor*32;
+    ctx.fillStyle="#22203e";
+    ctx.fillRect(0,y,128,4);
+    for(let bay=0;bay<5;bay++) {
+      const x=bay*24+8;
+      ctx.fillStyle=["#ffcb86","#ffdfad","#181932","#9397cb","#282641"][Math.floor(random()*5)];
+      ctx.fillRect(x,y+9,15,15);
+      ctx.fillStyle="#27273d";
+      ctx.fillRect(x+7,y+9,1,15);
+      ctx.fillRect(x-2,y+24,19,2);
+    }
+  }
+  const facadeMap = new THREE.CanvasTexture(facade);
+  facadeMap.colorSpace = THREE.SRGBColorSpace;
+  const towers = batch(new THREE.BoxGeometry(),360);
+  towers.material.map = facadeMap;
+  const rooftop = batch(new THREE.BoxGeometry(),1500);
+  part.rotation.set(0,0,0);
+  for(let i=0;i<330;i++) {
+    const x = (i%18)*9.7-76+random()*1.5, z = -Math.floor(i/18)*9.5+20+random()*2;
+    if ((x>-27 && x<40 && z>-122) || Math.hypot(x-13,z+138)<35) continue;
+    const h = 14+random()**2*28, w=4+random()*4;
+    part.position.set(x,h/2,z);
+    part.scale.set(w,h,5);
+    place(towers,[0xb9bdfa,0xafa7db,0xffe5c9][i%3]);
+    part.position.set(x,h,z);
+    part.scale.set(w+.3,.48,5.35);
+    place(rooftop,0x353455);
+    part.position.set(x-.4,h+.96,z+.4);
+    part.scale.set(w*.5,1.65,2.7);
+    place(rooftop,0x20223a);
+    if(i%3===0) {
+      part.position.set(x,h+3,z);
+      part.scale.set(.14,3,.14);
+      place(rooftop,0x272135);
+      part.position.y=h+4.6;
+      part.scale.setScalar(.32);
+      place(rooftop,0xff6264);
+    }
+  }
+
+  // Diffuse pools of reflected colour taper away from the shopfronts.
+  const glints = batch(new THREE.PlaneGeometry(), 64);
+  const reflection = document.createElement("canvas");
+  reflection.width = reflection.height = 128;
+  const pen = reflection.getContext("2d")!;
+  const wash = pen.createRadialGradient(64,64,0,64,64,64);
+  wash.addColorStop(0,"#ffffffff");
+  wash.addColorStop(.45,"#ffffff70");
+  wash.addColorStop(1,"#ffffff00");
+  pen.fillStyle = wash;
+  pen.fillRect(0,0,128,128);
+  const reflectionMap = new THREE.CanvasTexture(reflection);
+  glints.material.map = reflectionMap;
+  glints.material.transparent = true;
+  glints.material.depthWrite = false;
+  glints.material.blending = THREE.AdditiveBlending;
+  for(let row=0;row<17;row++) {
+    if(row===6 || row===7) continue;
+    for(const side of [-1,1]) {
+      const neon = [0xff315e,0x4694ff,0xffac39,0xb649ff][(row*3+(side===1?2:0))%4];
+      for(const sign of [false,true]) {
+        streetFrame(row*7-1-(sign?2.9:0),frame);
+        part.position.set(side*3.48,.045,0).applyMatrix4(frame);
+        part.quaternion.setFromRotationMatrix(frame);
+        part.rotateX(-Math.PI/2);
+        part.scale.set(sign?6:4,sign?2.8:5,1);
+        place(glints,sign ? neon : 0xff8133);
+      }
+    }
+  }
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(35.8,3.3),
+    new THREE.MeshBasicMaterial({color:0x100824,transparent:true,opacity:.58,depthWrite:false}));
+  const bridge = streetFrame(44.5,new THREE.Matrix4());
+  shadow.quaternion.setFromRotationMatrix(bridge);
+  shadow.rotateX(-Math.PI/2);
+  shadow.renderOrder = 2;
+  district.add(shadow);
+  const daylight = [new THREE.Color(0xffc1ad),new THREE.Color(0xb786a2)];
+  const moonlight = [new THREE.Color(0x958cca),new THREE.Color(0x53467e)];
+  return {
+    update(t:number, distance:number, night:number, rise:number) {
+      shadow.position.set((distance-34)*2.1,.06,5.6).applyMatrix4(bridge);
+      shadow.material.opacity = .58 * THREE.MathUtils.smoothstep(distance, 20, 25)
+        * (1 - THREE.MathUtils.smoothstep(distance, 41, 45));
+      shadow.visible = shadow.material.opacity > 0;
+      glints.material.opacity = .035 + night*.16;
+      blossoms.material.color.setRGB(1-night*.18,1-night*.29,1-night*.1);
+      panels.forEach((panel,i)=>{
+        const lit = THREE.MathUtils.smoothstep(night,.07+i*.13,.32+i*.13);
+        panel.color.setScalar(.83+lit*(.62+.15*Math.sin(t*4+i*2)));
+      });
+      ridges.forEach((r,i)=>r.material.color.lerpColors(daylight[i],moonlight[i],night));
+      crowns.material.color.setRGB(1-night*.22,1-night*.35,1-night*.12);
+      petals.visible = rise < .38;
+      if(!petals.visible) return;
+      seeds.forEach(([a,b,c],i)=>{
+        streetFrame(distance+1+c*22,frame);
+        part.position.set((a-.5)*8+Math.sin(t+b*20),6*(1-(b+t*.21)%1),0).applyMatrix4(frame);
+        part.rotation.set(t*3+b*7,a*8,t*2+c*5);
+        part.scale.set(.054,.012,.028);
+        part.updateMatrix();
+        petals.setMatrixAt(i,part.matrix);
+      });
+      petals.instanceMatrix.needsUpdate = true;
+    },
+    dispose() {
+      controller.abort();
+      facadeMap.dispose();
+      reflectionMap.dispose();
+      scene.remove(district);
+      for(const child of district.children) {
+        if(child instanceof THREE.InstancedMesh) child.dispose();
+        if(child instanceof THREE.Mesh) {
+          child.geometry.dispose();
+          child.material.dispose();
+        }
+      }
+    }
+  };
+}

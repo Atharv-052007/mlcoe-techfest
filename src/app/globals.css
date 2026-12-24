@@ -56,8 +56,6 @@ summary{border-top:1px solid var(--line);padding:24px 0;gap:20px}
 summary,h3{font-size:clamp(19px,2vw,32px);font-weight:700}
 summary,button{cursor:pointer}
 summary::-webkit-details-marker{display:none}
-summary:after{content:"+";margin-left:auto;color:var(--fire)}
-details[open] summary:after{content:"-"}
 p{color:#d0c9e0;line-height:1.7;margin:8px 0 22px;max-width:60ch}
 strong{font-size:clamp(28px,4vw,68px)}
 #register a{display:block;width:fit-content;margin-top:32px}

@@ -20,7 +20,9 @@
 .index{background:var(--fire);color:var(--ink);padding:5px 14px 5px 8px;clip-path:polygon(0 0,100% 0,94% 100%,0 100%)}
 .panel h2{font-size:clamp(24px,2.35vw,39px);letter-spacing:-.045em;animation:none;line-height:1.02;margin:22px 0 12px;text-wrap:balance}
 .panel p{font-size:clamp(13px,1vw,16px);line-height:1.55;margin:0 0 24px;color:#383142}
-.name{margin-top:auto;border-left:3px solid var(--fire);padding-left:10px;font-size:14px;font-weight:700}
+.name{display:flex;align-items:center;gap:6px;margin-top:auto;border-left:3px solid var(--fire);padding-left:10px;font-size:14px;font-weight:700}
+.linkedin{display:grid;place-items:center;flex:none;width:36px;height:36px;color:#0a66c2;border-radius:5px}
+.linkedin:is(:hover,:focus-visible){color:#004182;background:#0a66c215;outline-color:var(--ink)}
 .portrait{position:absolute;inset:0 0 0 62%;background:var(--fire);clip-path:polygon(17% 0,100% 0,100% 100%,0 100%)}
 .portrait:before,.portrait svg,.portrait img{position:absolute;inset:0;width:100%;height:100%;clip-path:polygon(19% 0,100% 0,100% 100%,2% 100%)}
 .portrait:before{content:"";

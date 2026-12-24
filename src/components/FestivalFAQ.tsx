@@ -57,9 +57,15 @@ export default function FestivalFAQ() {
           ))}
         </div>
         <div id="questions" key={topic.title}>
-          {topic.items.map(([question, answer], index) => (
-            <details key={question} name="festival-faq" open={index === 0}>
-              <summary>{question}</summary>
+          {topic.items.map(([question, answer]) => (
+            <details key={question} name="festival-faq">
+              <summary>
+                {question}
+                <svg className="faqToggle" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" strokeWidth="2">
+                  <path d="M5 12h14" />
+                  <path className="faqVertical" d="M12 5v14" />
+                </svg>
+              </summary>
               <p>{answer}</p>
             </details>
           ))}

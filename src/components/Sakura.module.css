@@ -8,9 +8,7 @@
 .sky{
   position:fixed;
   overflow:hidden;
-  z-index:3;
-  transition:opacity .6s;
-  opacity:0;
+  z-index:20;
 }
 .portal{
   container-type:inline-size;
@@ -43,12 +41,10 @@
 :is(.sky,.portal) i:nth-child(5n)::before{scale:1.35;opacity:.68}
 @media(prefers-reduced-motion:no-preference){
   .sky,.portal{display:block}
-  .home,.active{opacity:1}
-  .sky:is(.active,.home) i{animation:fall var(--duration) var(--delay) linear infinite}
-  .sky:not(.home) i:nth-child(even){display:none}
-  .active.portal i{animation:orbit var(--duration) var(--delay) linear infinite}
-  :is(.active,.home) i::before{animation:tumble 4.6s var(--delay) ease-in-out infinite}
-  :is(.active,.home) i:nth-child(odd)::before{animation-duration:3.3s;animation-direction:reverse}
+  .sky i{animation:fall var(--duration) var(--delay) linear infinite}
+  .portal i{animation:orbit var(--duration) var(--delay) linear infinite}
+  :is(.sky,.portal) i::before{animation:tumble 4.6s var(--delay) ease-in-out infinite}
+  :is(.sky,.portal) i:nth-child(odd)::before{animation-duration:3.3s;animation-direction:reverse}
 }
 @media(max-width:700px){
   .sky i:nth-child(n+13),.portal i:nth-child(n+13){display:none}

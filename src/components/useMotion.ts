@@ -256,10 +256,10 @@ export function useMotion() {
               .then(({ assembleTrophy }) => {
                 if (disposed || context.isReverted) return;
                 const trophyCanvas = prizeSeal.querySelector<HTMLCanvasElement>("canvas");
-                const trophySvg = prizeSeal.querySelector<SVGSVGElement>(".trophy");
-                if (!trophyCanvas || !trophySvg) return;
+                const trophyImage = prizeSeal.querySelector<HTMLImageElement>(".trophy");
+                if (!trophyCanvas || !trophyImage) return;
                 trophyCtx = gsap.context(() => {
-                  releaseTrophy = assembleTrophy(trophyCanvas, trophySvg);
+                  releaseTrophy = assembleTrophy(trophyCanvas, trophyImage);
                 });
               })
               .catch(() => {

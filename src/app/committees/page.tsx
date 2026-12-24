@@ -10,12 +10,18 @@ export const metadata: Metadata = {
   description: "Meet the faculty coordinator and student leads organising MLCOE TechZest 2027.",
 };
 
-type Member = { role: string; focus: string; name?: string; photo?: string };
+type Member = { role: string; focus: string; name?: string; photo?: string; linkedin?: string };
 
 const committees: Member[] = [
   { role: "Faculty Coordinator", focus: "Faculty guidance and coordination with the college." },
   { role: "Event Lead", focus: "Competition planning, schedules and event-day coordination." },
-  { role: "Technical Lead", focus: "Technical setup, platforms and support during competitions." },
+  {
+    role: "Technical Head",
+    name: "Atharv Chougule",
+    focus: "Technical setup, platforms and support during competitions.",
+    photo: "/technical-head.png",
+    linkedin: "https://www.linkedin.com/in/atharv-chougule-626452393/",
+  },
   { role: "Publicity Lead", focus: "Campus outreach and connections with other colleges." },
   { role: "Social Media Lead", focus: "Digital announcements, live updates and festival coverage." },
   { role: "Volunteer Lead", focus: "Volunteer assignments and on-site support for participants." },
@@ -25,7 +31,7 @@ const committees: Member[] = [
 
 function Portrait({role, name, photo}: Member) {
   return <div className={styles.portrait}>
-      {photo ? <Image src={photo} alt={name || role} fill sizes="(max-width: 900px) 36vw, 230px"/> :
+      {photo ? <Image src={photo} alt={name || role} fill unoptimized /> :
         <svg viewBox="0 0 240 280" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
           <path fill="currentColor" d="M0 280v-9q4-35 38-48l51-21 4-27q-14-12-17-32-8-3-9-18-1-11 6-9C62 67 88 48 120 48s58 19 47 68q7-2 6 9-1 15-9 18-3 20-17 32l4 27 51 21q34 13 38 48v9Z"/>
         </svg>}
@@ -56,7 +62,20 @@ export default function Committees() {
               <div className={styles.index}>0{index+1} / {index === 0 ? "Faculty" : "Student committee"}</div>
               <h2 id={"lead-" + index}>{member.role}</h2>
               <p>{member.focus}</p>
-              <div className={styles.name}>{member.name || "To be announced"}</div>
+              <div className={styles.name}>
+                {member.name || "To be announced"}
+                {member.linkedin && (
+                  <a className={styles.linkedin}
+                    href={member.linkedin}
+                    aria-label={`View ${member.name || member.role} on LinkedIn`}
+                    target="_blank" rel="noopener noreferrer">
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                      <rect width="24" height="24" rx="3" fill="currentColor"/>
+                      <path fill="white" d="M4 9h3.4v11H4zm1.7-5.5a2 2 0 1 0 0 4 2 2 0 1 0 0-4zM10 9h3.2v1.5c.6-1.1 1.8-1.8 3.4-1.8 3.1 0 3.9 2 3.9 5V20H17v-5.6c0-1.5-.3-2.7-1.7-2.7-1.6 0-1.9 1.3-1.9 2.7V20H10z"/>
+                    </svg>
+                  </a>
+                )}
+              </div>
             </div>
             <Portrait {...member}/>
           </section>
