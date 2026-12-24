@@ -1,4 +1,4 @@
-export const eligibility = "First- and second-year students from all branches and colleges can enter.";
+export const eligibility = "Every event is open to first- and second-year students from any branch and any college.";
 
 export const site = {
   festName: "TECHZEST",
@@ -8,7 +8,7 @@ export const site = {
   collegeLogo: "/mes-logo.png",
   datesLabel: "12 & 13 Feb 2027",
   durationLabel: "Two days · Nine events",
-  heroLine: eligibility,
+  heroLine: `Six technical competitions, Free Fire, BGMI and a drone obstacle course. ${eligibility}`,
   applyUrl: "#register",
   devfolioSlug: "",
 };
@@ -33,64 +33,64 @@ export type Competition = {
 
 export const events: Competition[] = [
   {
-    id: "trivia", category: "Technical", branch: "Tech quiz", name: "Attack on Trivia",
-    blurb: "Pool your knowledge and take on a team quiz about technology and computing.",
+    id: "trivia", category: "Technical", branch: "Tech Quiz", name: "Attack on Trivia",
+    blurb: "Pair up and put your knowledge of technology and computing to the test.",
     team: "Exactly 2 members", minTeam: 2, maxTeam: 2,
     eligibility,
     duration: "2 hours", fee: "₹100 per team", portrait: "Levi.webp",
   },
   {
     id: "genai", category: "Technical", branch: "Gen AI Arena", name: "That Time I Prompted a New World",
-    blurb: "Work in pairs to craft prompts, refine AI-generated results and submit your creation.",
+    blurb: "Work with a partner to write prompts, compare AI outputs and refine your final creation.",
     team: "Exactly 2 members", minTeam: 2, maxTeam: 2,
     eligibility,
     duration: "3 hours", fee: "₹150 per team", portrait: "Rimuru_Tempest.webp",
   },
   {
-    id: "ce", category: "Technical", branch: "Computer Engineering (CE)", name: "CodeX Code",
-    blurb: "Turn an assigned problem statement into a working application, from the interface to the backend.",
+    id: "ce", category: "Technical", branch: "Full-stack development (CE)", name: "CodeX Code",
+    blurb: "Build a working app from a given problem. Connect the user interface to the backend.",
     team: "2 to 4 members", minTeam: 2, maxTeam: 4,
     eligibility,
     duration: "4 hours", fee: "₹300 per team", portrait: "Killua_Zoldyck.webp",
   },
   {
-    id: "aiml", category: "Technical", branch: "CSE (AI & ML)", name: "Weathering with Pixel",
-    blurb: "Design a user interface for the given problem. Show how a user would navigate your solution.",
+    id: "aiml", category: "Technical", branch: "UI design (AI & ML)", name: "Weathering with Pixel",
+    blurb: "Design the screens for a given problem and show how a user moves from one step to the next.",
     team: "Exactly 2 members", minTeam: 2, maxTeam: 2,
     eligibility,
     duration: "3 hours", fee: "₹200 per team", portrait: "Hina_Amano.webp",
   },
   {
-    id: "it", category: "Technical", branch: "Information Technology (IT)", name: "From Legacy to Legendary",
-    blurb: "Choose one of two broken applications. Use the supplied source code to fix bugs, rebuild the interface and improve the app.",
+    id: "it", category: "Technical", branch: "App repair (IT)", name: "From Legacy to Legendary",
+    blurb: "Choose one of two broken apps. Use its source code to fix bugs and rebuild the interface.",
     team: "2 to 4 members", minTeam: 2, maxTeam: 4,
     eligibility,
     duration: "4 hours", fee: "₹300 per team", portrait: "Sung_Jinwoo.webp",
   },
   {
-    id: "entc", category: "Technical", branch: "Electronics & Telecommunication (ENTC)", name: "Dr. Volt",
-    blurb: "Design a circuit that meets the requirements of the assigned engineering challenge.",
+    id: "entc", category: "Technical", branch: "Circuit design (ENTC)", name: "Dr. Volt",
+    blurb: "Turn an engineering problem into a circuit design that meets the given requirements.",
     team: "2 to 4 members", minTeam: 2, maxTeam: 4,
     eligibility,
     duration: "4 hours", fee: "Fee TBA", portrait: "Senku_Ishigami.webp",
   },
   {
     id: "esports", category: "Esports", branch: "Free Fire", name: "The Last Titan",
-    blurb: "Drop into Free Fire with your squad of four. Tentatively scheduled for Day 1.",
+    blurb: "Team up for Free Fire. The tentative date is Friday, 12 February (Day 1).",
     team: "Exactly 4 players", minTeam: 4, maxTeam: 4,
     eligibility,
     duration: "4 hours", fee: "₹200 per team", portrait: "Eren_Yeager.webp",
   },
   {
     id: "bgmi", category: "Esports", branch: "BGMI", name: "The Last Shinobi",
-    blurb: "Take your squad into BGMI and fight to be the last team standing. Tentatively scheduled for Day 2.",
+    blurb: "Fight to be the last squad standing in BGMI. The tentative date is Saturday, 13 February (Day 2).",
     team: "Exactly 4 players", minTeam: 4, maxTeam: 4,
     eligibility,
     duration: "4 hours", fee: "₹200 per team", portrait: "Naruto_Uzumaki.webp",
   },
   {
     id: "drone", category: "Fun", branch: "Drone obstacle course", name: "Drone Bebop",
-    blurb: "Fly a drone through the obstacle course and try to beat the high score. Join for fun on Day 1 or Day 2.",
+    blurb: "Take the controls and fly through the obstacles. Try to beat the high score for fun on either day.",
     team: "Solo", minTeam: 1, maxTeam: 1,
     eligibility,
     duration: "Both days", fee: "₹50 per person", portrait: "Spike_Spiegel.webp",
@@ -107,17 +107,17 @@ export const eventCategoryOptions: ReadonlyArray<{
   {
     value: "Technical",
     label: "Technical Competitions",
-    note: eligibility,
+    note: "Choose a quiz, generative AI, full-stack development, UI design, app repair or circuit design.",
   },
   {
     value: "Esports",
     label: "Esports",
-    note: eligibility,
+    note: "Select Free Fire or BGMI. Each game has its own registration for a squad of four.",
   },
   {
     value: "Fun",
     label: "Fun activities",
-    note: eligibility,
+    note: "Fly solo at Drone Bebop on either festival day.",
   },
 ];
 
@@ -136,6 +136,6 @@ export const programmeOptions = [
 export type StudentProgramme = (typeof programmeOptions)[number];
 
 export const milestones = [
-  {title: "Friday, 12 February", date: "Day 01 / 2027", desc: "Drone Bebop is open. The Last Titan (Free Fire) is tentatively scheduled for Day 1. Venues and start times will be announced here."},
-  {title: "Saturday, 13 February", date: "Day 02 / 2027", desc: "Drone Bebop is open again. The Last Shinobi (BGMI) is tentatively scheduled for Day 2. Venues and start times will be announced here."},
+  {title: "Friday, 12 February", date: "Day 01 / 2027", desc: "Fly the Drone Bebop course solo. The Last Titan (Free Fire) is planned for Friday, subject to confirmation. Technical event slots are still pending."},
+  {title: "Saturday, 13 February", date: "Day 02 / 2027", desc: "Drone Bebop continues on Saturday. The Last Shinobi (BGMI) is planned for Day 2, subject to confirmation."},
 ];

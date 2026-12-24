@@ -8,11 +8,11 @@ import HeroSeal from "@/components/HeroSeal";
 import Awards from "@/components/Awards";
 import Opening from "@/components/Opening";
 import TrackDeck from "@/components/TrackDeck";
+import Eagle from "@/components/Eagle";
 import Timeline from "@/components/Timeline";
 import { useMotion } from "@/components/useMotion";
 import { useState, type CSSProperties } from "react";
 import { eventCount, site } from "@/lib/site";
-import ApplyButton from "@/components/ApplyButton";
 import { usePageTransition } from "@/components/PageTransition";
 
 const navItems = ["Events", "Timeline", "Prizes", "FAQ"].map((label) => ({
@@ -87,34 +87,64 @@ export default function Home() {
     </section></div>
     <div className="tape">{tapeCopies.map(i=><div key={i} aria-hidden={i!==0}><Star/>2 Days<Star/>{eventCount} Events<Star/>MLCOE TechZest<Star/>{site.datesLabel}</div>)}</div>
     <TrackDeck/>
-
+    <Eagle/>
     <Timeline/>
     <Awards/>
     <FestivalFAQ/>
-    <section id="register" aria-labelledby="registration-title">
-      <div>
-        <h2 id="registration-title">Registration</h2>
-        <p>Register solo or with your team on the official {site.college} TechZest {site.edition} registration page.</p>
-      </div>
-      <div className="registerActions">
-        <ApplyButton onOpen={openRegister} />
-        <a className="calendar" download href="/techzest-2027.ics">Save both dates <span aria-hidden="true">&darr;</span></a>
-      </div>
-    </section>
   </main>
   <footer className="siteFooter">
+    <div className="footerPoster">
+      <div className="footerMark">
+        <Image src="/techzest-2027-v2.svg" width={3264} height={1130} alt={site.festName + " " + site.edition} unoptimized />
+      </div>
+      <div className="footerPanels" aria-hidden="true"><i/><i/><i/></div>
+    </div>
     <div className="footerInfo">
       <div className="footerIdentity">
-        <svg aria-hidden="true" viewBox="0 0 48 48" width="54" height="54"><use href="#crest"/></svg>
-        <div><strong>{site.college} TechZest</strong><p>{site.datesLabel}</p></div>
+        <small>Organised by</small>
+        <div className="footerCollege">
+          <Image src="/mes-crest.png" alt="MES" width={76} height={76} />
+          <strong>{site.collegeFullName}</strong>
+        </div>
+        <p>Maharashtra Education Society, Pune</p>
+        <div className="footerSocial" role="group" aria-label="MLCOE website and social media">
+          {[
+            ["College website", "https://mlcoe.mespune.in/"],
+            ["Instagram", "https://www.instagram.com/mesmlcoe/"],
+            ["LinkedIn", "https://www.linkedin.com/company/109157017/"],
+            ["YouTube", "https://www.youtube.com/@mesmlcoe"],
+            ["Facebook", "https://www.facebook.com/mesmlcoe"],
+          ].map(([platform, url]) => (
+            <a key={platform} href={url} target="_blank" rel="noopener noreferrer" aria-label={platform} title={platform}>
+              <svg viewBox="0 0 24 24" width="23" height="23" fill="currentColor" aria-hidden="true">
+                {platform === "College website" && <g fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></g>}
+                {platform === "Instagram" && <g fill="none" stroke="url(#footerInstagram)" strokeWidth="2"><defs><linearGradient id="footerInstagram" gradientUnits="userSpaceOnUse" x1="3" y1="23" x2="19" y2="1"><stop stopColor="#ff9a00"/><stop offset=".5" stopColor="#e1306c"/><stop offset="1" stopColor="#833ab4"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.6"/><circle cx="17.6" cy="6.4" r=".5"/></g>}
+                {platform === "LinkedIn" && <path d="M2 8h4v14H2zM4 1.5a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 1 0 0-4.6M9 8h4v2c1-1.6 2.5-2.4 4.4-2.4 3.5 0 4.6 2.3 4.6 6V22h-4.2v-7.7c0-2-.5-3.1-2.2-3.1-1.8 0-2.5 1.3-2.5 3.2V22H9z"/>}
+                {platform === "YouTube" && <path fillRule="evenodd" d="M12 4C2 4 1 4.4 1 12s1 8 11 8 11-.4 11-8-1-8-11-8M10 8.5v7l6-3.5z"/>}
+                {platform === "Facebook" && <path d="M14 22V13h3.1l.6-3.6H14V7c0-1 .5-1.9 2.1-1.9H18V2a20 20 0 0 0-3-.3c-3.1 0-5 1.9-5 5.1v2.6H6.6V13H10v9Z"/>}
+              </svg>
+            </a>
+          ))}
+        </div>
       </div>
       <nav aria-label="Footer">
+        <small>Explore</small>
         {navItems.map(({label, href}) => <a key={label} href={href}>{label}</a>)}
         <Link href="/committees" onNavigate={openCommittees}>Committees</Link>
-        <a href="#register">Registration</a>
+        <Link href="/register" onNavigate={event => { event.preventDefault(); openRegister(); }}>Register &#8599;</Link>
       </nav>
+      <div className="footerDates">
+        <small>Festival dates</small>
+        <strong>{site.datesLabel}</strong>
+        <small className="venueLabel">Venue</small>
+        <address>
+          <a href="https://www.google.com/maps/search/?api=1&query=MES+Mukunddas+Lohia+College+of+Engineering+Karve+Road+Pune+411004" target="_blank" rel="noopener noreferrer">
+            MLCOE, Abasaheb Garware Campus<br/>Karve Road, Pune 411004
+            <span aria-hidden="true">&#8599;</span>
+          </a>
+        </address>
+      </div>
     </div>
-    <div className="footerMark" data-name={site.festName} aria-hidden="true">{site.festName}</div>
     <div className="footerBase">
       <span>&copy; {site.edition} {site.festName} &middot; {site.college}</span>
       <a href="#top">Back to top <span aria-hidden="true">&uarr;</span></a>

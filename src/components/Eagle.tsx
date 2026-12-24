@@ -15,18 +15,22 @@ function Wing({ far = false }) {
 
 export default function Eagle() {
   const flight = useRef<HTMLDivElement>(null);
-  const played = useRef(false);
   useEffect(() => {
     const node = flight.current;
-    const tracks = node?.closest("section");
-    if (!node || !tracks || played.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      played.current = true;
-      observer.disconnect();
-      node.classList.add(styles.fly);
-    }, { rootMargin: "0px 0px -25% 0px" });
+    const tracks = document.getElementById("tracks");
+    const timeline = document.getElementById("timeline");
+    if (!node || !tracks || !timeline) return;
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      }
+      node.classList.toggle(styles.fly, visible.size > 0);
+      node.classList.toggle(styles.solo, visible.has(timeline));
+    }, { rootMargin: "-80px 0px -100px 0px" });
     observer.observe(tracks);
+    observer.observe(timeline);
     return () => observer.disconnect();
   }, []);
 

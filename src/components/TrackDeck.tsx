@@ -6,7 +6,6 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { eligibility, events } from "@/lib/site";
 import { eventIdentities, type PatternId } from "@/lib/eventThemes";
 import { usePageTransition } from "./PageTransition";
-import Eagle from "./Eagle";
 import styles from "./TrackDeck.module.css";
 
 const filters = ["All", "Technical", "Esports", "Fun"] as const;
@@ -328,7 +327,6 @@ export default function TrackDeck() {
       </svg>
 
       <span id="events" className={styles.anchor} aria-hidden="true" />
-      <Eagle />
       <div className="label">01 / Event guide</div>
       <h2 id="events-title">Find your event</h2>
       <p className={`${styles.eligibility} eligibility`}>

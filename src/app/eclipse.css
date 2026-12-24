@@ -14,10 +14,27 @@ section#timeline{padding:0;border:none}
 #schedule h3{font:700 clamp(28px,3.4vw,54px)/1.08 var(--font-space-grotesk),system-ui,sans-serif;letter-spacing:-.025em;text-transform:uppercase;margin:16px 0;text-wrap:balance}
 #schedule p{color:#fff4e6;margin:auto;max-width:44ch;text-wrap:balance}
 #schedule small{color:var(--highlight);background:#180b1de0;padding:6px 12px;line-height:2}
+.immersive .flight{
+  --gate-color:color-mix(in srgb,#ffcf65,#7ceeff calc(var(--gate-phase,0) * 100%));
+}
+.immersive .gatePulse{
+  position:absolute;pointer-events:none;width:min(82vw,64svh);aspect-ratio:1;
+  color:var(--gate-color);opacity:var(--seal,0);
+  transform:scale(calc(.5 + var(--gate-phase,0) * .96));
+  background:radial-gradient(circle closest-side,transparent 26%,color-mix(in srgb,currentColor 16%,transparent) 51%,
+    transparent 60%,currentColor 60.6%,transparent 61.3%,transparent 67%,
+    color-mix(in srgb,currentColor 42%,transparent) 72%,currentColor 73%,transparent 74%,transparent 100%);
+}
+.immersive .gatePulse:after{
+  content:"";position:absolute;inset:0;
+  background:repeating-conic-gradient(currentColor 0deg 1deg,transparent 1deg 10deg);
+  mask-image:radial-gradient(circle closest-side,transparent 77%,black 78% 81%,transparent 82%);
+  transform:rotate(calc(var(--gate-phase,0) * 45deg));
+}
 .immersive .gateCrest{
   display:block;position:absolute;width:min(23vw,18svh);height:auto;color:var(--paper);
   opacity:var(--seal,0);transform:scale(calc(.3 + var(--seal,0) * .7));
-  filter:drop-shadow(0 0 12px var(--fire));
+  filter:drop-shadow(0 0 12px var(--gate-color));
   will-change:transform,opacity;
 }
 .immersive .flight{height:100svh;position:sticky;top:0;display:flex;align-items:center;justify-content:center;padding:0 5vw;overflow:hidden}

@@ -94,6 +94,7 @@ export default function Timeline() {
       if (nextProgress !== lastProgressVar) {
         lastProgressVar = nextProgress;
         sectionEl.style.setProperty("--progress", nextProgress);
+        sectionEl.style.setProperty("--gate-phase", nightBlend.toFixed(3));
       }
     }
 
@@ -154,6 +155,7 @@ export default function Timeline() {
       lastTravel = "";
       sectionEl.style.setProperty("--cut", "0");
       sectionEl.style.setProperty("--seal", "0");
+      sectionEl.style.removeProperty("--gate-phase");
       sectionEl.style.setProperty("--progress", "0%");
       sectionEl.style.removeProperty("--night");
       sectionEl.style.removeProperty("--travel");
@@ -207,6 +209,7 @@ export default function Timeline() {
   return <section id="timeline" ref={area} data-day={active + 1} aria-labelledby="timeline-title">
     <div className="flight">
       <canvas ref={view} aria-hidden="true"/>
+      <div className="gatePulse" aria-hidden="true"/>
       <svg className="gateCrest" viewBox="0 0 48 48" aria-hidden="true"><use href="#crest"/></svg>
       <div className="cityTitle">
         <div className="label">02 / MLCOE TechZest 2027</div>

@@ -209,10 +209,10 @@ function TechZestLogo() {
   return (
     <Image
       className={styles.wordmark}
-      src="/techzest.svg"
-      width={4528}
-      height={1632}
-      alt={site.festName}
+      src="/techzest-2027-v2.svg"
+      width={3264}
+      height={1130}
+      alt={`${site.festName} ${site.edition}`}
       loading="eager"
       unoptimized
     />
@@ -725,15 +725,15 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
     : "";
 
   const step1Label = submitted
-    ? "RECORDED"
+    ? "CHECKED"
     : step1Complete
       ? "READY"
       : "PENDING";
   const step2Label = submitted
-    ? "RECORDED"
+    ? "CHECKED"
     : `${completedStudentsCount}/${students.length}`;
   const step3Label = submitted
-    ? "RECORDED"
+    ? "CHECKED"
     : isFreeCompetition
       ? "FREE"
       : paymentFile
@@ -781,7 +781,7 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
               <div className={styles.heroEyebrow}>
                 <TechZestLogo />
                 <span>
-                  {site.college} · {site.edition} {submitted ? "OFFICIAL ENTRY PASS" : "OFFICIAL REGISTRATION"}
+                  {site.college} · {site.edition} {submitted ? "ENTRY PREVIEW" : "REGISTRATION PREVIEW"}
                 </span>
               </div>
 
@@ -791,7 +791,7 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
               </h1>
 
               <p className={styles.heroSubcopy}>
-                Choose an event to register solo or with a team of 2 to 4 students.
+                Choose Technical for team challenges, Esports for Free Fire or BGMI, or Fun for the solo drone course.
               </p>
             </div>
 
@@ -891,7 +891,7 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
                   {/* Editorial Tear-Off Entry Pass Stub */}
                   <div className={styles.ticketStub}>
                     <div className={styles.stubBanner}>
-                      <span>ENTRY RECORDED &middot; FRONTEND PREVIEW</span>
+                      <span>ENTRY PREVIEW &middot; NOT SUBMITTED</span>
                       <TechZestLogo />
                     </div>
 
@@ -1103,9 +1103,8 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
                     </div>
 
                     <div className={styles.stubNotice} role="status">
-                      Frontend validation preview only: all details above passed
-                      local checks. Live server submission and payment
-                      verification will activate once the backend is connected.
+                      Your details passed the local checks. This preview does not
+                      reserve a place or verify payment.
                     </div>
                   </div>
 
@@ -1292,6 +1291,9 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
                         </div>
                       </div>
 
+                    )}
+                    {!event && selectedCompetition && (
+                      <p>{selectedCompetition.blurb}</p>
                     )}
                     {/* Tablet/Mobile Compact Competition Dossier Strip (< 1024px) */}
                     {selectedCompetition && !event && (
@@ -2081,7 +2083,7 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
                       {errorCount === 1
                         ? "HIGHLIGHTED FIELD"
                         : "HIGHLIGHTED FIELDS"}{" "}
-                      ABOVE BEFORE SUBMITTING YOUR ENTRY.
+                      ABOVE TO PREVIEW YOUR ENTRY.
                     </div>
                   )}
 
@@ -2116,7 +2118,7 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
                         RESET FORM
                       </button>
                       <button type="submit" className={styles.primaryCta}>
-                        SUBMIT ENTRY
+                        PREVIEW ENTRY
                         <span
                           className={styles.primaryCtaArrow}
                           aria-hidden="true"
@@ -2139,7 +2141,7 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
                 <div className={styles.dossierRibbon}>
                   <span>
                     {submitted
-                      ? `ENTRY PASS · ${submitted.referenceCode}`
+                      ? `ENTRY PREVIEW · ${submitted.referenceCode}`
                       : activeDossierCompetition
                         ? `EVENT DOSSIER · ${activeDossierCompetition.category}`
                         : `FESTIVAL DOSSIER · ${site.edition}`}

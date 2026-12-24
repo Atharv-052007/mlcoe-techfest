@@ -7,11 +7,12 @@ const LEVELS = 3;
 const BLOCK_COUNT = RINGS * SIDES * (4 + LEVELS * 21);
 const EMBER_FLOATS = 2250;
 const DIAL_TICKS = 64;
+const MAX_PIXELS = 3840 * 2160;
 
 export function createCity(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext("webgl2", {
     alpha: true,
-    antialias: false,
+    antialias: true,
     powerPreference: "high-performance",
     stencil: false,
   });
@@ -20,11 +21,10 @@ export function createCity(canvas: HTMLCanvasElement) {
     canvas,
     context: gl,
     alpha: true,
-    antialias: false,
+    antialias: true,
     powerPreference: "high-performance",
     stencil: false,
   });
-  renderer.setPixelRatio(1);
 
   const fogDay = new THREE.Color(0x170d26);
   const fogNight = new THREE.Color(0x091629);
@@ -32,18 +32,24 @@ export function createCity(canvas: HTMLCanvasElement) {
   const brassNight = new THREE.Color(0x7ceeff);
   const emberDay = new THREE.Color(0xffdf72);
   const emberNight = new THREE.Color(0x69e8ff);
-  const glowDay = new THREE.Color(0xffffff);
+  const glowDay = new THREE.Color(0xffca66);
   const glowNight = new THREE.Color(0x76e8ff);
   const streakDay = new THREE.Color(0xffebb8);
   const streakNight = new THREE.Color(0x9cf3ff);
 
   const scene = new THREE.Scene();
+  const sun = new THREE.Color(0xfff1d2);
+  const moon = new THREE.Color(0xb5e5ff);
+  const key = new THREE.DirectionalLight(sun, 2.65);
+  key.position.set(-3, 4, 9);
+  const fill = new THREE.HemisphereLight(0xe5ebff, 0xf4bacb, 1.65);
+  scene.add(key, fill);
   const fog = new THREE.FogExp2(fogDay.getHex(), 0.033);
   scene.fog = fog;
   const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 85);
   const city = new THREE.InstancedMesh(
     new THREE.BoxGeometry(),
-    new THREE.MeshBasicMaterial(),
+    new THREE.MeshLambertMaterial(),
     BLOCK_COUNT
   );
   const part = new THREE.Object3D();
@@ -111,9 +117,11 @@ export function createCity(canvas: HTMLCanvasElement) {
   sprite.width = sprite.height = 64;
   const ctx = sprite.getContext("2d")!;
   const halo = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  halo.addColorStop(0, "#fff2ac");
-  halo.addColorStop(0.2, "#f6bd33cc");
-  halo.addColorStop(1, "#f6bd3300");
+  // Keep the sprite neutral so the night lights can transition fully to cyan.
+  halo.addColorStop(0, "#ffffffff");
+  halo.addColorStop(0.18, "#ffffffb0");
+  halo.addColorStop(0.5, "#ffffff38");
+  halo.addColorStop(1, "#ffffff00");
   ctx.fillStyle = halo;
   ctx.fillRect(0, 0, 64, 64);
   const map = new THREE.CanvasTexture(sprite);
@@ -141,7 +149,9 @@ export function createCity(canvas: HTMLCanvasElement) {
     dust,
     new THREE.PointsMaterial({
       color: emberDay.getHex(),
-      size: 0.055,
+      size: 0.095,
+      map,
+      depthWrite: false,
       transparent: true,
       blending: THREE.AdditiveBlending,
     })
@@ -152,7 +162,7 @@ export function createCity(canvas: HTMLCanvasElement) {
   gates.matrixAutoUpdate = false;
   gates.updateMatrix();
   const brass = new THREE.MeshBasicMaterial({ color: brassDay.getHex(), fog: false });
-  const rim = new THREE.TorusGeometry(3.8, 0.018, 6, 64);
+  const rim = new THREE.TorusGeometry(3.8, 0.018, 8, 160);
   const marker = new THREE.BoxGeometry();
   const dials = [-2, -45, -94].map((z) => {
     const dial = new THREE.Group();
@@ -219,30 +229,59 @@ export function createCity(canvas: HTMLCanvasElement) {
   let night = 0;
   let lastFov = -1;
   let lastAspect = -1;
-  let lastMoveTime = performance.now();
-  let skipIdleFrame = false;
+  const maxSide = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number;
+  let scale = 1;
+  let minScale = 1;
+  let sampleStart = 0;
+  let frames = 0;
+  let fastWindows = 0;
+  let pixelRatio = window.devicePixelRatio;
   function updateSize() {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return;
-    // Bound the full-screen pixel fill cost on high-DPI displays.
-    const ratio = Math.min(devicePixelRatio, 1.25, Math.sqrt(1350000 / (width * height)));
-    renderer.setPixelRatio(1);
+    pixelRatio = window.devicePixelRatio;
+    const nativeRatio = Math.min(
+      pixelRatio, Math.sqrt(MAX_PIXELS / (width * height)), maxSide / Math.max(width, height)
+    );
+    // Preserve at least one pixel per CSS pixel on phones, and HD on larger screens.
+    const floorRatio = Math.min(1, Math.sqrt((1280 * 720) / (width * height)));
+    minScale = Math.min(1, Math.max(0.5, floorRatio / nativeRatio));
+    scale = Math.max(scale, minScale);
+    const ratio = scale * nativeRatio;
     renderer.setSize(Math.round(width * ratio), Math.round(height * ratio), false);
     camera.aspect = width / height;
-    lastMoveTime = performance.now();
-    skipIdleFrame = false;
+    sampleStart = 0;
+    fastWindows = 0;
   }
   updateSize();
   const resize = new ResizeObserver(updateSize);
   resize.observe(canvas);
-  function draw(ms: number) {
-    if (ms - lastMoveTime > 160) {
-      skipIdleFrame = !skipIdleFrame;
-      if (skipIdleFrame) return;
-    } else {
-      skipIdleFrame = false;
+  // Drop resolution under sustained load. Recover slowly to avoid repeated resizes.
+  function adaptResolution(ms: number) {
+    if (pixelRatio !== window.devicePixelRatio) updateSize();
+    if (!sampleStart) {
+      sampleStart = ms;
+      frames = 0;
+      return;
     }
+    frames++;
+    const elapsed = ms - sampleStart;
+    if (elapsed < 1000) return;
+    const fps = frames * 1000 / elapsed;
+    sampleStart = ms;
+    frames = 0;
+    fastWindows = fps >= 56 ? fastWindows + 1 : 0;
+    if (fps < 42 && scale > minScale) {
+      scale = Math.max(minScale, scale * 0.8);
+      updateSize();
+    } else if (fastWindows >= 4 && scale < 1) {
+      scale = Math.min(1, scale + 0.1);
+      updateSize();
+    }
+  }
+  function draw(ms: number) {
+    adaptResolution(ms);
     const t = ms * 0.0005;
     const beat = progress * Math.PI * 2;
     const rush = Math.exp(-Math.pow((progress - 0.53) / 0.145, 2));
@@ -280,10 +319,8 @@ export function createCity(canvas: HTMLCanvasElement) {
   let disposed = false;
   function syncLoop() {
     const active = !disposed && isIntersecting && !document.hidden;
-    if (active) {
-      lastMoveTime = performance.now();
-      skipIdleFrame = false;
-    }
+    sampleStart = 0;
+    fastWindows = 0;
     renderer.setAnimationLoop(active ? draw : null);
   }
   const observer = new IntersectionObserver(([entry]) => {
@@ -297,15 +334,12 @@ export function createCity(canvas: HTMLCanvasElement) {
     move(value: number) {
       if (Math.abs(value - progress) < 1e-6) return;
       progress = value;
-      lastMoveTime = performance.now();
-      skipIdleFrame = false;
     },
     setNight(value: number) {
       const clamped = Math.max(0, Math.min(1, value));
       if (Math.abs(clamped - night) < 1e-4) return;
       night = clamped;
-      lastMoveTime = performance.now();
-      skipIdleFrame = false;
+      key.color.lerpColors(sun, moon, night);
       fog.color.lerpColors(fogDay, fogNight, night);
       brass.color.lerpColors(brassDay, brassNight, night);
       embers.material.color.lerpColors(emberDay, emberNight, night);

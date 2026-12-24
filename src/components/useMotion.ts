@@ -295,7 +295,7 @@ export function useMotion() {
           document.querySelectorAll<HTMLElement>("#home, #tracks, #prizes")
         );
         const opaqueZones = Array.from(
-          document.querySelectorAll<HTMLElement>("#timeline, #faq, #register")
+          document.querySelectorAll<HTMLElement>("#timeline, #faq")
         );
         const sparkZoneSet = new Set<Element>(sparkZones);
         const opaqueZoneSet = new Set<Element>(opaqueZones);
@@ -376,7 +376,7 @@ export function useMotion() {
         trophyObserver.observe(prizeSeal);
       }
 
-      gsap.utils.toArray<HTMLElement>("#tracks h2, .faqBody, #register .calendar").forEach((node) => {
+      gsap.utils.toArray<HTMLElement>("#tracks h2, .faqBody").forEach((node) => {
         gsap.from(node, {
           y: 15,
           duration: 0.48,

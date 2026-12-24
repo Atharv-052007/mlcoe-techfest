@@ -1,7 +1,7 @@
 .stage {
-  position:absolute;
-  z-index:30;
-  top:clamp(30px,4vw,58px);
+  position:fixed;
+  z-index:4;
+  top:clamp(100px,15svh,156px);
   left:0;
   width:max-content;
   display:none;
@@ -27,24 +27,33 @@
   white-space:nowrap;
 }
 .ribbon span {display:block;color:#fff4df;font-weight:500}
+.solo .ribbon {opacity:0}
 .near,.far { transform-origin:82px 90px }
 @media(prefers-reduced-motion:no-preference){
-  .fly { display:flex; will-change:transform; animation:cross 9s linear both, swoop 9s ease-in-out both }
-  .fly .near { animation:beat 1s ease-in-out 9 }
-  .fly .far { animation:beat 1s -.09s ease-in-out 9; translate:12px -4px }
+  .fly { display:flex; animation:cross 28s linear infinite }
+  .fly .bird { animation:swoop 7s ease-in-out infinite }
+  .fly .ribbon { animation:face 28s step-end infinite; transition:opacity .25s }
+  .fly .near { animation:beat 1s ease-in-out infinite }
+  .fly .far { animation:beat 1s -.09s ease-in-out infinite; translate:12px -4px }
 }
 @keyframes beat {
   0%,100% { transform:rotate(5deg) scaleY(1) }
   48% { transform:rotate(-9deg) scaleY(-.78) }
 }
 @keyframes cross {
-  from {transform:translate3d(-100%,-50%,0)}
-  to {transform:translate3d(100vw,-50%,0);visibility:hidden}
+  0%,100% {transform:translate3d(calc(-100% - 20px),-50%,0)}
+  32%,49% {transform:translate3d(calc(100vw + 20px),-50%,0)}
+  50% {transform:translate3d(calc(100vw + 20px),-50%,0) scaleX(-1)}
+  82%,99% {transform:translate3d(calc(-100% - 20px),-50%,0) scaleX(-1)}
+}
+@keyframes face {
+  0% {transform:scaleX(1)}
+  50% {transform:scaleX(-1)}
 }
 @keyframes swoop {
   0% {translate:0 -6px;rotate:5deg}
   25% {translate:0 8px;rotate:0deg}
   48% {translate:0 -6px;rotate:-4deg}
   75% {translate:0 8px;rotate:3deg}
-  100% {translate:0 -6px;rotate:-4deg}
+  100% {translate:0 -6px;rotate:5deg}
 }

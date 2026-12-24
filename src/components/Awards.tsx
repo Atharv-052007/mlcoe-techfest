@@ -27,6 +27,6 @@ export default function Awards() {
       <Trophy place={1}/>
     </div>
     <h2 id="pool">To be announced</h2>
-    <p>The total prize pool and awards for each competition will be revealed here.</p>
+    <p>Prizes for the six technical competitions and two esports tournaments will be announced here. Drone Bebop is played for fun.</p>
   </section>;
 }

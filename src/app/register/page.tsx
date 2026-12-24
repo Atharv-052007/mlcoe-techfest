@@ -3,7 +3,7 @@ import RegistrationPage from "@/components/RegistrationPage";
 import { site } from "@/lib/site";
 
 const pageTitle = `Register | ${site.festName} ${site.edition} | ${site.college}`;
-const pageDescription = `Register for ${site.college} ${site.festName} ${site.edition}. ${site.durationLabel}.`;
+const pageDescription = `Explore ${site.college} ${site.festName} ${site.edition} registration for six technical events, Free Fire, BGMI and Drone Bebop. ${site.datesLabel}.`;
 
 export const metadata: Metadata = {
   title: pageTitle,
