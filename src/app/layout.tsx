@@ -56,8 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-screen font-sans">
         <svg width="0" height="0" aria-hidden="true" className="absolute">
           <symbol id="crest" viewBox="0 0 48 48">
-            <path fill="currentColor" d="M24 1 47 43 30 35 24 22 18 35 1 43ZM24 31 29 41 24 47 19 41Z" />
-            <path fill="currentColor" d="M3 9 15 14 10 23ZM45 9 33 14 38 23Z" />
+            <image href="/mes-crest.png" width="48" height="48" />
           </symbol>
         </svg>
         <SmoothScroll>

@@ -20,12 +20,14 @@
 }
 
 .lineupFilters {
+  margin-bottom: 26px;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
 }
 
 .lineupFilters button {
+  min-height: 44px;
   padding: 11px 20px;
   color: var(--ink);
   background: var(--paper);
@@ -76,13 +78,6 @@
 .lineupFilters button:focus-visible {
   outline: 2px solid var(--highlight);
   outline-offset: 4px;
-}
-
-.feeLine {
-  margin: 18px 0 28px;
-  font-size: 14px;
-  color: #d0c9e0;
-  max-width: 68ch;
 }
 
 .grid {
@@ -356,6 +351,7 @@
 }
 
 .portrait {
+  filter: var(--portrait-filter);
   display: block;
   width: 100%;
   height: 100%;
@@ -389,8 +385,12 @@
   object-position: 50% 14%;
 }
 
-.posEggverse {
-  object-position: 50% 20%;
+.posBgmi {
+  object-position: 50% 18%;
+}
+
+.posDrone {
+  object-position: 50% 22%;
 }
 
 .posEsports {
@@ -524,34 +524,21 @@
 }
 
 .hoverCue {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  font-family: var(--font-jetbrains), monospace;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  line-height: 1.2;
-  text-transform: uppercase;
-  color: rgba(12, 8, 25, 0.68);
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font: 700 14px/1.2 var(--font-space-grotesk), system-ui, sans-serif;
 }
 
-.cueDot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  background: var(--row-bg);
-  transform: rotate(45deg);
-  flex-shrink: 0;
-}
-
-.cueDesktop {
-  display: none;
-}
-
-.cueTouch {
-  display: inline;
+.fee {
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--fire);
+  color: var(--ink);
+  font: 700 16px/1.2 var(--font-space-grotesk), system-ui, sans-serif;
+  text-shadow: none;
 }
 
 .cueArrow {
@@ -560,21 +547,13 @@
   line-height: 1;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .cueDesktop {
-    display: inline;
-  }
 
-  .cueTouch {
-    display: none;
-  }
-}
 
 /* Revealed event details stage (high-contrast warm white on rich signature color) */
 .reveal {
   grid-area: 1 / 1;
   position: relative;
-  z-index: 5;
+  z-index: 9;
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr);
   gap: 18px;
@@ -673,8 +652,13 @@
   text-shadow: none;
 }
 
+.revealBody > .fee {
+  display: none;
+}
+
 .eventMeta {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
@@ -898,6 +882,12 @@
     --trace-count: 2;
   }
 
+  .accentBgmi,
+  .accentDrone {
+    --aura: var(--row-accent);
+    --speed: 0.75s;
+  }
+
   .accentEsports {
     --aura: #f6bd33;
     --speed: 0.62s;
@@ -914,16 +904,6 @@
 
   .accentEsports path:nth-child(3) {
     color: #ff4d4d;
-  }
-
-  .accentEggverse {
-    --aura: #ff5438;
-    --speed: 0.94s;
-  }
-
-  .accentEggverse path {
-    stroke-width: 5;
-    stroke-linecap: round;
   }
 
   .cardAccent path {
@@ -1053,10 +1033,6 @@
     gap: 8px;
   }
 
-  .lineupFilters button:first-child {
-    grid-column: 1 / -1;
-  }
-
   .lineupFilters button {
     font-size: 14px;
     padding: 12px;
@@ -1075,7 +1051,7 @@
   }
 
   .showcase {
-    width: clamp(136px, 42%, 172px);
+    width: clamp(100px, 38%, 172px);
     clip-path: polygon(22px 0, 100% 0, 100% 100%, 0 100%);
     transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -1127,7 +1103,7 @@
 
   .card[data-revealed="true"] .showcase,
   .card[data-dismissed="false"] .trigger:focus-visible ~ .showcase {
-    width: clamp(114px, 34%, 148px);
+    width: clamp(98px, 34%, 128px);
   }
 
   .card[data-revealed="true"] .portraitWrap,
@@ -1152,7 +1128,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     align-content: center;
-    padding: 16px calc(clamp(136px, 42%, 172px) + 10px) 16px 16px;
+    padding: 16px calc(clamp(100px, 38%, 172px) + 10px) 16px 16px;
   }
 
   .restIndex {
@@ -1184,11 +1160,16 @@
   }
 
   .hoverCue {
-    margin-top: 8px;
-    gap: 6px;
-    font-size: 10px;
-    letter-spacing: 0.06em;
+    margin-top: 6px;
+    gap: 5px;
+    font-size: 12px;
   }
+
+  .fee {
+    padding: 2px 5px;
+    font-size: 13px;
+  }
+
 
   .revealBg {
     z-index: 2;
@@ -1196,18 +1177,58 @@
   }
 
   .reveal {
-    z-index: 5;
+    z-index: 9;
     grid-template-columns: minmax(0, 1fr);
     gap: 5px;
     align-content: center;
-    padding: 16px calc(clamp(114px, 34%, 148px) + 10px) 16px 16px;
+    padding: 14px;
+    contain: size;
   }
 
   .indexNum {
-    align-self: auto;
-    padding-right: 0;
-    border-right: 0;
-    font-size: 14px;
+    display: none;
+  }
+
+  .card[data-revealed="true"] .reveal {
+    contain: none;
+  }
+
+  .card[data-revealed="true"] .showcase,
+  .card[data-revealed="true"] .cardAccent {
+    height: 112px;
+  }
+
+  .revealPattern {
+    opacity: 0.12;
+  }
+
+  .kanji {
+    display: none;
+  }
+
+  .revealBody::before {
+    content: "";
+    float: right;
+    width: clamp(98px, 34%, 128px);
+    height: 100px;
+  }
+
+  .revealBody {
+    display: flow-root;
+  }
+
+  .revealBody > .fee {
+    display: inline-block;
+    margin-top: 8px;
+  }
+
+  .blurb {
+    clear: both;
+    padding-top: 8px;
+  }
+
+  .restBranch, .category {
+    overflow-wrap: anywhere;
   }
 
   .category {
@@ -1224,14 +1245,22 @@
 
   .blurb {
     margin-top: 6px;
-    font-size: 12.5px;
+    font-size: 14px;
     line-height: 1.42;
     overflow-wrap: break-word;
   }
 
   .eventMeta {
-    gap: 5px;
+    gap: 6px;
     margin-top: 9px;
+  }
+
+  .eventMeta .fee {
+    display: none;
+  }
+
+  .eventMeta .register {
+    flex: 1 0 100%;
   }
 
   .eventMeta b {
@@ -1247,14 +1276,20 @@
 
   .cardAccent {
     right: 0;
-    width: clamp(114px, 34%, 148px);
+    width: clamp(98px, 34%, 128px);
     opacity: 0.92;
   }
 }
 
 @media (max-width: 680px) and (hover: hover) and (pointer: fine) {
-  .card[data-dismissed="false"]:hover .showcase {
-    width: clamp(114px, 34%, 148px);
+  .card[data-dismissed="false"]:hover .reveal {
+    contain: none;
+  }
+
+  .card[data-dismissed="false"]:hover .showcase,
+  .card[data-dismissed="false"]:hover .cardAccent {
+    height: 112px;
+    width: clamp(98px, 34%, 128px);
   }
 
   .card[data-dismissed="false"]:hover .portraitWrap {
@@ -1409,4 +1444,61 @@
   .card[data-dismissed="false"]:hover .kanji {
     transform: none;
   }
+}
+
+.register {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 12px;
+  color: var(--ink);
+  background: var(--fire);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px var(--ink);
+  font: 700 14px/1 var(--font-space-grotesk), sans-serif;
+  text-transform: uppercase;
+  text-decoration: none;
+  text-shadow: none;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity .18s, transform .22s;
+}
+
+.card[data-revealed="true"] .register,
+.card[data-dismissed="false"] .trigger:focus-visible ~ .reveal .register {
+  visibility: visible;
+  transform: none;
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card[data-dismissed="false"]:hover .register {
+    visibility: visible;
+    transform: none;
+    opacity: 1;
+    transition-delay: .16s;
+  }
+}
+
+.register:hover, .register:focus-visible {
+  background: var(--paper);
+  outline: 3px solid var(--fire);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1024px), (pointer: coarse) {
+  .register {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 12px;
+    gap: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card .register { transition: none; }
 }

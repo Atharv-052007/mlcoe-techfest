@@ -1,0 +1,149 @@
+.banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(112deg, var(--ink), var(--event-shadow) 52%, var(--event-color));
+  border-bottom: 5px solid var(--event-accent);
+  color: var(--paper);
+  padding-inline: var(--side);
+}
+
+.banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--motif);
+  opacity: .18;
+  mask-image: linear-gradient(90deg, #0003, #000);
+}
+
+.banner[data-pattern="blades"] {
+  --motif: repeating-linear-gradient(118deg, transparent 0 42px, var(--event-accent) 43px 45px, transparent 46px 52px, var(--event-accent) 53px 54px);
+}
+.banner[data-pattern="rings"] {
+  --motif: repeating-radial-gradient(circle at 80% 45%, transparent 0 32px, var(--event-accent) 33px 35px);
+}
+.banner[data-pattern="slashes"] {
+  --motif: repeating-conic-gradient(from 20deg at 82% 65%, transparent 0 9deg, var(--event-accent) 9deg 10deg);
+}
+.banner[data-pattern="waves"] {
+  --motif: radial-gradient(ellipse at 50% 100%, transparent 56%, var(--event-accent) 57% 60%, transparent 61%) 0 0 / 72px 36px;
+}
+.banner[data-pattern="hex"] {
+  --motif: repeating-linear-gradient(60deg, transparent 0 55px, var(--event-accent) 56px 57px), repeating-linear-gradient(-60deg, transparent 0 55px, var(--event-accent) 56px 57px);
+}
+.banner[data-pattern="circuit"] {
+  --motif: radial-gradient(circle, var(--event-accent) 3px, transparent 4px) 0 0 / 40px 40px, linear-gradient(90deg, transparent 48%, var(--event-accent) 50%, transparent 52%) 0 0 / 40px 40px;
+}
+.banner[data-pattern="spiral"] {
+  --motif: repeating-conic-gradient(at 84% 110%, transparent 0 12deg, var(--event-accent) 12deg 16deg);
+}
+
+.inner {
+  max-width: 1280px;
+  margin: auto;
+  position: relative;
+}
+
+.copy {
+  position: relative;
+  width: 65%;
+  padding: clamp(36px, 5vw, 80px) 0;
+  z-index: 1;
+}
+
+.label {
+  color: var(--event-accent);
+  font: 700 clamp(11px, 1vw, 15px)/1.5 var(--font-jetbrains), monospace;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}
+
+.copy h1 {
+  margin: 14px 0 24px;
+  font: 700 clamp(44px, 6vw, 96px)/.98 var(--font-space-grotesk), sans-serif;
+  letter-spacing: -.045em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  font: 700 clamp(15px, 1.4vw, 21px)/1.25 var(--font-space-grotesk), sans-serif;
+}
+
+.facts strong {
+  background: var(--event-accent);
+  color: var(--ink);
+  font-size: 1.15em;
+  padding: 6px 12px;
+  box-shadow: 4px 4px var(--ink);
+}
+
+.copy p {
+  margin-top: 20px;
+  font-size: 15px;
+  max-width: 52ch;
+}
+
+.art {
+  position: absolute;
+  inset: 0 -3% 0 64%;
+  background: var(--event-accent);
+  clip-path: polygon(20% 0, 100% 0, 90% 100%, 0 100%);
+}
+
+.art img {
+  filter: var(--portrait-filter);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  clip-path: polygon(22% 0, 100% 0, 88% 100%, 2% 100%);
+}
+
+.art span {
+  position: absolute;
+  bottom: 4%;
+  right: 12%;
+  z-index: 1;
+  font: 900 clamp(52px, 7vw, 112px)/1 serif;
+  text-shadow: 3px 3px var(--ink), -2px -2px var(--ink);
+  transform: rotate(-8deg);
+}
+
+.art.trivia {
+  inset: 0 0 auto auto;
+  height: 100%;
+  aspect-ratio: 4 / 5;
+  max-width: 37%;
+}
+
+.art.trivia img {
+  object-position: 55% 63%;
+}
+
+@media (max-width: 720px) {
+  .art.trivia {
+    right: -6%;
+    max-width: 52vw;
+    mask-image: linear-gradient(90deg, transparent, #000 40%);
+  }
+  .art { inset: 0 -8% 0 48%; clip-path: none; mask-image: linear-gradient(90deg, transparent, #000 80%); }
+  .art img { clip-path: none; object-position: center 42%; }
+  .art span { display: none; }
+  .copy { width: 100%; padding-block: 32px; text-shadow: 0 2px 5px var(--ink); }
+  .copy h1 { font-size: clamp(30px, 7vw, 50px); max-width: 75%; }
+  .label, .facts, .copy p { max-width: 66%; }
+  .facts { gap: 8px 12px; }
+  .facts strong { text-shadow: none; }
+  .copy p { font-size: 13px; }
+  .facts, .copy p { text-shadow: 0 1px 3px var(--ink), 0 0 8px var(--ink); }
+}

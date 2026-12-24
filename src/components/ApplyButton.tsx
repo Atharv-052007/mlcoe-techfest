@@ -43,7 +43,7 @@ export default function ApplyButton({ onOpen }: ApplyButtonProps) {
 
   return (
     <a href={fallbackHref} className="calendar">
-      Register your team <span aria-hidden="true">&rarr;</span>
+      Register now <span aria-hidden="true">&rarr;</span>
     </a>
   );
 }

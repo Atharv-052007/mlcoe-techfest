@@ -1,3 +1,4 @@
+:root{--portrait-filter:saturate(1.16) contrast(1.045) brightness(1.045)}
 .descend{position:absolute;bottom:4%;left:var(--side);font:700 11px var(--font-jetbrains),monospace;text-transform:uppercase;letter-spacing:.2em}
 .descend span{display:inline-block;color:var(--fire);animation:drift 1.5s alternate infinite}
 @keyframes drift{to{transform:translate3d(0,7px,0)}}
@@ -43,11 +44,11 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 
 #timeline.immersive{height:275svh}
 
-.world .scene{background:linear-gradient(90deg,#080617e8,#10081bc9 34%,#10082170 72%,#10081b87),linear-gradient(transparent 55%,#0b0719dc),var(--festival-art) center/cover no-repeat}
+.world .scene{background:linear-gradient(90deg,#080617de,#10081bb5 34%,#10082142 72%,#10081b5c),linear-gradient(transparent 55%,#0b0719dc),var(--festival-art) center/cover no-repeat}
 .heroPortrait{
   position:absolute;inset:100px 2% 4% 51%;z-index:-1;pointer-events:none;
   background:url(/goku.webp) center/contain no-repeat;
-  filter:drop-shadow(0 0 22px #7ecbff70);
+  filter:var(--portrait-filter) drop-shadow(0 0 22px #7ecbff70);
   contain:layout style;
 }
 .veil{position:absolute;inset:0;background:radial-gradient(ellipse,#191236,#080614);opacity:0;pointer-events:none;will-change:opacity}
@@ -83,8 +84,8 @@ main section#faq{
 #faq h2 em{position:relative;display:block;width:fit-content;font-style:normal;transform:skew(-6deg);isolation:isolate}
 #faq h2 em:after{content:"";position:absolute;inset:65% -3% 0;background:var(--fire);z-index:-1;transform:rotate(-2deg)}
 .faqPortrait{position:relative;width:94%;height:clamp(148px,13vw,200px);transform:skew(-7deg);background:var(--ink);overflow:hidden;box-shadow:7px 7px var(--fire)}
-.faqPortrait:before{content:"";position:absolute;inset:0;background:url(/Spike_Spiegel.webp) center 39%/cover;border:4px solid var(--ink)}
-.faqPortrait:after{content:"";position:absolute;inset:0;background:radial-gradient(#150a2080 1px,transparent 1px) 0 0/4px 4px;mask-image:linear-gradient(100deg,black,transparent 55%)}
+.faqPortrait:before{content:"";position:absolute;inset:0;filter:var(--portrait-filter);background:url(/Spike_Spiegel.webp) center 39%/cover;border:4px solid var(--ink)}
+.faqPortrait:after{content:"";position:absolute;inset:0;background:radial-gradient(#150a2038 1px,transparent 1px) 0 0/4px 4px;mask-image:linear-gradient(100deg,black,transparent 55%)}
 .faqTopics{display:flex;gap:6px;margin-bottom:26px;flex-wrap:wrap}
 .faqTopics button{padding:11px 18px;min-height:44px;font-size:14px;font-weight:700;border:1px solid #0c08194d;transition:background-color .2s}
 .faqTopics button:hover{background:#f6bd3350}
@@ -182,7 +183,12 @@ main section#register{
 @media(max-width:850px){
   header nav a::after{inset:auto 12px 5px}
   header nav.open{border-bottom:1px solid var(--fire);box-shadow:0 16px 35px #09051691}
-  header button.cta{font-size:13px}
+  header button.cta{font-size:13px;height:44px;flex-shrink:0}
+  header .menu{width:44px;min-height:44px;flex-shrink:0;margin-left:4px}
+  header .brand{min-height:44px;min-width:0}
+  header .brandLogo{width:auto;height:auto;max-height:38px;max-width:100%}
+  #navigation a,.siteFooter nav a{min-width:44px;min-height:44px;text-align:center}
+  #navigation.open{max-height:calc(100svh - 68px);overflow-y:auto;overscroll-behavior:contain}
   .actions{flex-wrap:wrap;gap:10px 17px}
   .actions a,.actions .actionLink{font-size:clamp(12px,3.4vw,15px);gap:5px}
   .actions .actionLink{height:48px}
@@ -196,7 +202,7 @@ main section#register{
   main section#register{align-items:flex-start;flex-direction:column}
 }
 @media(max-width:850px), (max-width:1100px) and (orientation:portrait){
-  .world .scene{background:linear-gradient(#0b071999,#0b07195c 35%,#0b0719e6 76%),var(--festival-art) 38% center/cover no-repeat}
+  .world .scene{background:linear-gradient(#0b071970,#0b071930 35%,#0b0719dc 76%),var(--festival-art) 38% center/cover no-repeat}
   #home{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:14px;align-items:center;padding:82px var(--side) 5svh;height:max(100svh,600px)}
   #home .heroPortrait{position:relative;inset:auto;grid-row:1;height:100%;width:100%}
   #home .intro{grid-row:2;min-width:0}
@@ -224,11 +230,10 @@ main section#register{
   #home .actions a,#home .actions .actionLink{height:40px;font-size:12px}
   #home .facts{font-size:12px}
   .opening{height:210svh}
-  #navigation.open{max-height:calc(100svh - 68px);overflow:auto}
 }
 @media(prefers-reduced-motion:reduce){
   .opening{height:auto}
-  #home .heroPortrait{filter:none}
+  #home .heroPortrait{filter:var(--portrait-filter)}
   .veil{will-change:auto}
   .tape>div{font-size:clamp(10px,2.5vw,18px)}
   .tape svg{width:14px;margin:0 1.5vw}
@@ -243,7 +248,7 @@ main section#register{
 @media(max-width:540px){
   #faq .label{letter-spacing:.08em;font-size:10px}
   .faqTopics{margin-bottom:18px}
-  .faqTopics button{padding:8px 6px;font-size:12px;flex:auto}
+  .faqTopics button{min-height:44px;padding:8px 6px;font-size:12px;flex:auto}
   #faq summary{gap:12px;padding:18px 0}
   #faq p{margin-right:0}
   .siteFooter nav{width:100%;gap:0 8px;justify-content:space-between}
@@ -255,7 +260,7 @@ main section#register{
 @media(max-width:360px){
   header .brand svg{width:24px}
   header .cta,header button.cta{font-size:12px;gap:3px;padding:0 13px}
-  header .menu{margin-left:6px;min-width:34px}
+  header .menu{margin-left:2px}
   .actions{gap:8px}
   .actions a,.actions .actionLink{font-size:12px}
 }

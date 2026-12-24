@@ -9,7 +9,7 @@ import TrackDeck from "@/components/TrackDeck";
 import Timeline from "@/components/Timeline";
 import { useMotion } from "@/components/useMotion";
 import { useState, type CSSProperties } from "react";
-import { competitionCount, site } from "@/lib/site";
+import { eventCount, site } from "@/lib/site";
 import ApplyButton from "@/components/ApplyButton";
 import { usePageTransition } from "@/components/PageTransition";
 
@@ -73,7 +73,7 @@ export default function Home() {
         <div className="actions"><a className="cta" href="#events">Explore events <span aria-hidden="true">&darr;</span></a><button type="button" className="actionLink" onClick={openRegister}>Register now <span aria-hidden="true">&rarr;</span></button></div>
       </div>
     </section></div>
-    <div className="tape">{tapeCopies.map(i=><div key={i} aria-hidden={i!==0}><Star/>2 Days<Star/>{competitionCount} Competitions<Star/>MLCOE TechZest<Star/>{site.datesLabel}</div>)}</div>
+    <div className="tape">{tapeCopies.map(i=><div key={i} aria-hidden={i!==0}><Star/>2 Days<Star/>{eventCount} Events<Star/>MLCOE TechZest<Star/>{site.datesLabel}</div>)}</div>
     <TrackDeck/>
 
     <Timeline/>
@@ -82,7 +82,7 @@ export default function Home() {
     <section id="register" aria-labelledby="registration-title">
       <div>
         <h2 id="registration-title">Registration</h2>
-        <p>Register your team on the official {site.college} TechZest {site.edition} registration page.</p>
+        <p>Register solo or with your team on the official {site.college} TechZest {site.edition} registration page.</p>
       </div>
       <div className="registerActions">
         <ApplyButton onOpen={openRegister} />

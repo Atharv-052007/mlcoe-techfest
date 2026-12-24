@@ -43,4 +43,4 @@ section#timeline{padding:0;border:none}
 #schedule small{font-size:11px}
 .immersive .flight:before{background:linear-gradient(#0c061bba,transparent 19%,#090419db 37%,#090419db 62%,transparent 79%,#0c061bdd)}
 }
-@media(prefers-reduced-motion:reduce){.world .scene{filter:brightness(.58);will-change:auto}}
+@media(prefers-reduced-motion:reduce){.world .scene{will-change:auto}}

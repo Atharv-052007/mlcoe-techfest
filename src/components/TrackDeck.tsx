@@ -2,97 +2,22 @@
 
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useState, type CSSProperties } from "react";
-import { events } from "@/lib/site";
+import { eligibility, events } from "@/lib/site";
+import { eventIdentities, type PatternId } from "@/lib/eventThemes";
+import { usePageTransition } from "./PageTransition";
 import Eagle from "./Eagle";
 import styles from "./TrackDeck.module.css";
 
-const filters = ["All", "Technical", "Esports", "Open"] as const;
+const filters = ["All", "Technical", "Esports", "Fun"] as const;
 
 const filterCounts: Record<(typeof filters)[number], number> = {
   All: events.length,
+  Fun: events.filter((event) => event.category === "Fun").length,
   Technical: events.filter((event) => event.category === "Technical").length,
   Esports: events.filter((event) => event.category === "Esports").length,
-  Open: events.filter((event) => event.category === "Open").length,
 };
 
-type PatternId =
-  | "spiral"
-  | "rings"
-  | "blades"
-  | "waves"
-  | "slashes"
-  | "circuit"
-  | "hex"
-  | "sunburst";
-
-type EventIdentity = {
-  kanji: string;
-  pattern: PatternId;
-  bg: string;
-  bgDeep: string;
-  accent: string;
-};
-
-const eventIdentities: Record<string, EventIdentity> = {
-  trivia: {
-    kanji: "翼",
-    pattern: "blades",
-    bg: "#115852",
-    bgDeep: "#0a3532",
-    accent: "#5eead4",
-  },
-  genai: {
-    kanji: "創",
-    pattern: "rings",
-    bg: "#0e4f8b",
-    bgDeep: "#082f56",
-    accent: "#38bdf8",
-  },
-  ce: {
-    kanji: "電",
-    pattern: "slashes",
-    bg: "#3b1d7a",
-    bgDeep: "#1e0d45",
-    accent: "#7dd3fc",
-  },
-  aiml: {
-    kanji: "晴",
-    pattern: "waves",
-    bg: "#1d4ed8",
-    bgDeep: "#102a73",
-    accent: "#f6bd33",
-  },
-  it: {
-    kanji: "影",
-    pattern: "hex",
-    bg: "#311268",
-    bgDeep: "#170738",
-    accent: "#a78bfa",
-  },
-  entc: {
-    kanji: "科",
-    pattern: "circuit",
-    bg: "#065f46",
-    bgDeep: "#03392a",
-    accent: "#34d399",
-  },
-  esports: {
-    kanji: "巨",
-    pattern: "spiral",
-    bg: "#7f1d1d",
-    bgDeep: "#3f0b12",
-    accent: "#f6bd33",
-  },
-  eggverse: {
-    kanji: "王",
-    pattern: "sunburst",
-    bg: "#b42318",
-    bgDeep: "#71140d",
-    accent: "#f6bd33",
-  },
-};
-
-const defaultIdentity: EventIdentity = eventIdentities.trivia;
+const defaultIdentity = eventIdentities.trivia;
 
 const patternMeta: Record<PatternId, { width: number; height: number }> = {
   spiral: { width: 64, height: 64 },
@@ -102,7 +27,6 @@ const patternMeta: Record<PatternId, { width: number; height: number }> = {
   slashes: { width: 64, height: 64 },
   circuit: { width: 64, height: 64 },
   hex: { width: 54, height: 31.18 },
-  sunburst: { width: 64, height: 64 },
 };
 
 const patternOrder: PatternId[] = [
@@ -113,7 +37,6 @@ const patternOrder: PatternId[] = [
   "slashes",
   "circuit",
   "hex",
-  "sunburst",
 ];
 
 const seigaihaCenters: readonly [number, number][] = [
@@ -147,14 +70,15 @@ const accents: Record<string, string[]> = {
     "M52 -6L22 58L42 54L12 116",
     "M164 66L128 126L146 122L100 206",
   ],
+  bgmi: [
+    "M-8 132C0 8 168 8 150 120S8 180 28 96S158 56 114 122S36 106 90 90",
+    "M0 180Q70 124 172 0",
+  ],
+  drone: ["M-6 166L56 80L100 114L170 22", "M-8 190L58 104L102 138L172 46"],
   esports: [
     "M-10 30L64 88L52 96L170 182",
     "M170 18L92 92L106 100L-10 190",
     "M-10 124L74 104L170 68",
-  ],
-  eggverse: [
-    "M0 201Q109 185 60 142T142 112Q68 45 170 12",
-    "M34 210Q166 175 112 150T84 104Q62 44 161 -8",
   ],
 };
 
@@ -166,7 +90,8 @@ const portraitPositionClass: Record<string, string> = {
   it: styles.posIt,
   entc: styles.posEntc,
   esports: styles.posEsports,
-  eggverse: styles.posEggverse,
+  bgmi: styles.posBgmi,
+  drone: styles.posDrone,
 };
 
 const accentAuraClass: Record<string, string> = {
@@ -177,7 +102,8 @@ const accentAuraClass: Record<string, string> = {
   it: styles.accentIt,
   entc: styles.accentEntc,
   esports: styles.accentEsports,
-  eggverse: styles.accentEggverse,
+  bgmi: styles.accentBgmi,
+  drone: styles.accentDrone,
 };
 
 function matchesFocusVisible(element: HTMLElement): boolean {
@@ -189,6 +115,7 @@ function matchesFocusVisible(element: HTMLElement): boolean {
 }
 
 export default function TrackDeck() {
+  const { navigate } = usePageTransition();
   const [filter, setFilter] = useState<(typeof filters)[number]>("All");
   const [revealedId, setRevealedId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
@@ -199,7 +126,7 @@ export default function TrackDeck() {
       ScrollTrigger.refresh();
     });
     return () => cancelAnimationFrame(frame);
-  }, [filter]);
+  }, [filter, revealedId]);
 
   useEffect(() => {
     if (!revealedId) return;
@@ -363,30 +290,6 @@ export default function TrackDeck() {
             <circle cx="27" cy="15.59" r="2" strokeWidth="1" />
           </g>
 
-          <g
-            id="tz-tile-sunburst"
-            fill="none"
-            stroke="currentColor"
-            strokeLinejoin="round"
-          >
-            <path
-              d="M32 6L38 26 58 32 38 38 32 58 26 38 6 32 26 26Z"
-              strokeWidth="1.3"
-            />
-            <path
-              d="M32 6V58 M6 32H58 M16 16L48 48 M48 16L16 48"
-              strokeWidth="0.9"
-            />
-            <path
-              d="M0 16L6 6 16 0 M64 16L58 6 48 0 M0 48L6 58 16 64 M64 48L58 58 48 64"
-              strokeWidth="1.15"
-            />
-            <path
-              d="M0 0L12 12 M64 0L52 12 M0 64L12 52 M64 64L52 52"
-              strokeWidth="0.85"
-            />
-          </g>
-
           {patternOrder.map((patternKey) => {
             const size = patternMeta[patternKey];
             return (
@@ -425,10 +328,10 @@ export default function TrackDeck() {
 
       <span id="events" className={styles.anchor} aria-hidden="true" />
       <Eagle />
-      <div className="label">01 / Competition guide</div>
+      <div className="label">01 / Event guide</div>
       <h2 id="events-title">Find your event</h2>
       <p className={`${styles.eligibility} eligibility`}>
-        Every competition is open to students of any year, from MLCOE and any other college.
+        {eligibility}
       </p>
       <div
         className={`${styles.lineupFilters} lineupFilters`}
@@ -447,26 +350,20 @@ export default function TrackDeck() {
           </button>
         ))}
       </div>
-      <p className={`${styles.feeLine} feeLine`} aria-live="polite">
-        {filter === "Open"
-          ? "Free entry for students of any year from any college."
-          : "Registration fees per student will be announced once confirmed."}
-      </p>
       <ul className={styles.grid}>
         {events.map((event, index) => {
           const isHidden = filter !== "All" && filter !== event.category;
-          const isOpen = event.category === "Open";
           const isPinned = revealedId === event.id;
           const isDismissed = dismissedId === event.id;
           const isExpanded =
             isPinned || (focusedId === event.id && !isDismissed);
           const detailsId = `event-details-${event.id}`;
-          const metaSecondary = event.duration ?? event.fee;
           const trackNumber = String(index + 1).padStart(2, "0");
           const portraitSrc = "/" + event.portrait;
           const posClass = portraitPositionClass[event.id] ?? "";
           const identity = eventIdentities[event.id] ?? defaultIdentity;
           const categoryLabel = event.category;
+          const feeLabel = event.fee === "Fee TBA" ? event.fee : "Fee " + event.fee;
 
           const cardThemeStyle = {
             "--row-bg": identity.bg,
@@ -477,10 +374,10 @@ export default function TrackDeck() {
           return (
             <li key={event.id} hidden={isHidden} className={styles.item}>
               <article
-                className={`${styles.card}${isOpen ? ` ${styles.internalCard}` : ""}`}
+                className={styles.card}
                 style={cardThemeStyle}
                 data-track-card=""
-                data-revealed={isPinned ? "true" : "false"}
+                data-revealed={isExpanded ? "true" : "false"}
                 data-dismissed={isDismissed ? "true" : "false"}
                 onMouseLeave={() => {
                   if (dismissedId === event.id) {
@@ -493,7 +390,7 @@ export default function TrackDeck() {
                   className={styles.trigger}
                   aria-expanded={isExpanded}
                   aria-controls={detailsId}
-                  aria-label={`${event.name}, ${categoryLabel} / ${event.branch}. ${isExpanded ? "Hide" : "Show"} event details`}
+                  aria-label={`${event.name}, ${categoryLabel} / ${event.branch}. Registration fee ${event.fee}. Schedule ${event.duration}. ${isExpanded ? "Hide" : "Show"} event details`}
                   onClick={() => {
                     if (isExpanded) {
                       setRevealedId(null);
@@ -588,19 +485,11 @@ export default function TrackDeck() {
                     <div className={styles.restMeta}>
                       <span className={styles.catPill}>{categoryLabel}</span>
                       <span className={styles.restBranch}>{event.branch}</span>
-                      {event.proposed && (
-                        <span className={styles.restProposal}>Proposed</span>
-                      )}
                     </div>
                     <div className={styles.restTitle}>{event.name}</div>
                     <span className={styles.hoverCue}>
-                      <span className={styles.cueDot} />
-                      <span className={styles.cueDesktop}>
-                        Hover for event details
-                      </span>
-                      <span className={styles.cueTouch}>
-                        Tap for event details
-                      </span>
+                      <strong className={styles.fee}>{feeLabel}</strong>
+                      <span>{event.duration}</span>
                       <span className={styles.cueArrow}>&rarr;</span>
                     </span>
                   </div>
@@ -615,15 +504,38 @@ export default function TrackDeck() {
                       <small className={styles.category}>
                         {categoryLabel} / {event.branch}
                       </small>
-                      {event.proposed && (
-                        <span className={styles.proposal}>Proposed</span>
-                      )}
                     </div>
                     <h3 className={styles.title}>{event.name}</h3>
+                    <strong className={styles.fee}>{feeLabel}</strong>
                     <p className={styles.blurb}>{event.blurb}</p>
                     <div className={styles.eventMeta}>
+                      <strong className={styles.fee}>{feeLabel}</strong>
+                      <b>{event.duration}</b>
                       <b>{event.team}</b>
-                      {metaSecondary && <b>{metaSecondary}</b>}
+                      <a
+                        className={styles.register}
+                        href={`/register/${event.id}`}
+                        aria-label={`Register for ${event.name}`}
+                        onFocus={() => setFocusedId(event.id)}
+                        onBlur={() => setFocusedId(null)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") {
+                            e.currentTarget.closest("article")?.querySelector("button")?.focus();
+                            setRevealedId(null);
+                            setDismissedId(event.id);
+                          }
+                        }}
+                        onClick={(e) => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                          e.preventDefault();
+                          navigate(e.currentTarget.pathname, {
+                            label: "REGISTER",
+                            sublabel: event.name,
+                          });
+                        }}
+                      >
+                        Register <span aria-hidden="true">→</span>
+                      </a>
                     </div>
                   </div>
                 </div>

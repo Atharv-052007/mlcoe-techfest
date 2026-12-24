@@ -339,7 +339,7 @@ export function useMotion() {
         for (const node of opaqueZones) sparksObserver.observe(node);
       }
 
-      gsap.from("#tracks .eligibility, .lineupFilters, #tracks .feeLine", {
+      gsap.from("#tracks .eligibility, .lineupFilters", {
         y: 18,
         stagger: 0.07,
         duration: 0.45,

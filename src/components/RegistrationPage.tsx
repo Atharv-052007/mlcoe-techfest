@@ -1,18 +1,20 @@
 "use client";
 
+import Image from "next/image";
 import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type ChangeEvent,
   type DragEvent,
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
-import { usePageTransition } from "@/components/PageTransition";
+import Link from "next/link";
 import { getLenisInstance } from "@/lib/scroll";
 import {
-  competitionCount,
+  eventCount,
   events,
   eventCategoryOptions,
   programmeOptions,
@@ -23,6 +25,8 @@ import {
   type StudentProgramme,
   type StudentYear,
 } from "@/lib/site";
+import EventBanner from "./EventBanner";
+import { eventIdentities } from "@/lib/eventThemes";
 import styles from "./RegistrationPage.module.css";
 
 type StudentDraft = {
@@ -67,7 +71,8 @@ const PORTRAIT_POSITION_CLASS: Record<string, string> = {
   it: styles.posIt,
   entc: styles.posEntc,
   esports: styles.posEsports,
-  eggverse: styles.posEggverse,
+  bgmi: styles.posBgmi,
+  drone: styles.posDrone,
 };
 
 function createEmptyStudent(uid: string): StudentDraft {
@@ -189,6 +194,7 @@ function generateReferenceCode(): string {
 }
 
 function getFixedTeamStampLabel(competition: Competition): string {
+  if (competition.minTeam === 1) return "SOLO · 1 STUDENT";
   if (competition.minTeam === 2) {
     return "FIXED PAIR · 2 STUDENTS";
   }
@@ -198,14 +204,37 @@ function getFixedTeamStampLabel(competition: Competition): string {
   return `FIXED TEAM · ${competition.minTeam} STUDENTS`;
 }
 
-export default function RegistrationPage() {
-  const { navigate } = usePageTransition();
+function TechZestLogo() {
+  return (
+    <Image
+      className={styles.wordmark}
+      src="/techzest.svg"
+      width={4528}
+      height={1632}
+      alt={site.festName}
+      loading="eager"
+      unoptimized
+    />
+  );
+}
 
-  const [eventCategory, setEventCategory] = useState<EventCategory | "">("");
-  const [competitionId, setCompetitionId] = useState<string>("");
-  const [students, setStudents] = useState<StudentDraft[]>(() => [
-    createEmptyStudent("student-1"),
-  ]);
+function initialStudents(event?: Competition) {
+  return Array.from({ length: event?.minTeam ?? 1 }, (_, index) =>
+    createEmptyStudent(`student-${index + 1}`),
+  );
+}
+
+export default function RegistrationPage({ event }: { event?: Competition }) {
+  const theme = event && eventIdentities[event.id];
+  const colors = theme && ({
+    "--event-color": theme.bg,
+    "--event-shadow": theme.bgDeep,
+    "--event-accent": theme.accent,
+  } as CSSProperties);
+
+  const [eventCategory, setEventCategory] = useState<EventCategory | "">(event?.category ?? "");
+  const [competitionId, setCompetitionId] = useState<string>(event?.id ?? "");
+  const [students, setStudents] = useState<StudentDraft[]>(() => initialStudents(event));
   const [paymentFile, setPaymentFile] = useState<File | null>(null);
   const [paymentPreviewUrl, setPaymentPreviewUrl] = useState<string | null>(
     null,
@@ -234,13 +263,6 @@ export default function RegistrationPage() {
       }
     };
   }, []);
-
-  const handleBackToFestival = () => {
-    navigate("/", {
-      label: "TECHZEST '27",
-      sublabel: "MLCOE · 12 & 13 FEB 2027",
-    });
-  };
 
   const scrollPageToTop = () => {
     const reduced = window.matchMedia(
@@ -546,7 +568,7 @@ export default function RegistrationPage() {
     if (!selectedCompetition) {
       recordError(
         "competitionId",
-        "Select the competition you want to register for.",
+        "Select the event you want to register for.",
         "reg-competition",
       );
     }
@@ -670,9 +692,9 @@ export default function RegistrationPage() {
   };
 
   const handleResetForm = () => {
-    setEventCategory("");
-    setCompetitionId("");
-    setStudents([createEmptyStudent("student-1")]);
+    setEventCategory(event?.category ?? "");
+    setCompetitionId(event?.id ?? "");
+    setStudents(initialStudents(event));
     replacePaymentFile(null);
     setErrors({});
     setSubmitted(null);
@@ -718,94 +740,80 @@ export default function RegistrationPage() {
         : "PENDING";
 
   return (
-    <div ref={pageRef} className={styles.page}>
+    <div ref={pageRef} className={styles.page} data-event={event?.id} style={colors}>
       {/* Full-Width Warm-Paper Top Header Bar */}
       <header className={styles.topHeader}>
         <div className={styles.topHeaderInner}>
-          <button
-            type="button"
+          <Link
+            href="/#top"
             className={styles.brandBtn}
-            onClick={handleBackToFestival}
             aria-label={`Back to ${site.college} ${site.festName} home`}
           >
-            <svg
-              className={styles.brandCrest}
-              aria-hidden="true"
-              viewBox="0 0 48 48"
-              width="34"
-              height="34"
-            >
-              <use href="#crest" />
-            </svg>
-            <span className={styles.brandName}>{site.festName}</span>
-          </button>
+            <TechZestLogo />
+          </Link>
 
           <div className={styles.topHeaderRight}>
             <span className={styles.topHeaderTag}>
               12 &amp; 13 FEB 2027 &middot; {site.college}
             </span>
-            <button
-              type="button"
+            <Link
+              href="/#top"
               className={styles.backBtn}
-              onClick={handleBackToFestival}
             >
               <span className={styles.backBtnArrow} aria-hidden="true">
                 &larr;
               </span>
-              <span>BACK TO FESTIVAL</span>
-            </button>
+              <span>BACK TO HOME</span>
+            </Link>
           </div>
         </div>
       </header>
 
-      {/* Full-Bleed Dark Editorial Masthead Hero Banner */}
-      <div
-        className={styles.hero}
-        role="region"
-        aria-labelledby="registration-page-title"
-      >
-        <div className={styles.heroInner}>
-          <div className={styles.heroCopy}>
-            <div className={styles.heroEyebrow}>
-              <span className={styles.heroEyebrowBar} aria-hidden="true" />
-              <span>
-                {submitted
-                  ? `${site.college} ${site.festName} · ${site.edition} OFFICIAL ENTRY PASS`
-                  : `${site.college} ${site.festName} · ${site.edition} OFFICIAL REGISTRATION`}
-              </span>
+      {event && theme ? <EventBanner event={event} theme={theme} /> : (
+        <div
+          className={styles.hero}
+          role="region"
+          aria-labelledby="registration-page-title"
+        >
+          <div className={styles.heroInner}>
+            <div className={styles.heroCopy}>
+              <div className={styles.heroEyebrow}>
+                <TechZestLogo />
+                <span>
+                  {site.college} · {site.edition} {submitted ? "OFFICIAL ENTRY PASS" : "OFFICIAL REGISTRATION"}
+                </span>
+              </div>
+
+              <h1 id="registration-page-title" className={styles.heroTitle}>
+                <span className={styles.heroWord}>REGISTER</span>{" "}
+                <span className={styles.heroAccentWord}>NOW</span>
+              </h1>
+
+              <p className={styles.heroSubcopy}>
+                Choose an event to register solo or with a team of 2 to 4 students.
+              </p>
             </div>
 
-            <h1 id="registration-page-title" className={styles.heroTitle}>
-              <span className={styles.heroWord}>REGISTER</span>{" "}
-              <span className={styles.heroWord}>YOUR</span>{" "}
-              <span className={styles.heroAccentWord}>SQUAD</span>
-            </h1>
-
-            <p className={styles.heroSubcopy}>
-              Select your event and competition below. Team slots adjust
-              automatically for 2 to 4 students.
-            </p>
-          </div>
-
-          <div className={styles.heroDossierStrip} aria-label="Festival facts">
-            <div className={styles.heroFactRow}>
-              <span className={styles.heroFactKey}>DATES</span>
-              <span className={styles.heroFactVal}>12 &amp; 13 FEB 2027</span>
-            </div>
-            <div className={styles.heroFactRow}>
-              <span className={styles.heroFactKey}>EVENTS</span>
-              <span className={styles.heroFactVal}>
-                {competitionCount} COMPETITIONS
-              </span>
-            </div>
-            <div className={styles.heroFactRow}>
-              <span className={styles.heroFactKey}>MODE</span>
-              <span className={styles.heroFactVal}>FRONTEND PREVIEW</span>
+            <div className={styles.heroDossierStrip} aria-label="Festival facts">
+              <div className={styles.heroFactRow}>
+                <span className={styles.heroFactKey}>DATES</span>
+                <span className={styles.heroFactVal}>12 &amp; 13 FEB 2027</span>
+              </div>
+              <div className={styles.heroFactRow}>
+                <span className={styles.heroFactKey}>EVENTS</span>
+                <span className={styles.heroFactVal}>
+                  {eventCount} EVENTS
+                </span>
+              </div>
+              <div className={styles.heroFactRow}>
+                <span className={styles.heroFactKey}>MODE</span>
+                <span className={styles.heroFactVal}>FRONTEND PREVIEW</span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
+      )}
       {/* Full-Page Warm-Paper Main Workspace */}
       <main className={styles.workspace} id="registration-workspace">
         <div className={styles.workspaceInner}>
@@ -822,10 +830,10 @@ export default function RegistrationPage() {
                   className={`${styles.ledgerSquare}${step1Complete ? ` ${styles.ledgerSquareDone}` : ""}`}
                   aria-hidden="true"
                 >
-                  {step1Complete ? "✓" : ""}
+                  {step1Complete ? "✓" : "1"}
                 </span>
                 <span className={styles.mobileLedgerText}>
-                  <span className={styles.mobileLedgerTitle}>01 Event</span>
+                  <span className={styles.mobileLedgerTitle}>Event</span>
                   <span
                     className={`${styles.mobileLedgerState}${step1Complete ? ` ${styles.mobileLedgerStateDone}` : ""}`}
                   >
@@ -841,10 +849,10 @@ export default function RegistrationPage() {
                   className={`${styles.ledgerSquare}${step2Complete ? ` ${styles.ledgerSquareDone}` : ""}`}
                   aria-hidden="true"
                 >
-                  {step2Complete ? "✓" : ""}
+                  {step2Complete ? "✓" : "2"}
                 </span>
                 <span className={styles.mobileLedgerText}>
-                  <span className={styles.mobileLedgerTitle}>02 Students</span>
+                  <span className={styles.mobileLedgerTitle}>Students</span>
                   <span
                     className={`${styles.mobileLedgerState}${step2Complete ? ` ${styles.mobileLedgerStateDone}` : ""}`}
                   >
@@ -860,10 +868,10 @@ export default function RegistrationPage() {
                   className={`${styles.ledgerSquare}${step3Complete ? ` ${styles.ledgerSquareDone}` : ""}`}
                   aria-hidden="true"
                 >
-                  {step3Complete ? "✓" : ""}
+                  {step3Complete ? "✓" : "3"}
                 </span>
                 <span className={styles.mobileLedgerText}>
-                  <span className={styles.mobileLedgerTitle}>03 Payment</span>
+                  <span className={styles.mobileLedgerTitle}>Payment</span>
                   <span
                     className={`${styles.mobileLedgerState}${step3Complete ? ` ${styles.mobileLedgerStateDone}` : ""}`}
                   >
@@ -883,9 +891,7 @@ export default function RegistrationPage() {
                   <div className={styles.ticketStub}>
                     <div className={styles.stubBanner}>
                       <span>ENTRY RECORDED &middot; FRONTEND PREVIEW</span>
-                      <span>
-                        {site.college} {site.festName} {site.edition}
-                      </span>
+                      <TechZestLogo />
                     </div>
 
                     <div className={styles.stubHero}>
@@ -910,7 +916,7 @@ export default function RegistrationPage() {
 
                     <div className={styles.stubSection}>
                       <span className={styles.stubSectionLabel}>
-                        01 / COMPETITION SUMMARY
+                        01 / EVENT SUMMARY
                       </span>
                       <div className={styles.stubMetaGrid}>
                         <div className={styles.stubMetaCell}>
@@ -926,7 +932,7 @@ export default function RegistrationPage() {
                         </div>
                         <div className={styles.stubMetaCell}>
                           <span className={styles.stubMetaKey}>
-                            COMPETITION
+                            EVENT
                           </span>
                           <span className={styles.stubMetaVal}>
                             {submitted.competition.name}
@@ -937,7 +943,7 @@ export default function RegistrationPage() {
                         </div>
                         <div className={styles.stubMetaCell}>
                           <span className={styles.stubMetaKey}>
-                            TEAM ROSTER
+                            PARTICIPANTS
                           </span>
                           <span className={styles.stubMetaVal}>
                             {submitted.students.length}{" "}
@@ -951,16 +957,10 @@ export default function RegistrationPage() {
                         </div>
                         <div className={styles.stubMetaCell}>
                           <span className={styles.stubMetaKey}>
-                            {submitted.competition.duration
-                              ? "DURATION"
-                              : "ENTRY FEE"}
+                            ENTRY FEE / SCHEDULE
                           </span>
                           <span className={styles.stubMetaVal}>
-                            {submitted.competition.isFree
-                              ? "Free Entry"
-                              : submitted.competition.duration ??
-                                submitted.competition.fee ??
-                                "TBA"}
+                            <strong className={styles.registrationFee}>{submitted.competition.fee}</strong> · {submitted.competition.duration}
                           </span>
                           <span className={styles.stubMetaSub}>
                             {site.datesLabel}
@@ -973,7 +973,7 @@ export default function RegistrationPage() {
 
                     <div className={styles.stubSection}>
                       <span className={styles.stubSectionLabel}>
-                        02 / TEAM ROSTER ({submitted.students.length}{" "}
+                        02 / PARTICIPANTS ({submitted.students.length}{" "}
                         {submitted.students.length === 1
                           ? "STUDENT"
                           : "STUDENTS"}
@@ -1123,22 +1123,21 @@ export default function RegistrationPage() {
                         className={styles.secondaryBtn}
                         onClick={handleResetForm}
                       >
-                        REGISTER ANOTHER TEAM
+                        NEW REGISTRATION
                       </button>
                     </div>
-                    <button
-                      type="button"
+                    <Link
+                      href="/#top"
                       className={styles.primaryCta}
-                      onClick={handleBackToFestival}
                     >
-                      RETURN TO FESTIVAL
+                      RETURN HOME
                       <span
                         className={styles.primaryCtaArrow}
                         aria-hidden="true"
                       >
                         &rarr;
                       </span>
-                    </button>
+                    </Link>
                   </div>
                 </div>
               ) : (
@@ -1159,7 +1158,7 @@ export default function RegistrationPage() {
                           01
                         </span>
                         <h2 id="reg-sec-event" className={styles.sectionTitle}>
-                          EVENT &amp; COMPETITION
+                          EVENT DETAILS
                         </h2>
                       </div>
                       {selectedCompetition && (
@@ -1169,122 +1168,132 @@ export default function RegistrationPage() {
                       )}
                     </div>
 
-                    <div className={styles.selectGrid}>
-                      <div className={styles.field}>
-                        <label
-                          htmlFor="reg-event-category"
-                          className={styles.fieldLabel}
-                        >
-                          <span>
-                            Event Participating in
-                            <span
-                              className={styles.requiredMark}
-                              aria-hidden="true"
-                            >
-                              *
+                    {event ? (
+                      <div>
+                        <h3>{event.name}</h3>
+                        <p>{event.blurb}</p>
+                        <p className={styles.previewNote}>
+                          Preview only. This form checks your details locally and does not save registrations.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className={styles.selectGrid}>
+                        <div className={styles.field}>
+                          <label
+                            htmlFor="reg-event-category"
+                            className={styles.fieldLabel}
+                          >
+                            <span>
+                              Event category
+                              <span
+                                className={styles.requiredMark}
+                                aria-hidden="true"
+                              >
+                                *
+                              </span>
                             </span>
-                          </span>
-                        </label>
-                        <select
-                          id="reg-event-category"
-                          className={`${styles.select}${!eventCategory ? ` ${styles.selectPlaceholder}` : ""}${errors.eventCategory ? ` ${styles.inputInvalid}` : ""}`}
-                          value={eventCategory}
-                          required
-                          aria-invalid={Boolean(errors.eventCategory)}
-                          aria-describedby={
-                            errors.eventCategory
-                              ? "reg-event-category-error"
-                              : selectedCategoryOption
-                                ? "reg-event-category-hint"
+                          </label>
+                          <select
+                            id="reg-event-category"
+                            className={`${styles.select}${!eventCategory ? ` ${styles.selectPlaceholder}` : ""}${errors.eventCategory ? ` ${styles.inputInvalid}` : ""}`}
+                            value={eventCategory}
+                            required
+                            aria-invalid={Boolean(errors.eventCategory)}
+                            aria-describedby={
+                              errors.eventCategory
+                                ? "reg-event-category-error"
+                                : selectedCategoryOption
+                                  ? "reg-event-category-hint"
+                                  : undefined
+                            }
+                            onChange={(event) =>
+                              handleCategoryChange(
+                                event.target.value as EventCategory | "",
+                              )
+                            }
+                          >
+                            <option value="">Select event category</option>
+                            {eventCategoryOptions.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </select>
+                          {errors.eventCategory ? (
+                            <span
+                              id="reg-event-category-error"
+                              className={styles.fieldError}
+                              role="alert"
+                            >
+                              {errors.eventCategory}
+                            </span>
+                          ) : selectedCategoryOption ? (
+                            <span
+                              id="reg-event-category-hint"
+                              className={styles.fieldHint}
+                            >
+                              {selectedCategoryOption.note}
+                            </span>
+                          ) : null}
+                        </div>
+
+                        <div className={styles.field}>
+                          <label
+                            htmlFor="reg-competition"
+                            className={styles.fieldLabel}
+                          >
+                            <span>
+                              Event name
+                              <span
+                                className={styles.requiredMark}
+                                aria-hidden="true"
+                              >
+                                *
+                              </span>
+                            </span>
+                          </label>
+                          <select
+                            id="reg-competition"
+                            className={`${styles.select}${!competitionId ? ` ${styles.selectPlaceholder}` : ""}${errors.competitionId ? ` ${styles.inputInvalid}` : ""}`}
+                            value={competitionId}
+                            disabled={!eventCategory}
+                            required
+                            aria-invalid={Boolean(errors.competitionId)}
+                            aria-describedby={
+                              errors.competitionId
+                                ? "reg-competition-error"
                                 : undefined
-                          }
-                          onChange={(event) =>
-                            handleCategoryChange(
-                              event.target.value as EventCategory | "",
-                            )
-                          }
-                        >
-                          <option value="">Select event category</option>
-                          {eventCategoryOptions.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
+                            }
+                            onChange={(event) =>
+                              handleCompetitionChange(event.target.value)
+                            }
+                          >
+                            <option value="">
+                              {eventCategory
+                                ? "Select event"
+                                : "Select an event category first"}
                             </option>
-                          ))}
-                        </select>
-                        {errors.eventCategory ? (
-                          <span
-                            id="reg-event-category-error"
-                            className={styles.fieldError}
-                            role="alert"
-                          >
-                            {errors.eventCategory}
-                          </span>
-                        ) : selectedCategoryOption ? (
-                          <span
-                            id="reg-event-category-hint"
-                            className={styles.fieldHint}
-                          >
-                            {selectedCategoryOption.note}
-                          </span>
-                        ) : null}
-                      </div>
-
-                      <div className={styles.field}>
-                        <label
-                          htmlFor="reg-competition"
-                          className={styles.fieldLabel}
-                        >
-                          <span>
-                            Competition participating in
+                            {availableCompetitions.map((comp) => (
+                              <option key={comp.id} value={comp.id}>
+                                {comp.name} ({comp.branch})
+                              </option>
+                            ))}
+                          </select>
+                          {errors.competitionId && (
                             <span
-                              className={styles.requiredMark}
-                              aria-hidden="true"
+                              id="reg-competition-error"
+                              className={styles.fieldError}
+                              role="alert"
                             >
-                              *
+                              {errors.competitionId}
                             </span>
-                          </span>
-                        </label>
-                        <select
-                          id="reg-competition"
-                          className={`${styles.select}${!competitionId ? ` ${styles.selectPlaceholder}` : ""}${errors.competitionId ? ` ${styles.inputInvalid}` : ""}`}
-                          value={competitionId}
-                          disabled={!eventCategory}
-                          required
-                          aria-invalid={Boolean(errors.competitionId)}
-                          aria-describedby={
-                            errors.competitionId
-                              ? "reg-competition-error"
-                              : undefined
-                          }
-                          onChange={(event) =>
-                            handleCompetitionChange(event.target.value)
-                          }
-                        >
-                          <option value="">
-                            {eventCategory
-                              ? "Select competition"
-                              : "Select an event category first"}
-                          </option>
-                          {availableCompetitions.map((comp) => (
-                            <option key={comp.id} value={comp.id}>
-                              {comp.name} ({comp.branch})
-                            </option>
-                          ))}
-                        </select>
-                        {errors.competitionId && (
-                          <span
-                            id="reg-competition-error"
-                            className={styles.fieldError}
-                            role="alert"
-                          >
-                            {errors.competitionId}
-                          </span>
-                        )}
+                          )}
+                        </div>
                       </div>
-                    </div>
 
+                    )}
                     {/* Tablet/Mobile Compact Competition Dossier Strip (< 1024px) */}
-                    {selectedCompetition && (
+                    {selectedCompetition && !event && (
                       <div className={styles.mobileCompStrip} aria-live="polite">
                         <div className={styles.mobileCompPortrait}>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1312,9 +1321,7 @@ export default function RegistrationPage() {
                           <div className={styles.mobileCompSpecs}>
                             <span>{selectedCompetition.team}</span>
                             <span>
-                              {selectedCompetition.duration ??
-                                selectedCompetition.fee ??
-                                "TBA"}
+                              <strong className={styles.registrationFee}>{selectedCompetition.fee}</strong> · {selectedCompetition.duration}
                             </span>
                             <span>{selectedCompetition.eligibility}</span>
                           </div>
@@ -1385,11 +1392,12 @@ export default function RegistrationPage() {
                       <div className={styles.teamBar}>
                         <div className={styles.teamBarMeta}>
                           <span className={styles.teamBarTitle}>
-                            TEAM COMPOSITION
+                            PARTICIPANTS
                           </span>
                           <span className={styles.teamBarSub}>
-                            All {selectedCompetition.minTeam} student entries
-                            are required for {selectedCompetition.name}.
+                            {selectedCompetition.minTeam === 1
+                              ? "Enter your details below to fly solo."
+                              : `All ${selectedCompetition.minTeam} student entries are required for ${selectedCompetition.name}.`}
                           </span>
                         </div>
                         <span className={styles.fixedStamp}>
@@ -1926,16 +1934,6 @@ export default function RegistrationPage() {
                       )}
                     </div>
 
-                    {isFreeCompetition && (
-                      <div className={styles.freeNoticeStrip}>
-                        <span className={styles.freeNoticeLabel}>
-                          FREE ENTRY
-                        </span>
-                        Payment screenshot is optional for EggVerse. Students of
-                        any year from any college can submit without attaching a
-                        receipt.
-                      </div>
-                    )}
 
                     <div className={styles.field}>
                       <div className={styles.fieldLabel}>
@@ -2104,7 +2102,7 @@ export default function RegistrationPage() {
                           {students.length === 1 ? "STUDENT" : "STUDENTS"}
                         </>
                       ) : (
-                        "SELECT EVENT & COMPETITION TO CONTINUE"
+                        "SELECT AN EVENT TO CONTINUE"
                       )}
                     </div>
 
@@ -2142,7 +2140,7 @@ export default function RegistrationPage() {
                     {submitted
                       ? `ENTRY PASS · ${submitted.referenceCode}`
                       : activeDossierCompetition
-                        ? `COMPETITION DOSSIER · ${activeDossierCompetition.category}`
+                        ? `EVENT DOSSIER · ${activeDossierCompetition.category}`
                         : `FESTIVAL DOSSIER · ${site.edition}`}
                   </span>
                   {activeDossierCompetition?.isFree && (
@@ -2165,10 +2163,6 @@ export default function RegistrationPage() {
                             alt={`${activeDossierCompetition.name} artwork`}
                             className={`${styles.dossierPortraitImg}${activePortraitPosClass ? ` ${activePortraitPosClass}` : ""}`}
                           />
-                          <span className={styles.dossierPortraitStamp}>
-                            {activeDossierCompetition.category}
-                            {activeDossierCompetition.isFree ? " · FREE" : ""}
-                          </span>
                         </div>
 
                         <div className={styles.dossierMetaBox}>
@@ -2183,7 +2177,7 @@ export default function RegistrationPage() {
                           <div className={styles.dossierRows}>
                             <div className={styles.dossierRow}>
                               <span className={styles.dossierKey}>
-                                TEAM SIZE
+                                PARTICIPANTS
                               </span>
                               <span className={styles.dossierVal}>
                                 {activeDossierCompetition.team}
@@ -2191,14 +2185,10 @@ export default function RegistrationPage() {
                             </div>
                             <div className={styles.dossierRow}>
                               <span className={styles.dossierKey}>
-                                {activeDossierCompetition.duration
-                                  ? "DURATION"
-                                  : "ENTRY FEE"}
+                                ENTRY FEE / SCHEDULE
                               </span>
                               <span className={styles.dossierVal}>
-                                {activeDossierCompetition.duration ??
-                                  activeDossierCompetition.fee ??
-                                  "TBA"}
+                                <strong className={styles.registrationFee}>{activeDossierCompetition.fee}</strong> · {activeDossierCompetition.duration}
                               </span>
                             </div>
                             <div className={styles.dossierRow}>
@@ -2224,7 +2214,7 @@ export default function RegistrationPage() {
                           <div className={styles.dossierRow}>
                             <span className={styles.dossierKey}>LINEUP</span>
                             <span className={styles.dossierVal}>
-                              {competitionCount} COMPETITIONS
+                              {eventCount} EVENTS
                             </span>
                           </div>
                           <div className={styles.dossierRow}>
@@ -2234,14 +2224,14 @@ export default function RegistrationPage() {
                             </span>
                           </div>
                           <div className={styles.dossierRow}>
-                            <span className={styles.dossierKey}>TEAM SIZE</span>
+                            <span className={styles.dossierKey}>PARTICIPANTS</span>
                             <span className={styles.dossierVal}>
-                              2 TO 4 STUDENTS
+                              1 TO 4 STUDENTS
                             </span>
                           </div>
                         </div>
                         <p className={styles.defaultDossierNote}>
-                          Select an event category and competition to inspect
+                          Choose a category and event to see
                           its character dossier, team size rules, and payment
                           requirement.
                         </p>
@@ -2327,28 +2317,19 @@ export default function RegistrationPage() {
       <footer className={styles.pageFooter}>
         <div className={styles.pageFooterInner}>
           <div className={styles.pageFooterLeft}>
-            <svg
-              className={styles.pageFooterCrest}
-              aria-hidden="true"
-              viewBox="0 0 48 48"
-              width="28"
-              height="28"
-            >
-              <use href="#crest" />
-            </svg>
+            <TechZestLogo />
             <span className={styles.pageFooterCopy}>
-              &copy; {site.edition} {site.festName} &middot; {site.college}
+              &copy; {site.edition} &middot; {site.college}
             </span>
           </div>
 
-          <button
-            type="button"
+          <Link
+            href="/#top"
             className={styles.footerBackBtn}
-            onClick={handleBackToFestival}
           >
             <span aria-hidden="true">&larr;</span>
-            <span>Back to festival</span>
-          </button>
+            <span>Back to home</span>
+          </Link>
         </div>
       </footer>
     </div>

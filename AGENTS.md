@@ -16,6 +16,17 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
-## Multi-Agent Delegation
+## Repository Conventions
 
-Follow [agent.md](./agent.md) for all multi-step tasks: shard work across as many parallel specialist agents as fit cleanly using `delegate_task` targeting Antigravity Gemini 4 Neon (`xhigh`) (`providerInstanceId: "antigravity_6"`, `model: "gemini-4-neon"`, `options: { "thought_level": "xhigh" }`) with strictly non-overlapping file ownership.
+- **Brand**: `TECHZEST` / `MLCOE TechZest` (never `Akatsukhi` or `Techfest`).
+- **Typography**: `Space Grotesk` (display), `Plus Jakarta Sans` (body), `JetBrains Mono` (labels/metadata).
+- **Surface Palette**: Navbar warm white `var(--paper)` (`#efe8dc`), dark ink `var(--ink)` (`#0c0819`), gold accent `var(--fire)` (`#f6bd33`).
+- **Copy Rule**: Zero em dashes (`—`) or en dashes (`–`) anywhere in UI copy, metadata, or assets.
+
+## TechZest anime models
+
+For future TechZest videos, use existing downloadable anime models only for characters featured on the current website. Verify each character against the site before downloading. Search online for a model with terms that permit the intended client use and record its source, licence and any attribution requirements. Do not build a substitute model from scratch or introduce characters absent from the site. If no suitable model is available, flag the gap.
+
+## Video resolution
+
+Render all future videos in native 4K by default, including social exports. Use 2160 x 3840 for vertical reels and 3840 x 2160 for landscape films unless the user requests another resolution. Verify the encoded dimensions before delivery.

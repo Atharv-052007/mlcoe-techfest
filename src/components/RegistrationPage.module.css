@@ -119,18 +119,29 @@
 .brandBtn {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  min-width: 0;
   min-height: 44px;
-  padding: 4px 2px;
+  padding: 0;
   border: 0;
   background: transparent;
-  color: var(--ink);
-  font-family: var(--font-space-grotesk), system-ui, sans-serif;
-  font-size: 21px;
-  font-weight: 700;
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
   transition: transform 160ms ease;
+}
+
+.wordmark {
+  display: block;
+  width: 114px;
+  height: auto;
+  max-width: 100%;
+}
+
+.brandBtn .wordmark {
+  width: clamp(120px, 16vw, 172px);
+}
+
+.heroEyebrow .wordmark,
+.stubBanner .wordmark {
+  width: 96px;
+  flex-shrink: 0;
 }
 
 .brandBtn:hover {
@@ -140,18 +151,6 @@
 .brandBtn:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 4px;
-}
-
-.brandCrest {
-  flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
-  color: var(--fire);
-  filter: drop-shadow(1px 1px 0 var(--ink));
-}
-
-.brandName {
-  line-height: 1;
 }
 
 .topHeaderRight {
@@ -242,8 +241,8 @@
     linear-gradient(
       95deg,
       rgba(12, 8, 25, 0.94) 0%,
-      rgba(12, 8, 25, 0.84) 52%,
-      rgba(12, 8, 25, 0.92) 100%
+      rgba(12, 8, 25, 0.68) 52%,
+      rgba(12, 8, 25, 0.76) 100%
     ),
     var(--festival-art) center / cover no-repeat;
   pointer-events: none;
@@ -289,13 +288,6 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--fire);
-}
-
-.heroEyebrowBar {
-  flex: 0 0 auto;
-  width: 32px;
-  height: 3px;
-  background: var(--fire);
 }
 
 .heroTitle {
@@ -571,7 +563,7 @@
 .dossierPortraitFrame {
   position: relative;
   width: 96%;
-  height: 176px;
+  aspect-ratio: 1;
   margin-left: 3px;
   background: var(--ink);
   border: 2px solid var(--paper);
@@ -580,15 +572,9 @@
   box-shadow: 6px 6px 0 var(--fire);
 }
 
-.dossierPortraitFrame::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background:
-    radial-gradient(rgba(12, 8, 25, 0.6) 1px, transparent 1px) 0 0 / 4px 4px,
-    linear-gradient(180deg, transparent 58%, rgba(12, 8, 25, 0.74) 100%);
-  pointer-events: none;
+.dossierPortraitImg,
+.mobileCompPortraitImg {
+  filter: var(--portrait-filter);
 }
 
 .dossierPortraitImg {
@@ -597,7 +583,7 @@
   height: 100%;
   object-fit: cover;
   object-position: center top;
-  transform: skew(4deg) scale(1.08);
+  transform: skew(4deg) scale(1.075);
 }
 
 .mobileCompPortraitImg {
@@ -609,55 +595,39 @@
 }
 
 .posTrivia {
-  object-position: 50% 18%;
+  object-position: 50% 54%;
 }
 
 .posGenai {
-  object-position: 50% 22%;
+  object-position: 50% 37%;
 }
 
 .posCe {
-  object-position: 50% 18%;
+  object-position: 50% 19%;
 }
 
 .posAiml {
-  object-position: 50% 20%;
+  object-position: 50% 34%;
 }
 
 .posIt {
-  object-position: 50% 18%;
+  object-position: 50% 37%;
 }
 
 .posEntc {
-  object-position: 50% 14%;
+  object-position: 50% 4%;
+}
+
+.posBgmi {
+  object-position: 50% 47%;
+}
+
+.posDrone {
+  object-position: 50% 29%;
 }
 
 .posEsports {
-  object-position: 48% 22%;
-}
-
-.posEggverse {
-  object-position: 50% 18%;
-}
-
-.dossierPortraitStamp {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 8px;
-  background: var(--fire);
-  color: var(--ink);
-  border: 1.5px solid var(--ink);
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  transform: skew(4deg);
+  object-position: 50% 40%;
 }
 
 .dossierMetaBox {
@@ -1036,7 +1006,7 @@
 /* 4-Cell Segmented Year Selector [ FE | SE | TE | BE ] */
 .yearGroup {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   min-height: 46px;
   border: 1.5px solid rgba(12, 8, 25, 0.42);
   background: #faf6ef;
@@ -2115,7 +2085,7 @@
   overflow: hidden;
   contain: layout style paint;
   width: 100%;
-  padding: 22px var(--side);
+  padding: 22px var(--side) max(22px, env(safe-area-inset-bottom));
   background: var(--ink);
   color: var(--paper);
   border-top: 3px solid var(--fire);
@@ -2153,13 +2123,6 @@
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.pageFooterCrest {
-  flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
-  color: var(--fire);
 }
 
 .pageFooterCopy {
@@ -2279,6 +2242,10 @@
     background: rgba(246, 189, 51, 0.14);
   }
 
+  .mobileLedgerItem .ledgerSquare:not(.ledgerSquareDone) {
+    color: var(--paper);
+  }
+
   .mobileLedgerText {
     display: flex;
     flex-direction: column;
@@ -2377,16 +2344,6 @@
     padding: 10px var(--side);
   }
 
-  .brandBtn {
-    font-size: 18px;
-    gap: 7px;
-  }
-
-  .brandCrest {
-    width: 28px;
-    height: 28px;
-  }
-
   .topHeaderTag {
     display: none;
   }
@@ -2418,12 +2375,6 @@
   .stubMetaGrid,
   .stubRosterGrid {
     grid-template-columns: 1fr;
-  }
-
-  .input,
-  .select,
-  .phoneInput {
-    font-size: 16px;
   }
 
   .stubMetaCell {
@@ -2460,13 +2411,25 @@
     display: none;
   }
 
+  .mobileProgressBar {
+    padding: 7px;
+    top: max(6px, env(safe-area-inset-top));
+  }
+
+  .mobileLedgerList {
+    gap: 4px;
+  }
+
   .mobileLedgerItem {
-    padding: 6px 7px;
-    gap: 6px;
+    flex-direction: column;
+    padding: 4px 1px;
+    gap: 2px;
   }
 }
 
 @media (max-width: 480px) {
+  .topHeaderInner { gap: 8px; }
+  .brandBtn .wordmark { width: 35vw; }
   .backBtn {
     padding: 0 12px;
     font-size: 10.5px;
@@ -2507,4 +2470,47 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+.registrationFee {
+  display: inline-block;
+  background: var(--fire);
+  color: var(--ink);
+  padding: 3px 7px;
+  border-radius: 3px;
+  font-size: 1.15em;
+  font-weight: 800;
+}
+
+.page[data-event] .sectionNum,
+.page[data-event] .sectionPill {
+  background: var(--event-shadow);
+  color: var(--event-accent);
+}
+
+.page[data-event] .sectionHeader {
+  border-color: var(--event-color);
+}
+
+.page .previewNote {
+  margin-top: 12px;
+  border-left: 3px solid var(--event-color);
+  padding-left: 10px;
+  font-size: 14px;
+}
+
+.page[data-event] .workspace {
+  background: linear-gradient(color-mix(in srgb, var(--event-color) 8%, var(--paper)), var(--paper) 640px);
+}
+
+@media (max-width: 1024px), (pointer: coarse) {
+  .input, .select, .phoneInput { font-size: 16px; }
+  .sameInstituteBtn, .removeStudentBtn, .receiptActionBtn { min-height: 44px; }
+  .formSection :is(input, select, button), .dropzone {
+    scroll-margin-top: calc(96px + env(safe-area-inset-top));
+  }
+}
+
+@media (max-height: 480px) {
+  .mobileProgressBar { position: static; }
 }

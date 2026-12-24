@@ -199,14 +199,8 @@
   animation-play-state: paused;
 }
 
-.crestHalo {
-  color: #f6bd33;
-  opacity: 0.09;
-}
-
 .crest {
-  color: #e8d5ff;
-  opacity: 0.15;
+  opacity: 0.32;
 }
 
 /* Cinematic horizontal anamorphic energy beam behind the lockup */

@@ -1,3 +1,4 @@
+import { events } from "@/lib/site";
 import type { MetadataRoute } from "next";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
@@ -16,5 +17,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.9,
     },
+    ...events.map(({ id }) => ({
+      url: `${siteUrl}/register/${id}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
   ];
 }

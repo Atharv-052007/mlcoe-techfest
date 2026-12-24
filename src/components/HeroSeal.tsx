@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { competitionCount, site } from "@/lib/site";
+import { eventCount, site } from "@/lib/site";
 import styles from "./HeroSeal.module.css";
 
 const CARDINAL_STARS = [
@@ -282,14 +282,6 @@ export default function HeroSeal() {
             <circle cx="200" cy="200" r="98" fill="url(#crestHalo)" />
             <use
               href="#crest"
-              x="105"
-              y="105"
-              width="190"
-              height="190"
-              className={styles.crestHalo}
-            />
-            <use
-              href="#crest"
               x="108"
               y="108"
               width="184"
@@ -316,9 +308,9 @@ export default function HeroSeal() {
           <div className={`impactSecondary ${styles.secondary}`}>
             <div className={styles.secondaryShell}>
               <span className={styles.compBadge}>
-                <span className={styles.compNum}>{competitionCount}</span>
+                <span className={styles.compNum}>{eventCount}</span>
               </span>
-              <em className={styles.compWord}>COMPETITIONS</em>
+              <em className={styles.compWord}>EVENTS</em>
             </div>
           </div>
         </div>
