@@ -5,6 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { milestones } from "@/lib/site";
 import { getLenisInstance } from "@/lib/scroll";
 import type { createCity } from "./city";
+import Sakura from "./Sakura";
 
 export default function Timeline() {
   const area = useRef<HTMLElement>(null);
@@ -88,6 +89,7 @@ export default function Timeline() {
       const nextSeal = String(Math.round(sealRaw * 1000) / 1000);
       if (nextSeal !== lastSeal) {
         lastSeal = nextSeal;
+        sectionEl.toggleAttribute("data-gate-open", nextSeal !== "0");
         sectionEl.style.setProperty("--seal", nextSeal);
       }
       const nextProgress = `${Math.round(p * 1000) / 10}%`;
@@ -155,6 +157,7 @@ export default function Timeline() {
       lastTravel = "";
       sectionEl.style.setProperty("--cut", "0");
       sectionEl.style.setProperty("--seal", "0");
+      sectionEl.removeAttribute("data-gate-open");
       sectionEl.style.removeProperty("--gate-phase");
       sectionEl.style.setProperty("--progress", "0%");
       sectionEl.style.removeProperty("--night");
@@ -210,6 +213,7 @@ export default function Timeline() {
     <div className="flight">
       <canvas ref={view} aria-hidden="true"/>
       <div className="gatePulse" aria-hidden="true">
+        <Sakura portal/>
         <svg className="gateBurst" viewBox="-100 -100 200 200" fill="currentColor">
           {Array.from({length: 12}, (_, i) => (
             <g key={i} transform={`rotate(${i * 30})`}>

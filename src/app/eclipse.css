@@ -18,7 +18,7 @@ section#timeline{padding:0;border:none}
   --gate-color:color-mix(in srgb,#ffcf65,#7ceeff calc(var(--gate-phase,0) * 100%));
 }
 .gatePulse{display:none}
-.immersive .gatePulse{
+.immersive[data-gate-open] .gatePulse{
   display:block;
   position:absolute;pointer-events:none;width:min(82vw,64svh);aspect-ratio:1;
   color:var(--gate-color);opacity:var(--seal,0);

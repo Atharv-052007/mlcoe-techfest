@@ -23,8 +23,6 @@ export function useMotion() {
 
       const energyCanvas = document.querySelector<HTMLCanvasElement>(".energy");
       const bladesCanvas = document.querySelector<HTMLCanvasElement>(".blades");
-      const sealEl = document.querySelector<HTMLElement>(".seal");
-      const openingEl = document.querySelector<HTMLElement>(".opening");
       const sparksEl = document.querySelector<HTMLElement>(".sparks");
 
       if (energyCanvas) {
@@ -99,30 +97,6 @@ export function useMotion() {
       );
       if (window.scrollY > 8) intro.progress(1);
 
-      let sealActive = false;
-      let heroProgress = 0;
-      let tapeReceded = false;
-      let openingVisible = true;
-
-      const syncSealActive = () => {
-        if (!sealEl) return;
-        const inHeroWindow = sealActive ? heroProgress >= 0.72 : heroProgress >= 0.74;
-        const nextActive = inHeroWindow && !tapeReceded && openingVisible;
-        if (nextActive !== sealActive) {
-          sealActive = nextActive;
-          sealEl.dataset.active = nextActive ? "true" : "false";
-        }
-      };
-
-      let openingObserver: IntersectionObserver | undefined;
-      if (openingEl && sealEl) {
-        openingObserver = new IntersectionObserver(([entry]) => {
-          openingVisible = Boolean(entry?.isIntersecting);
-          syncSealActive();
-        });
-        openingObserver.observe(openingEl);
-      }
-
       const hero = gsap.timeline({
         scrollTrigger: {
           trigger: ".opening",
@@ -131,8 +105,6 @@ export function useMotion() {
           scrub: true,
           onUpdate: (self) => {
             if (self.progress > 0.005 && intro.progress() < 1) intro.progress(1);
-            heroProgress = self.progress;
-            syncSealActive();
           },
         },
       });
@@ -169,71 +141,24 @@ export function useMotion() {
           0
         )
         .fromTo(
-          ".sealShock",
-          { scale: 0.28, opacity: 0.95 },
-          { scale: 1.48, opacity: 0, duration: 0.32, ease: "power2.out" },
-          0.78
-        )
-        .fromTo(
-          ".sealFlare",
-          { scaleX: 0.08, scaleY: 0.55, opacity: 0 },
-          { scaleX: 1.18, scaleY: 1.05, opacity: 1, duration: 0.16, ease: "power3.out" },
-          0.79
-        )
-        .to(
-          ".sealFlare",
-          { scaleX: 1, scaleY: 1, opacity: 0.68, duration: 0.24, ease: "power2.out" },
-          0.95
-        )
-        .fromTo(
           ".seal",
-          { scale: 0.52, opacity: 0 },
-          { scale: 1, opacity: 1, duration: 0.24, ease: "power3.out" },
-          0.8
+          { opacity: 1, clipPath: "polygon(0 110%,100% 100%,100% 100%,0 110%)" },
+          { clipPath: "polygon(0 0%,100% -10%,100% 100%,0 110%)", duration: 0.21, ease: "power3.inOut" },
+          0.81
         )
-        .fromTo(
-          ".sigil",
-          { scale: 0.68, opacity: 0 },
-          { scale: 1, opacity: 1, duration: 0.32, ease: "power3.out" },
-          0.8
-        )
-        .fromTo(
-          ".sealRingOuter",
-          { rotation: -85 },
-          { rotation: 0, duration: 0.44, ease: "power2.out" },
-          0.8
-        )
-        .fromTo(
-          ".sealRingInner",
-          { rotation: 95, scale: 0.76 },
-          { rotation: 0, scale: 1, duration: 0.42, ease: "power2.out" },
-          0.82
-        )
-        .fromTo(
-          ".impactPrimary",
-          { yPercent: 18, scale: 1.52, opacity: 0, skewX: -7 },
-          { yPercent: 0, scale: 1, opacity: 1, skewX: -7, duration: 0.21, ease: "power3.out" },
-          0.89
-        )
-        .fromTo(
-          ".impactSecondary",
-          { yPercent: 28, opacity: 0, clipPath: "inset(-18% 50% -28% 50%)" },
-          {
-            yPercent: 0,
-            opacity: 1,
-            clipPath: "inset(-18% -14% -28% -14%)",
-            duration: 0.21,
-            ease: "power3.out",
-          },
-          0.96
-        )
+        .fromTo(".impactSlash", { scaleX: 0, transformOrigin: "left center" },
+          { scaleX: 1, duration: 0.17, ease: "power3.out" }, 0.94)
+        .fromTo(".impactPrimary", { x: -180, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.17, ease: "power3.out" }, 0.96)
+        .fromTo(".impactSecondary", { x: 180, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.17, ease: "power3.out" }, 1.01)
         .fromTo(
           ".impactEyebrow",
           { yPercent: -30, opacity: 0 },
           { yPercent: 0, opacity: 1, duration: 0.16, ease: "power2.out" },
           1.0
         )
-        .to(".seal", { scale: 1.045, duration: 0.24 }, 1.16);
+        .to(".impact", { scale: 1.035, duration: 0.24 }, 1.16);
 
       if (bladesCanvas) {
         if (waitingForOpening) {
@@ -251,41 +176,11 @@ export function useMotion() {
             start: "top bottom",
             end: "top 24%",
             scrub: true,
-            onUpdate: (self) => {
-              const nextReceded = self.progress >= 0.96;
-              if (nextReceded !== tapeReceded) {
-                tapeReceded = nextReceded;
-                syncSealActive();
-              }
-            },
-            onLeave: () => {
-              tapeReceded = true;
-              syncSealActive();
-            },
-            onEnterBack: () => {
-              tapeReceded = false;
-              syncSealActive();
-            },
-            onLeaveBack: () => {
-              tapeReceded = false;
-              syncSealActive();
-            },
           },
         })
-        .to(".seal", { y: "30svh", ease: "none", immediateRender: false }, 0)
-        .to(
-          ".sigil",
-          { rotation: 54, scale: 1.38, opacity: 0, ease: "power1.in", immediateRender: false },
-          0
-        )
-        .to(
-          ".sealFlare",
-          { scaleX: 1.4, opacity: 0, ease: "power1.in", immediateRender: false },
-          0
-        )
         .to(
           ".impact",
-          { scale: 0.8, yPercent: 12, opacity: 0, ease: "power2.in", immediateRender: false },
+          { yPercent: 24, opacity: 0, ease: "power2.in", immediateRender: false },
           0
         );
 
@@ -399,10 +294,8 @@ export function useMotion() {
           bladesTimer = 0;
         }
         window.removeEventListener("techzest:enter", enter);
-        openingObserver?.disconnect();
         sparksObserver?.disconnect();
         trophyObserver?.disconnect();
-        if (sealEl) sealEl.dataset.active = "false";
         if (sparksEl) delete sparksEl.dataset.paused;
         pulse?.dispose();
         pulse = undefined;
