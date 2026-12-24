@@ -1,5 +1,5 @@
 import type { cityModels } from "./cityModels";
-import { festivalDistrict } from "./festivalDistrict";
+import { festivalDistrict, staticStreetGroups } from "./festivalDistrict";
 import { streetRunner } from "./streetRunner";
 import { shrineReveal } from "./shrineReveal";
 import { streetFrame, commuterTrain, railwayExtensions } from "./streetRoute";
@@ -290,6 +290,15 @@ export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof 
   );
   scene.add(embers);
   const district = festivalDistrict(scene, panels);
+  const cullLanterns = staticStreetGroups(shades, 3);
+  const frustum = new THREE.Frustum();
+  const projection = new THREE.Matrix4();
+  scene.onBeforeRender = () => {
+    // Three has updated the camera matrices and has yet to submit draws.
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    cullLanterns(frustum);
+    district.cull(frustum);
+  };
   const streetPosition = new THREE.Vector3();
   const streetRotation = new THREE.Quaternion();
   const lookout = new THREE.Vector3(13, 23, -138);

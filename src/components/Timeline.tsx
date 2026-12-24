@@ -29,7 +29,10 @@ export default function Timeline() {
     let loading = false;
     let cancelled = false;
     let setupVersion = 0;
+    const touch = matchMedia("(pointer: coarse)");
     let lastProgress = -1;
+    let filtered = 0;
+    let lastFrame = 0;
     let lastCut = "";
     let lastSeal = "";
     const nav = section.querySelector<HTMLElement>(".cityNav");
@@ -56,10 +59,24 @@ export default function Timeline() {
       scrollRange = Math.max(1, rect.height - canvasEl.clientHeight);
     }
 
-    function update() {
+    function update(now = performance.now()) {
       pendingFrame = 0;
       if (!ready) return;
-      const p = Math.max(0, Math.min(1, (window.scrollY - sectionTop) / scrollRange));
+      const target = Math.max(0, Math.min(1, (window.scrollY - sectionTop) / scrollRange));
+      let p = target;
+      // Touch samples can arrive less often than WebGL frames. Smooth the
+      // shared playhead, leaving native scroll and large navigation jumps alone.
+      const gap = Math.abs(target - lastProgress);
+      if (city && touch.matches && lastProgress >= 0 && gap < 0.15 && gap * scrollRange > 0.1) {
+        const dt = Math.min(40, Math.max(0, now - lastFrame));
+        const alpha = 1 - Math.exp(-dt / 32);
+        filtered += (target - filtered) * alpha;
+        p = lastProgress + (filtered - lastProgress) * alpha;
+        scheduleUpdate();
+      } else {
+        filtered = target;
+      }
+      lastFrame = now;
       if (p === lastProgress) return;
       lastProgress = p;
       // Start on the first scroll pixel. Give the banners more time than the climb.

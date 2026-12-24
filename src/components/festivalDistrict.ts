@@ -2,6 +2,47 @@ import { mountainRange } from "./mountainRange";
 import * as THREE from "three";
 import { streetFrame } from "./streetRoute";
 
+// These opaque instances are baked in street order. Cull neighbouring groups
+// together and keep one draw call per material. Never compact from a previous
+// frame's output: scrolling backwards must restore the original transforms.
+export function staticStreetGroups(mesh: THREE.InstancedMesh, groupSize: number) {
+  const matrices = mesh.instanceMatrix.array.slice();
+  const colors = mesh.instanceColor?.array.slice();
+  const matrix = new THREE.Matrix4();
+  const sphere = new THREE.Sphere();
+  const groups: { start: number; end: number; bounds: THREE.Sphere; visible: boolean }[] = [];
+  mesh.computeBoundingSphere();
+  const attributes = [mesh.instanceMatrix, mesh.instanceColor].filter(a => a !== null);
+  for (let start = 0; start < mesh.count; start += groupSize) {
+    const end = Math.min(mesh.count, start + groupSize);
+    const bounds = new THREE.Sphere();
+    for (let i = start; i < end; i++) {
+      mesh.getMatrixAt(i, matrix);
+      bounds.union(sphere.copy(mesh.geometry.boundingSphere!).applyMatrix4(matrix));
+    }
+    groups.push({ start, end, bounds, visible: true });
+  }
+  return (frustum: THREE.Frustum) => {
+    let changed = false;
+    for (const group of groups) {
+      sphere.copy(group.bounds).applyMatrix4(mesh.matrixWorld);
+      const visible = frustum.intersectsSphere(sphere);
+      if (visible !== group.visible) changed = true;
+      group.visible = visible;
+    }
+    if (!changed) return;
+    let count = 0;
+    for (const { start, end, visible } of groups) {
+      if (!visible) continue;
+      mesh.instanceMatrix.array.set(matrices.subarray(start * 16, end * 16), count * 16);
+      if (colors) mesh.instanceColor!.array.set(colors.subarray(start * 3, end * 3), count * 3);
+      count += end - start;
+    }
+    mesh.count = count;
+    for (const attribute of attributes) attribute.needsUpdate = true;
+  };
+}
+
 export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMaterial[]) {
   const district = new THREE.Group();
   scene.add(district);
@@ -42,6 +83,7 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
   blossoms.material.vertexColors = true;
   blossoms.material.side = THREE.DoubleSide;
   // Baked in tools/sakura.cjs against the street and neighbouring crowns.
+  const treeGroups: ReturnType<typeof staticStreetGroups>[] = [];
   const controller = new AbortController();
   void fetch("/sakura.bin", { signal: controller.signal }).then(async response => {
     if (!response.ok) throw new Error(response.statusText);
@@ -62,7 +104,7 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
       mesh.count = counts[i];
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      mesh.computeBoundingSphere();
+      treeGroups.push(staticStreetGroups(mesh, [26, 25, 64][i]));
     });
   }).catch(error => {
     if (!controller.signal.aborted) console.warn("Tree geometry unavailable", error);
@@ -164,6 +206,9 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
   const daylight = [new THREE.Color(0xffc1ad),new THREE.Color(0xb786a2)];
   const moonlight = [new THREE.Color(0x958cca),new THREE.Color(0x53467e)];
   return {
+    cull(frustum: THREE.Frustum) {
+      for (const cull of treeGroups) cull(frustum);
+    },
     update(t:number, distance:number, night:number, rise:number) {
       shadow.position.set((distance-34)*2.1,.06,5.6).applyMatrix4(bridge);
       shadow.material.opacity = .58 * THREE.MathUtils.smoothstep(distance, 20, 25)
