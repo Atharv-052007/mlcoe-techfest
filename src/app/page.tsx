@@ -53,7 +53,7 @@ export default function Home() {
   return <>
     <Opening />
     <header onKeyDown={event=>{if(event.key==="Escape") toggle(false)}}>
-      <a className="brand" href="#top" onClick={()=>toggle(false)}><Image src={site.collegeLogo} alt={site.collegeFullName + ", Pune"} width={593} height={115} unoptimized className="brandLogo" /></a>
+      <a className="brand" href="#top" onClick={()=>toggle(false)}><Image src={site.collegeLogo} alt={site.collegeFullName + ", Pune"} width={1489} height={295} unoptimized className="brandLogo" /></a>
       <nav aria-label="Main" id="navigation" className={menu?"open":""}>
         {navItems.map(({label, href})=><a key={label} href={href} onClick={()=>toggle(false)}>{label}</a>)}
         <Link href="/committees" onNavigate={openCommittees}>Committees</Link>

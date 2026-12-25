@@ -84,7 +84,7 @@ function Portrait({role, name, photo}: Member) {
 export default function Committees() {
   return <>
     <header className={styles.bar}>
-      <Link href="/" className="brand"><Image src={site.collegeLogo} alt={site.collegeFullName} width={593} height={115} unoptimized className="brandLogo" /></Link>
+      <Link href="/" className="brand"><Image src={site.collegeLogo} alt={site.collegeFullName} width={1489} height={295} unoptimized className="brandLogo" /></Link>
       <Link href="/">&#8592; Back home</Link>
     </header>
     <main className={styles.page}>

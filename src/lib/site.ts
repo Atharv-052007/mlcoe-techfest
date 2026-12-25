@@ -5,7 +5,7 @@ export const site = {
   edition: "2027",
   college: "MLCOE",
   collegeFullName: "Mukunddas Lohia College of Engineering",
-  collegeLogo: "/mes-logo.png",
+  collegeLogo: "/mlcoe-logo.webp",
   datesLabel: "12 & 13 Feb 2027",
   durationLabel: "Two days · Nine events",
   heroLine: `Six technical competitions, Free Fire, BGMI and a drone obstacle course. ${eligibility}`,
