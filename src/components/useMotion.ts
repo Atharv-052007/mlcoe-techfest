@@ -85,7 +85,7 @@ export function useMotion() {
         clearProps: "opacity,transform",
       });
       intro.from(
-        ".label:first-child:is(.intro *), .facts, .actions",
+        ".facts, .actions",
         {
           y: 32,
           opacity: 0,
@@ -117,7 +117,7 @@ export function useMotion() {
         .to(motion, { progress: 1, duration: 1, ease: "none" }, 0)
         .to(".scene", { scale: 1.18, transformOrigin: "64% 26%", ease: "none", duration: 1 }, 0)
         .fromTo(
-          ".intro .label, .facts, .actions",
+          ".facts, .actions",
           { y: 0, autoAlpha: 1 },
           { y: 15, autoAlpha: 0, duration: 0.18, immediateRender: false },
           0.03

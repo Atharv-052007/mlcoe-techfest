@@ -245,7 +245,6 @@ main section#register{
   .actions .actionLink{height:48px}
   .actions .cta{padding-inline:14px}
   #home .intro{text-shadow:0 2px 8px #090413}
-  #home .intro .label{background:#0c0819e8;width:fit-content;padding:6px 10px}
   main section#faq{grid-template-columns:1fr;gap:36px}
   .faqIntro{position:relative}
   #faq h2{margin:18px 0 0;font-size:clamp(28px,7.6vw,56px)}
@@ -258,12 +257,10 @@ main section#register{
   #home .heroPortrait{position:relative;inset:auto;grid-row:1;height:100%;width:100%}
   #home .intro{grid-row:2;min-width:0}
   #home h1{font-size:min(14.5vw,13.5svh)}
-  #home .label{font-size:10px;letter-spacing:.12em}
   #home .actions{margin-top:20px}
 }
 @media(min-width:851px) and (max-width:1100px) and (orientation:portrait){
   #home{padding-top:104px}
-  #home .label{font-size:14px}
   #home .descend{display:none}
 }
 @media(max-height:650px) and (orientation:landscape) and (prefers-reduced-motion:no-preference){
@@ -293,7 +290,6 @@ main section#register{
   #home{height:100svh;min-height:510px;top:0;gap:8px;padding-top:72px;padding-bottom:18px}
   #home .actions{margin-top:14px}
   #home h1{font-size:min(14vw,12svh);margin:6px 0 20px}
-  #home .label{font-size:9px}
   #home .actions a,#home .actions .actionLink{height:44px}
 }
 @media(max-width:540px){

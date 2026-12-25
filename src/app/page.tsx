@@ -75,7 +75,6 @@ export default function Home() {
       <HeroSeal key="seal" />
       
       <div key="intro" className="intro">
-        <div className="label">MLCOE TechZest &nbsp; / &nbsp; {site.edition}</div>
         <h1 aria-label={site.festName}>{festLetters.map((letter,i)=><span key={i} aria-hidden="true"><b>{letter}</b></span>)}</h1>
         <div className="facts">
           <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>{site.datesLabel}
