@@ -41,6 +41,13 @@ const committees: Member[] = [
     photo: "/ranveer-marne.webp",
     linkedin: "https://www.linkedin.com/in/ranveer-marne-74b597365",
   },
+  {
+    role: "Sponsorship Team Head",
+    name: "Tanaya Rathi",
+    focus: "Sponsorship outreach, partner communication and sponsor coordination for the fest.",
+    photo: "/tanaya-rathi.webp",
+    linkedin: "https://www.linkedin.com/in/tanaya-rathi42/",
+  },
   { role: "Social Media Lead", focus: "Digital announcements, live updates and festival coverage." },
   {
     role: "Volunteer Head",
