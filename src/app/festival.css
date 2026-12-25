@@ -63,6 +63,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 }
 .veil{position:absolute;inset:0;background:radial-gradient(ellipse,#191236,#080614);opacity:0;pointer-events:none;will-change:opacity}
 #home h1{font-size:min(9.4vw,17svh)}
+#home .intro h1{width:max-content;margin-bottom:max(30px,.36em)}
+#home .heroYear{position:absolute;top:101%;right:1%;color:var(--fire);font:700 max(18px,.25em)/1 var(--font-space-grotesk),sans-serif;letter-spacing:.08em;text-shadow:2px 2px var(--ink)}
 #home .intro{position:relative}
 #home .descend{z-index:1}
 
