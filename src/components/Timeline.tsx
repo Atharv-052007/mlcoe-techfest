@@ -2,16 +2,27 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { milestones } from "@/lib/site";
+import { events, milestones } from "@/lib/site";
 import { getLenisInstance } from "@/lib/scroll";
 import { cityModels } from "./cityModels";
 import type { createCity } from "./city";
 import Sakura from "./Sakura";
+import { encounterIndex, encounters } from "./encounters";
+
+// Reserve a readable opening before the first sign, then follow the street.
+const opening = .065;
+const streetEnd = .76;
+const firstStop = 8;
+const streetLength = 114 - firstStop;
+const stopPositions = [0, ...encounters.map(({hit}) =>
+  opening + (hit - 1 - firstStop) / streetLength * (streetEnd - opening)
+), 1];
 
 export default function Timeline() {
   const area = useRef<HTMLElement>(null);
   const view = useRef<HTMLCanvasElement>(null);
   const activeRef = useRef(0);
+  const chapter = useRef(0);
   const [active, setActive] = useState(0);
 
   useEffect(() => {
@@ -31,12 +42,21 @@ export default function Timeline() {
     let setupVersion = 0;
     const touch = matchMedia("(pointer: coarse)");
     let lastProgress = -1;
-    let filtered = 0;
     let lastFrame = 0;
-    let lastCut = "";
     let lastSeal = "";
     const nav = section.querySelector<HTMLElement>(".cityNav");
+    const fallback = section.querySelector<HTMLElement>(".routeFallback");
+    let shown = -1;
+    function showEvent(index: number) {
+      if (shown === index) return;
+      shown = index;
+      section?.toggleAttribute("data-encounter",index >= 0);
+      const event = events[index];
+      if (fallback) fallback.textContent = event
+        ? [event.name,event.branch,event.fee,event.team,event.duration].join(" / ") : "";
+    }
     const clouds = section.querySelector<SVGElement>(".avenueClouds");
+    const sky = section.querySelector<HTMLElement>(".streetSky");
     let lastPhase = "";
     let lastAscent = "";
     let lastNight = "";
@@ -47,6 +67,7 @@ export default function Timeline() {
 
     const sectionEl = section;
     const canvasEl = canvas;
+    const flight = canvas.parentElement!;
 
     function smooth(v: number) {
       const x = Math.max(0, Math.min(1, v));
@@ -56,7 +77,7 @@ export default function Timeline() {
     function measure() {
       const rect = sectionEl.getBoundingClientRect();
       sectionTop = rect.top + window.scrollY;
-      scrollRange = Math.max(1, rect.height - canvasEl.clientHeight);
+      scrollRange = Math.max(1, rect.height - flight.clientHeight);
     }
 
     function update(now = performance.now()) {
@@ -68,21 +89,22 @@ export default function Timeline() {
       // shared playhead, leaving native scroll and large navigation jumps alone.
       const gap = Math.abs(target - lastProgress);
       if (city && touch.matches && lastProgress >= 0 && gap < 0.15 && gap * scrollRange > 0.1) {
-        const dt = Math.min(40, Math.max(0, now - lastFrame));
-        const alpha = 1 - Math.exp(-dt / 32);
-        filtered += (target - filtered) * alpha;
-        p = lastProgress + (filtered - lastProgress) * alpha;
-        scheduleUpdate();
-      } else {
-        filtered = target;
+        const dt = Math.max(0, now - lastFrame);
+        p = target + (lastProgress - target) * Math.exp(-dt / 26);
       }
       lastFrame = now;
       if (p === lastProgress) return;
       lastProgress = p;
-      // Start on the first scroll pixel. Give the banners more time than the climb.
-      const journey = p <= .69 ? p * .66 / .69 : .66 + (p-.69)*.34/.21;
+      const route = (p-opening)/(streetEnd-opening);
+      const journey = p < opening ? (firstStop-4)*p/(opening*167)
+        : route <= 1 ? (firstStop-4+route*streetLength)/167
+        : 110/167 + (p-streetEnd)*(.34/.16);
+      const distance = 4 + journey*167;
+      const step = p < opening ? 0 : encounterIndex(distance) + 1;
+      chapter.current = step;
+      showEvent(step > 0 && step <= events.length ? step-1 : -1);
       const travel = Math.min(1, journey * 167 / 92);
-      const ascent = smooth((p - .69) / .28);
+      const ascent = smooth((p - streetEnd) / .22);
       const nightBlend = smooth((p - 0.32) / 0.36);
       if (city) {
         city.move(travel, ascent, journey);
@@ -99,19 +121,12 @@ export default function Timeline() {
           sectionEl.style.setProperty("--night", nextNight);
         }
       }
-      const nextActive = Math.round(p * (milestones.length - 1));
+      const nextActive = step === stopPositions.length-1 ? 1 : 0;
       if (nextActive !== activeRef.current) {
         activeRef.current = nextActive;
         setActive(nextActive);
       }
-      const wipe = smooth(p / .035);
-      const reveal = smooth((p - .978) / .022);
-      const nextCut = String(Math.round((wipe - reveal) * 1000) / 1000);
-      if (nextCut !== lastCut) {
-        lastCut = nextCut;
-        sectionEl.style.setProperty("--cut", nextCut);
-      }
-      const sealRaw = smooth((p - 0.43) / 0.06) - smooth((p - 0.51) / 0.06);
+      const sealRaw = city ? 0 : smooth((p - 0.43) / 0.06) - smooth((p - 0.51) / 0.06);
       const nextSeal = String(Math.round(sealRaw * 1000) / 1000);
       if (nextSeal !== lastSeal) {
         lastSeal = nextSeal;
@@ -124,17 +139,19 @@ export default function Timeline() {
       const phase = nightBlend.toFixed(3);
       if (phase !== lastPhase) {
         lastPhase = phase;
-        sectionEl.style.setProperty("--gate-phase", phase);
+        (city ? sky : sectionEl)?.style.setProperty("--gate-phase", phase);
       }
       const height = ascent.toFixed(3);
       if (height !== lastAscent) {
         lastAscent = height;
-        sectionEl.style.setProperty("--ascent", height);
+        sky?.style.setProperty("--ascent", height);
       }
     }
 
     function scheduleUpdate() {
-      if (!ready || pendingFrame) return;
+      // The 3D loop samples scroll immediately before drawing. Only the CSS
+      // fallback needs a separate animation frame.
+      if (!ready || city || pendingFrame) return;
       pendingFrame = requestAnimationFrame(update);
     }
 
@@ -155,7 +172,7 @@ export default function Timeline() {
         try {
           const { createCity } = await import("./city");
           if (cancelled || version !== setupVersion || !query.matches) return;
-          city = createCity(canvasEl, models);
+          city = createCity(canvasEl, models, update);
         } catch {
           if (cancelled || version !== setupVersion || !query.matches) return;
           city = undefined;
@@ -182,20 +199,20 @@ export default function Timeline() {
       models = undefined;
       city?.dispose();
       city = undefined;
+      showEvent(-1);
       ready = false;
       loading = false;
-      sectionEl.classList.remove("flatFlight");
+      sectionEl.classList.remove("flatFlight","noRunner");
       lastProgress = -1;
-      lastCut = "0";
       lastSeal = "0";
       lastPhase = lastAscent = "";
       lastNight = "";
       lastTravel = "";
-      sectionEl.style.setProperty("--cut", "0");
       sectionEl.style.setProperty("--seal", "0");
       sectionEl.removeAttribute("data-gate-open");
       sectionEl.style.removeProperty("--gate-phase");
-      sectionEl.style.removeProperty("--ascent");
+      sky?.style.removeProperty("--gate-phase");
+      sky?.style.removeProperty("--ascent");
       nav?.style.removeProperty("--progress");
       clouds?.style.removeProperty("transform");
       sectionEl.style.removeProperty("--night");
@@ -214,7 +231,7 @@ export default function Timeline() {
     // Observe the pinned surface so toolbar-only resizes need no remeasurement.
     const size = new ResizeObserver(remeasure);
     size.observe(section);
-    size.observe(canvas);
+    size.observe(flight);
     if (section.parentElement) size.observe(section.parentElement);
     query.addEventListener("change", setup);
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
@@ -237,7 +254,7 @@ export default function Timeline() {
       models = undefined;
       city?.dispose();
       city = undefined;
-      section.classList.remove("immersive", "flatFlight");
+      section.classList.remove("immersive", "flatFlight", "noRunner");
     };
   }, []);
 
@@ -246,9 +263,10 @@ export default function Timeline() {
     const canvas = view.current;
     if (!section || !canvas) return;
     const rect = section.getBoundingClientRect();
-    const top = window.scrollY + rect.top + (rect.height - canvas.clientHeight) * i / (milestones.length - 1);
+    const position = stopPositions[Math.max(0, Math.min(stopPositions.length-1,i))];
+    const top = window.scrollY + rect.top + (rect.height - canvas.parentElement!.clientHeight) * position;
     const lenis = getLenisInstance();
-    if (lenis) lenis.scrollTo(top, { duration: 1.15 });
+    if (lenis) lenis.scrollTo(top, { duration: .65 });
     else window.scrollTo({ top, behavior: "smooth" });
   }
 
@@ -266,6 +284,7 @@ export default function Timeline() {
         </svg>
       </div>
       <canvas ref={view} aria-hidden="true"/>
+      <div className="routeFallback" />
       <div className="gatePulse" aria-hidden="true">
         <Sakura portal/>
         <svg className="gateBurst" viewBox="-100 -100 200 200" fill="currentColor">
@@ -292,8 +311,10 @@ export default function Timeline() {
           <small>{m.date}</small><h3>{m.title}</h3><p>{m.desc}</p>
         </li>)}
       </ol>
-      <div className="cityNav" role="group" aria-label="Jump to festival day">
-        {milestones.map((m,i)=><button key={m.title} type="button" aria-label={`Day ${i+1}: ${m.title}`} aria-current={active===i?"step":undefined} onClick={()=>jump(i)}>Day {i+1}</button>)}
+      <div className="cityNav" role="group" aria-label="Timeline navigation">
+        <button type="button" aria-label="Previous timeline stop" onClick={()=>jump(chapter.current-1)}>&larr;</button>
+        {milestones.map((m,i)=><button key={m.title} type="button" aria-label={`Day ${i+1}: ${m.title}`} onClick={()=>jump(i===0 ? 0 : stopPositions.length-1)}>Day {i+1}</button>)}
+        <button type="button" aria-label="Next timeline stop" onClick={()=>jump(chapter.current+1)}>&rarr;</button>
       </div>
     </div>
   </section>;

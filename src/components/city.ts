@@ -7,12 +7,16 @@ import * as THREE from "three";
 
 const BLOCK_COUNT = 4608;
 const EMBER_FLOATS = 2250;
-const MAX_PIXELS = 3840 * 2160;
+const MAX_PIXELS = 2560 * 1440;
 
-export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof cityModels>) {
+export function createCity(
+  canvas: HTMLCanvasElement, models: ReturnType<typeof cityModels>,
+  sampleScroll: (ms: number) => void
+) {
+  const { mobile } = models;
   const gl = canvas.getContext("webgl2", {
     alpha: true,
-    antialias: true,
+    antialias: !mobile,
     powerPreference: "high-performance",
     stencil: false,
   });
@@ -21,7 +25,7 @@ export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof 
     canvas,
     context: gl,
     alpha: true,
-    antialias: true,
+    antialias: !mobile,
     powerPreference: "high-performance",
     stencil: false,
   });
@@ -45,7 +49,7 @@ export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof 
   const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 240);
   const city = new THREE.InstancedMesh(
     new THREE.BoxGeometry(),
-    new THREE.MeshLambertMaterial(),
+    mobile ? new THREE.MeshBasicMaterial() : new THREE.MeshLambertMaterial(),
     BLOCK_COUNT
   );
   const part = new THREE.Object3D();
@@ -72,20 +76,23 @@ export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof 
   const profile: [number, number, number][] = [
     [0,-.4,0x28132a],[.145,-.4,0x28132a],[.145,-.334,0x431c2a],
   ];
-  for (let rib = 0; rib <= 12; rib++) {
-    const u = rib / 12;
+  const ribs = mobile ? 6 : 9;
+  for (let rib = 0; rib <= ribs; rib++) {
+    const u = rib / ribs;
     const radius = .14 + .135 * Math.pow(Math.sin(Math.PI * u), .62);
     const y = (u - .5) * .65;
     const paper = new THREE.Color(0xf53d19).lerp(new THREE.Color(0xffc060), Math.sin(Math.PI*u)).getHex();
-    profile.push([radius,y-.007,paper],[radius-.003,y,0x98251c],[radius,y+.007,paper]);
+    if (mobile) profile.push([radius,y,paper]);
+    else profile.push([radius,y-.007,paper],[radius-.003,y,0x98251c],[radius,y+.007,paper]);
   }
   profile.push([.145,.334,0x431c2a],[.145,.4,0x28132a],[.014,.4,0x28132a],[.014,.5,0x28132a]);
   const wires: number[] = [];
   const previousPoles = new Map<number, {row: number; anchors: THREE.Vector3[]}>();
   function span(start: THREE.Vector3, end: THREE.Vector3, sag: number) {
     const sample = new THREE.Vector3();
-    for (let step = 0; step < 20; step++) {
-      for (const u of [step / 20, (step + 1) / 20]) {
+    const segments = mobile ? 6 : 20;
+    for (let step = 0; step < segments; step++) {
+      for (const u of [step / segments, (step + 1) / segments]) {
         sample.lerpVectors(start, end, u);
         sample.y -= 4 * sag * u * (1 - u);
         wires.push(sample.x, sample.y, sample.z);
@@ -142,7 +149,7 @@ export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof 
         for(let j=-2;j<=2;j++) {
           const lit = !level || (j+row+level)%3!==0;
           block(side*5.965,y,z+j*1.23,.09,level?1.44:2.32,1.04,lit ? light : ink);
-          block(side*5.87,y,z+j*1.23,.09,1.55,.045,ink);
+          if (!mobile) block(side*5.87,y,z+j*1.23,.09,1.55,.045,ink);
           if (!level) block(side*5.28,2.22,z+j*1.23,.09,.64,1.17,index%2?0x9d293c:0x243659);
         }
         block(side*5.82,y+.26,z,.12,.08,6.84,ink);
@@ -208,7 +215,7 @@ export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof 
   scene.add(viaduct);
   // World-space thickness keeps nearby spans distinct from distant wires.
   const cables = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(.021, .021, 1, 6, 1, true),
+    new THREE.CylinderGeometry(.021, .021, 1, mobile ? 3 : 6, 1, true),
     new THREE.MeshBasicMaterial({ color: ink }),
     wires.length / 6
   );
@@ -243,7 +250,7 @@ export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof 
   ctx.fillStyle = halo;
   ctx.fillRect(0, 0, 64, 64);
   const map = new THREE.CanvasTexture(sprite);
-  const shadeGeometry = new THREE.LatheGeometry(profile.map(([r,y]) => new THREE.Vector2(r,y)), 20);
+  const shadeGeometry = new THREE.LatheGeometry(profile.map(([r,y]) => new THREE.Vector2(r,y)), mobile ? 8 : 12);
   const tint = new THREE.Color();
   const colors = new Float32Array(shadeGeometry.attributes.position.count * 3);
   for (let i = 0; i < colors.length / 3; i++) {
@@ -289,15 +296,19 @@ export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof 
     })
   );
   scene.add(embers);
-  const district = festivalDistrict(scene, panels);
-  const cullLanterns = staticStreetGroups(shades, 3);
+  const district = festivalDistrict(scene, panels, mobile);
+  const cullBlocks = mobile ? staticStreetGroups(city, 32, 44) : null;
+  const cullWires = mobile ? staticStreetGroups(cables, 6, 36) : null;
+  const cullLanterns = staticStreetGroups(shades, 3, mobile ? 42 : 64);
   const frustum = new THREE.Frustum();
   const projection = new THREE.Matrix4();
   scene.onBeforeRender = () => {
     // Three has updated the camera matrices and has yet to submit draws.
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    cullLanterns(frustum);
-    district.cull(frustum);
+    cullBlocks?.(frustum,camera.position);
+    cullWires?.(frustum,camera.position);
+    cullLanterns(frustum,camera.position);
+    district.cull(frustum,camera.position);
   };
   const streetPosition = new THREE.Vector3();
   const streetRotation = new THREE.Quaternion();
@@ -309,67 +320,50 @@ export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof 
   let lastFov = -1;
   let lastAspect = -1;
   const maxSide = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number;
-  let scale = 1;
-  let minScale = 1;
-  let sampleStart = 0;
-  let frames = 0;
-  let fastWindows = 0;
+  // Keep the drawing buffer stable during a gesture. Reallocating it mid-frame
+  // stalls some mobile GPUs and makes the lettering change sharpness.
+  const renderScale = .92;
   let pixelRatio = window.devicePixelRatio;
+  let drawnJourney = -1;
   function updateSize() {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return;
     pixelRatio = window.devicePixelRatio;
     const nativeRatio = Math.min(
-      pixelRatio, Math.sqrt(MAX_PIXELS / (width * height)), maxSide / Math.max(width, height)
+      mobile ? Math.min(pixelRatio, 1) : pixelRatio,
+      Math.sqrt((mobile ? 540 * 960 : MAX_PIXELS) / (width * height)),
+      maxSide / Math.max(width, height)
     );
-    // Preserve at least one pixel per CSS pixel on phones, and HD on larger screens.
-    const floorRatio = Math.min(1, Math.sqrt((1280 * 720) / (width * height)));
-    minScale = Math.min(1, Math.max(0.5, floorRatio / nativeRatio));
-    scale = Math.max(scale, minScale);
-    const ratio = scale * nativeRatio;
-    renderer.setSize(Math.round(width * ratio), Math.round(height * ratio), false);
+    const ratio = renderScale * nativeRatio;
+    const w = Math.round(width * ratio), h = Math.round(height * ratio);
+    if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
     camera.aspect = width / height;
-    sampleStart = 0;
-    fastWindows = 0;
+    drawnJourney = -1;
   }
   updateSize();
   const resize = new ResizeObserver(updateSize);
   resize.observe(canvas);
-  // Drop resolution under sustained load. Recover slowly to avoid repeated resizes.
-  function adaptResolution(ms: number) {
-    if (pixelRatio !== window.devicePixelRatio) updateSize();
-    if (!sampleStart) {
-      sampleStart = ms;
-      frames = 0;
-      return;
-    }
-    frames++;
-    const elapsed = ms - sampleStart;
-    if (elapsed < 1000) return;
-    const fps = frames * 1000 / elapsed;
-    sampleStart = ms;
-    frames = 0;
-    fastWindows = fps >= 56 ? fastWindows + 1 : 0;
-    if (fps < 42 && scale > minScale) {
-      scale = Math.max(minScale, scale * 0.8);
-      updateSize();
-    } else if (fastWindows >= 4 && scale < 1) {
-      scale = Math.min(1, scale + 0.1);
-      updateSize();
-    }
-  }
   const target = new THREE.Vector3();
   let flight: { mixer: THREE.AnimationMixer; camera: THREE.Camera; start: number; duration: number } | undefined;
   let runner: ReturnType<typeof streetRunner> | undefined;
   let journey = 0;
   let sampled = -1;
+  let lastDraw = -Infinity;
   function draw(ms: number) {
-    adaptResolution(ms);
+    sampleScroll(ms);
+    // Keep ambient motion while reading a ticket without running the GPU
+    // at the phone's full refresh rate. Scroll frames always take priority.
+    if (journey === drawnJourney) {
+      if (ms - lastDraw < 1000 / (mobile ? 10 : 30) - 1) return;
+    }
+    drawnJourney = journey;
+    lastDraw = ms;
+    if (pixelRatio !== window.devicePixelRatio) updateSize();
     const t = ms * 0.0005;
     const beat = progress * Math.PI * 2;
     const rush = Math.exp(-Math.pow((progress - 0.5) / 0.17, 2));
-    const nextFov = THREE.MathUtils.lerp((camera.aspect < 1 ? 88 : 72) + rush * 19,
+    const nextFov = THREE.MathUtils.lerp((camera.aspect < 1 ? 82 : 72) + rush * 4,
       camera.aspect < .7 ? 67 : 59, rise);
     if (Math.abs(nextFov - lastFov) > 1e-4 || Math.abs(camera.aspect - lastAspect) > 1e-4) {
       camera.fov = nextFov;
@@ -382,18 +376,24 @@ export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof 
         // Sample both Blender actions together. Stay just inside the final frame
         // so reverse scrolling never wraps the train to its starting position.
         flight.mixer.setTime(flight.start + progress * (flight.duration - .00001));
-        flight.camera.getWorldPosition(streetPosition);
-        flight.camera.getWorldQuaternion(streetRotation);
+        if (!runner) {
+          flight.camera.getWorldPosition(streetPosition);
+          flight.camera.getWorldQuaternion(streetRotation);
+        }
         sampled = progress;
       }
-      camera.position.copy(streetPosition);
-      camera.quaternion.copy(streetRotation);
+      if (!runner) {
+        camera.position.copy(streetPosition);
+        camera.quaternion.copy(streetRotation);
+      }
     } else {
       const distance = progress * 92;
-      const height = 1.65 + 1.46 * Math.sin(Math.PI * progress) - .74 * rush;
-      camera.position.set(.38 * Math.sin(beat), height, 0).applyMatrix4(streetFrame(distance,frame));
-      target.set(0, height + .58 + rush * .62, 0).applyMatrix4(streetFrame(distance + 7,frame));
-      camera.lookAt(target);
+      if (!runner) {
+        const height = 1.65 + 1.46 * Math.sin(Math.PI * progress) - .74 * rush;
+        camera.position.set(.38 * Math.sin(beat), height, 0).applyMatrix4(streetFrame(distance,frame));
+        target.set(0, height + .58 + rush * .62, 0).applyMatrix4(streetFrame(distance + 7,frame));
+        camera.lookAt(target);
+      }
       train.position.set((distance - 34) * 2.1,8.35,0);
       train.visible = Math.abs(train.position.x) < 34;
     }
@@ -408,6 +408,17 @@ export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof 
       camera.lookAt(target);
     }
     fog.density = .026 - .019 * rise;
+    // Through the street fog the mountain silhouette is enough. Bring the
+    // stairs, buildings and foliage in separately on the way to the summit.
+    if (tower) {
+      tower.visible = mobile ? journey > .4 : camera.position.z < -13 || rise > 0;
+      for (const part of summitDetails) part.node.visible = journey > part.start;
+    }
+    if (mobile) {
+      city.material.color.setRGB(1-night*.32, .94-night*.36, .95-night*.14);
+      viaduct.visible = progress > .12 && progress < .72;
+      embers.visible = false;
+    }
     district.update(t, progress * 92, night, rise);
     embers.position.x = camera.position.x;
     embers.position.y = Math.sin(t);
@@ -417,10 +428,11 @@ export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof 
   let disposed = false;
   let market: THREE.Group | undefined;
   let tower: THREE.Group | undefined;
+  const summitDetails: {node:THREE.Object3D; start:number}[] = [];
   let reveal: ReturnType<typeof shrineReveal> | undefined;
   // Compile hidden combat and shrine effects during the approach, before
   // they first appear. Rendering never waits for the warm-up to finish.
-  function warmShaders(group: THREE.Group) {
+  function warmShaders(group: THREE.Group | THREE.Scene) {
     if (!renderer.extensions.has("KHR_parallel_shader_compile")) return;
     void renderer.compileAsync(group, camera, scene).catch(error => {
       if (!disposed) console.warn("Shader warm-up unavailable", error);
@@ -434,16 +446,29 @@ export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof 
     if (disposed) return;
     const model = await models.load(loader, "street-runner");
     if (disposed) return releaseMarket(model.scene);
-    const actor = streetRunner(model);
+    const actor = streetRunner(model, mobile);
+    renderer.initTexture(actor.signs);
     runner = actor;
     scene.add(actor.group);
-    warmShaders(actor.group);
-  }).catch(error => console.warn("Street runner unavailable", error));
+    warmShaders(scene);
+  }).catch(error => {
+    if (disposed) return;
+    canvas.closest("#timeline")?.classList.add("noRunner");
+    console.warn("Street runner unavailable", error);
+  });
   void viewerLoader.then(async loader => {
     if (disposed) return;
     const model = await models.load(loader, "lantern-tower");
     if (disposed) return releaseMarket(model.scene);
     tower = model.scene;
+    if (mobile) {
+      for (const node of tower.children) {
+        if (/mountain/i.test(node.name)) continue;
+        const start = /staircase/i.test(node.name) ? .51 :
+          /keep|tower/i.test(node.name) ? .56 : .63;
+        summitDetails.push({node,start});
+      }
+    }
     tower.position.set(13,0,-138);
     tower.rotation.y = -.19;
     scene.add(tower);
@@ -451,7 +476,7 @@ export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof 
     if (disposed) return releaseMarket(cup.scene);
     reveal = shrineReveal(cup.scene);
     tower.add(reveal.stage);
-    warmShaders(reveal.stage);
+    warmShaders(tower);
   }).catch(error => console.warn("Lantern tower or trophy unavailable", error));
   function releaseMarket(group: THREE.Group) {
     group.traverse(child => {
@@ -464,9 +489,9 @@ export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof 
       }
     });
   }
-  // The original street stays usable on slow connections or if decoding fails.
+  // Phones keep the instanced street and train instead of loading a second city.
   void viewerLoader.then(async loader => {
-    if (disposed) return;
+    if (disposed || mobile) return;
     const model = await models.load(loader, "avenue");
     if (disposed) return releaseMarket(model.scene);
     const source = model.cameras[0];
@@ -485,8 +510,6 @@ export function createCity(canvas: HTMLCanvasElement, models: ReturnType<typeof 
   }).catch(error => console.warn("Using the fallback street", error));
   function syncLoop() {
     const active = !disposed && isIntersecting && !document.hidden;
-    sampleStart = 0;
-    fastWindows = 0;
     renderer.setAnimationLoop(active ? draw : null);
   }
   const observer = new IntersectionObserver(([entry]) => {

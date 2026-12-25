@@ -5,7 +5,7 @@ import { streetFrame } from "./streetRoute";
 // These opaque instances are baked in street order. Cull neighbouring groups
 // together and keep one draw call per material. Never compact from a previous
 // frame's output: scrolling backwards must restore the original transforms.
-export function staticStreetGroups(mesh: THREE.InstancedMesh, groupSize: number) {
+export function staticStreetGroups(mesh: THREE.InstancedMesh, groupSize: number, range: number) {
   const matrices = mesh.instanceMatrix.array.slice();
   const colors = mesh.instanceColor?.array.slice();
   const matrix = new THREE.Matrix4();
@@ -13,6 +13,7 @@ export function staticStreetGroups(mesh: THREE.InstancedMesh, groupSize: number)
   const groups: { start: number; end: number; bounds: THREE.Sphere; visible: boolean }[] = [];
   mesh.computeBoundingSphere();
   const attributes = [mesh.instanceMatrix, mesh.instanceColor].filter(a => a !== null);
+  for (const attribute of attributes) attribute.setUsage(THREE.DynamicDrawUsage);
   for (let start = 0; start < mesh.count; start += groupSize) {
     const end = Math.min(mesh.count, start + groupSize);
     const bounds = new THREE.Sphere();
@@ -22,28 +23,35 @@ export function staticStreetGroups(mesh: THREE.InstancedMesh, groupSize: number)
     }
     groups.push({ start, end, bounds, visible: true });
   }
-  return (frustum: THREE.Frustum) => {
-    let changed = false;
+  return (frustum: THREE.Frustum, eye: THREE.Vector3) => {
+    let firstChange = Infinity;
+    let count = 0;
     for (const group of groups) {
       sphere.copy(group.bounds).applyMatrix4(mesh.matrixWorld);
-      const visible = frustum.intersectsSphere(sphere);
-      if (visible !== group.visible) changed = true;
+      const visible = sphere.center.distanceToSquared(eye) <= (range + sphere.radius) ** 2
+        && frustum.intersectsSphere(sphere);
+      if (visible !== group.visible && firstChange === Infinity) firstChange = count;
       group.visible = visible;
-    }
-    if (!changed) return;
-    let count = 0;
-    for (const { start, end, visible } of groups) {
       if (!visible) continue;
-      mesh.instanceMatrix.array.set(matrices.subarray(start * 16, end * 16), count * 16);
-      if (colors) mesh.instanceColor!.array.set(colors.subarray(start * 3, end * 3), count * 3);
+      const {start,end} = group;
+      if (count >= firstChange) {
+        mesh.instanceMatrix.array.set(matrices.subarray(start * 16, end * 16), count * 16);
+        if (colors) mesh.instanceColor!.array.set(colors.subarray(start * 3, end * 3), count * 3);
+      }
       count += end - start;
     }
     mesh.count = count;
-    for (const attribute of attributes) attribute.needsUpdate = true;
+    // The visible prefix is already on the GPU. Dropping only trailing
+    // instances changes the draw count without requiring a buffer upload.
+    if (firstChange >= count) return;
+    for (const attribute of attributes) {
+      attribute.addUpdateRange(firstChange * attribute.itemSize, (count-firstChange) * attribute.itemSize);
+      attribute.needsUpdate = true;
+    }
   };
 }
 
-export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMaterial[]) {
+export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMaterial[], mobile: boolean) {
   const district = new THREE.Group();
   scene.add(district);
   // A fixed seed keeps the neighbourhood identical on return visits.
@@ -65,16 +73,18 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
   }
 
   const wood = batch(new THREE.CylinderGeometry(.65,1,1,7), 480, true);
-  const crowns = batch(new THREE.IcosahedronGeometry(1,2), 720);
+  const crowns = batch(new THREE.IcosahedronGeometry(1,mobile ? 0 : 1), 720);
   // A notched five-petal silhouette with an apricot centre, shared by all trees.
   const flower = new THREE.BufferGeometry();
   const positions = [0,0,0], indices: number[] = [], colors = [1,.4,.035];
-  for(let i=0;i<30;i++) {
-    const angle = i*Math.PI/15;
-    const radius = [.24,.8,1,.86,1,.8][i%6];
+  const outline = mobile ? [.38,1] : [.24,.8,1,.86,1,.8];
+  const segments = 5 * outline.length;
+  for(let i=0;i<segments;i++) {
+    const angle = i*2*Math.PI/segments;
+    const radius = outline[i%outline.length];
     positions.push(radius*Math.cos(angle),radius*Math.sin(angle),radius*.14);
     colors.push(1,1,1);
-    indices.push(0,i+1,(i+1)%30+1);
+    indices.push(0,i+1,(i+1)%segments+1);
   }
   flower.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
   flower.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
@@ -104,18 +114,20 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
       mesh.count = counts[i];
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      treeGroups.push(staticStreetGroups(mesh, [26, 25, 64][i]));
+      // Keep the tree silhouette through the fog, but skip tiny distant flowers.
+      treeGroups.push(staticStreetGroups(mesh, [26, 25, 64][i], i===2 ? (mobile ? 24 : 42) : 92));
     });
   }).catch(error => {
     if (!controller.signal.aborted) console.warn("Tree geometry unavailable", error);
   });
 
-  const petals = batch(new THREE.SphereGeometry(1,5,3), 105);
-  const seeds = Array.from({length:105},()=>[random(),random(),random()]);
+  const petalCount = mobile ? 36 : 105;
+  const petals = batch(new THREE.SphereGeometry(1,5,3), petalCount);
+  const seeds = Array.from({length:petalCount},()=>[random(),random(),random()]);
   for(let i=0;i<seeds.length;i++) place(petals,i%3 ? 0xffb5ce : 0xffe3e7);
   petals.frustumCulled = false;
 
-  const ridges = [mountainRange(0), mountainRange(1)];
+  const ridges = [mountainRange(0,mobile), mountainRange(1,mobile)];
   district.add(...ridges);
   // Distant apartment blocks use a shared window texture on all four sides.
   const facade = document.createElement("canvas");
@@ -143,7 +155,7 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
   towers.material.map = facadeMap;
   const rooftop = batch(new THREE.BoxGeometry(),1500);
   part.rotation.set(0,0,0);
-  for(let i=0;i<330;i++) {
+  for(let i=0;i<330;i+=mobile ? 2 : 1) {
     const x = (i%18)*9.7-76+random()*1.5, z = -Math.floor(i/18)*9.5+20+random()*2;
     if ((x>-27 && x<40 && z>-122) || Math.hypot(x-13,z+138)<35) continue;
     const h = 14+random()**2*28, w=4+random()*4;
@@ -182,7 +194,7 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
   glints.material.transparent = true;
   glints.material.depthWrite = false;
   glints.material.blending = THREE.AdditiveBlending;
-  for(let row=0;row<17;row++) {
+  for(let row=0;!mobile && row<17;row++) {
     if(row===6 || row===7) continue;
     for(const side of [-1,1]) {
       const neon = [0xff315e,0x4694ff,0xffac39,0xb649ff][(row*3+(side===1?2:0))%4];
@@ -206,8 +218,8 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
   const daylight = [new THREE.Color(0xffc1ad),new THREE.Color(0xb786a2)];
   const moonlight = [new THREE.Color(0x958cca),new THREE.Color(0x53467e)];
   return {
-    cull(frustum: THREE.Frustum) {
-      for (const cull of treeGroups) cull(frustum);
+    cull(frustum: THREE.Frustum, eye: THREE.Vector3) {
+      for (const cull of treeGroups) cull(frustum,eye);
     },
     update(t:number, distance:number, night:number, rise:number) {
       shadow.position.set((distance-34)*2.1,.06,5.6).applyMatrix4(bridge);
@@ -222,7 +234,8 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
       });
       ridges.forEach((r,i)=>r.material.color.lerpColors(daylight[i],moonlight[i],night));
       crowns.material.color.setRGB(1-night*.22,1-night*.35,1-night*.12);
-      petals.visible = rise < .38;
+      // The page already has a lightweight falling-petal layer on phones.
+      petals.visible = !mobile && rise < .38;
       if(!petals.visible) return;
       seeds.forEach(([a,b,c],i)=>{
         streetFrame(distance+1+c*22,frame);

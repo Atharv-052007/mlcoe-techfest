@@ -313,32 +313,59 @@ main section#register{
   .actions{gap:8px}
   .actions a,.actions .actionLink{font-size:12px}
 }
-@media(max-height:539px){
-  .immersive .cityTitle{top:4svh}
-  .immersive .cityTitle .label{display:none}
-  .immersive .cityTitle h2{font-size:clamp(22px,8svh,36px);margin:0}
-  .immersive #schedule small{font-size:11px;line-height:1.25;padding:4px 9px}
-  .immersive #schedule h3{font-size:clamp(22px,7.6svh,36px);margin:6px 0}
-  .immersive #schedule p{font-size:clamp(12px,3.6svh,15px);line-height:1.4;max-width:56ch}
-  .immersive .cityNav{bottom:max(4svh,env(safe-area-inset-bottom));width:min(70vw,280px)}
-  .immersive .cityNav button{height:40px;font-size:14px}
-  .immersive .flight:before{background:radial-gradient(ellipse,#080419fa,#09051ad9 34%,transparent 76%)}
-}
-@media(max-height:340px){
-  .immersive .cityTitle{top:3svh}
-  .immersive .cityNav{bottom:3svh}
-  .immersive #schedule{transform:translateY(-3svh)}
-}
-
 /* Keep pinned artwork tall enough for collapsed browser controls. Reserve
    the toolbar space for the initial hero copy without resizing the canvas. */
 @media (prefers-reduced-motion:no-preference) and (pointer:coarse){
   #home{height:100lvh;top:0}
-  .immersive .cityNav{margin-bottom:calc(100lvh - 100dvh)}
 }
 @media (prefers-reduced-motion:no-preference) and (pointer:coarse) and (orientation:portrait){
   #home{padding-bottom:calc(5svh + 100lvh - 100svh)}
 }
 @media (prefers-reduced-motion:no-preference) and (pointer:coarse) and (orientation:portrait) and (max-height:650px){
   #home{padding-bottom:calc(18px + 100lvh - 100svh)}
+}
+
+/* Keep the street clear. Day summaries only appear at the bookends. */
+#timeline.immersive .flight{height:100svh;padding:0;--nav-space:max(12px,env(safe-area-inset-bottom))}
+.immersive canvas{width:100%;height:100%}
+.immersive .streetSky{overflow:hidden}
+.immersive .flight:before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(#0c081980,transparent 24%,transparent 72%,#0c0819f5);
+}
+.immersive .cityTitle{top:7svh;text-shadow:0 2px 8px var(--ink)}
+.immersive .cityTitle h2{margin:6px 0}
+.immersive #schedule{
+  position:absolute;bottom:calc(var(--nav-space) + 72px);width:min(90vw,640px);
+  color:var(--paper);text-shadow:0 2px 6px var(--ink);
+}
+.immersive #schedule h3{font-size:clamp(22px,4svh,46px);margin:8px 0}
+.immersive #schedule p{font-size:clamp(13px,2svh,18px);line-height:1.45}
+.immersive[data-encounter] :is(.cityTitle,#schedule){visibility:hidden}
+.immersive[data-encounter] .flight:before{background:linear-gradient(transparent 86%,#0c08199c)}
+.routeFallback{display:none}
+.immersive:is(.flatFlight,.noRunner)[data-encounter] .routeFallback{
+  display:block;position:absolute;bottom:calc(var(--nav-space) + 68px);max-width:90%;
+  color:var(--paper);background:var(--ink);padding:10px 16px;font-weight:700;
+}
+.immersive .cityNav{
+  width:min(92vw,370px);bottom:var(--nav-space);gap:6px;align-items:center;
+  padding-top:10px;
+}
+.immersive .cityNav:before,.immersive .cityNav:after{left:0;right:0;top:0;height:3px}
+.immersive .cityNav button{
+  height:44px;width:auto;flex:1;min-width:44px;transform:none;border:2px solid var(--ink);
+  background:var(--paper);color:var(--ink);box-shadow:none;border-radius:0;font-size:14px;
+}
+.immersive .cityNav button:is(:first-child,:last-child){flex:0 0 44px;background:var(--ink);color:var(--paper);font-size:22px}
+.immersive .cityNav button:is(:focus-visible,:active),
+.immersive[data-day="1"]:not([data-encounter]) .cityNav button:nth-child(2),
+.immersive[data-day="2"]:not([data-encounter]) .cityNav button:nth-child(3){background:var(--fire);color:var(--ink)}
+@media (hover:hover){.immersive .cityNav button:hover{background:var(--fire);color:var(--ink)}}
+@media (max-height:500px){
+  .immersive .cityTitle{top:3svh}
+  .immersive .cityTitle .label{display:none}
+  .immersive .cityTitle h2{font-size:24px}
+  .immersive #schedule{bottom:calc(var(--nav-space) + 58px)}
+  .immersive #schedule p{max-width:58ch}
 }

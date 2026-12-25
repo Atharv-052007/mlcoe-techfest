@@ -136,6 +136,6 @@ export const programmeOptions = [
 export type StudentProgramme = (typeof programmeOptions)[number];
 
 export const milestones = [
-  {title: "Friday, 12 February", date: "Day 01 / 2027", desc: "Fly the Drone Bebop course solo. The Last Titan (Free Fire) is planned for Friday, subject to confirmation. Technical event slots are still pending."},
-  {title: "Saturday, 13 February", date: "Day 02 / 2027", desc: "Drone Bebop continues on Saturday. The Last Shinobi (BGMI) is planned for Day 2, subject to confirmation."},
+  {title: "Friday, 12 February", date: "Day 01 / 2027", desc: "Fly solo at Drone Bebop. The Last Titan (Free Fire) is tentative. Technical event times are pending."},
+  {title: "Saturday, 13 February", date: "Day 02 / 2027", desc: "Drone Bebop returns for another day. The Last Shinobi (BGMI) is tentatively scheduled for Saturday."},
 ];

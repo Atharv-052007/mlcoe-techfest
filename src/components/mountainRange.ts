@@ -1,15 +1,15 @@
 import * as THREE from "three";
 
 // Concentric ridges with a saddle to the right of the keep for the rising moon.
-export function mountainRange(layer: number) {
+export function mountainRange(layer: number, mobile: boolean) {
   const positions: number[] = [], shades: number[] = [];
   const summit = layer === 0;
   const rock = new THREE.Color();
   const snow = new THREE.Color();
   const u = new THREE.Vector3(), v = new THREE.Vector3();
   const sun = new THREE.Vector3(-.8,.5,.32).normalize();
-  const count = 576;
-  const steps = 15;
+  const count = mobile ? 144 : 576;
+  const steps = mobile ? 5 : 15;
   function point(i:number, j:number) {
     const a = 2*Math.PI*(i%count)/count;
     const f = j/steps;

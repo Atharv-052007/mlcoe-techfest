@@ -2,48 +2,42 @@ import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { events } from "../lib/site";
 import { streetFrame } from "./streetRoute";
+import { encounterIndex, encounters } from "./encounters";
 
 const { smoothstep, clamp } = THREE.MathUtils;
-// Street-local X is negative on the left. Keep the turns at the metro and
-// the market on one shoulder for two signs before crossing back.
-const encounters = [
-  { move:"Beam",     side:-1, accent:"#63e6ff" },
-  { move:"Punch",    side: 1, accent:"#f7a1ff" },
-  { move:"Kick",     side:-1, accent:"#ff895b" },
-  { move:"Uppercut", side: 1, accent:"#82f3ca" },
-  { move:"Beam",     side: 1, accent:"#aab5ff" },
-  { move:"Sweep",    side:-1, accent:"#ffcf47" },
-  { move:"Slam",     side:-1, accent:"#ff765f" },
-  { move:"Kick",     side: 1, accent:"#82d6ff" },
-  { move:"Beam",     side:-1, accent:"#d1f677" },
-] as const;
-const bannerWidth = 2.58, bannerHeight = 3.44, verge = 2.42;
 const colors = { Beam: "#66eaff", Punch: "#ffbd36", Kick: "#ff755d", Uppercut:"#ff93cf", Sweep:"#80f7be", Slam:"#c7a1ff" };
 
-function eventSign() {
+function eventSign(mobile: boolean) {
   const canvas = document.createElement("canvas");
-  canvas.width = 768;
-  canvas.height = 1024;
+  // One upload for the whole route. Only UV offsets change during a strike.
+  const columns = 3, rows = Math.ceil(encounters.length / columns);
+  const size = mobile ? 384 : 640;
+  const width = size * .75, gutter = 4;
+  canvas.width = columns * (width + gutter * 2);
+  canvas.height = rows * (size + gutter * 2);
   const ctx = canvas.getContext("2d")!;
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  let last = -1;
-  function paint(index: number, color: string) {
-    if (last === index) return;
-    last = index;
+  texture.repeat.set(width / canvas.width, size / canvas.height);
+  const fonts = getComputedStyle(document.documentElement);
+  const display = fonts.getPropertyValue("--font-jakarta").trim() || "system-ui";
+  const mono = fonts.getPropertyValue("--font-jetbrains").trim() || "monospace";
+  const tiles = encounters.map(({accent:color, icon, shape},index) => {
+    const left = (index % columns) * (width + gutter * 2) + gutter;
+    const top = Math.floor(index / columns) * (size + gutter * 2) + gutter;
+    ctx.setTransform(size/1024,0,0,size/1024,left,top);
     const event = events[index];
-    const ink = "#120e25", paper = "#fff3da";
-    ctx.clearRect(0,0,768,1024);
+    const ink = "#0c0819", paper = "#efe8dc";
+
     function rect(x:number,y:number,w:number,h:number,fill:string) {
       ctx.fillStyle = fill;
       ctx.fillRect(x,y,w,h);
     }
-    function label(text:string,y:number,size:number,fill:string,x=384,width=652) {
+    function label(text:string,y:number,size:number,fill:string,x=384,width=652,font=display) {
       ctx.textAlign = "center";
-      ctx.font = "italic 900 "+size+"px Arial, sans-serif";
+      ctx.font = "700 "+size+"px "+font;
       ctx.fillStyle = fill;
-      ctx.fillText(text.toUpperCase(),x,y,width);
+      ctx.fillText(text,x,y,width);
     }
     function polygon(fill:string,...points:number[]) {
       ctx.fillStyle=fill;
@@ -52,66 +46,78 @@ function eventSign() {
       for(let i=2;i<points.length;i+=2) ctx.lineTo(points[i],points[i+1]);
       ctx.fill();
     }
-    // The two legs, caps and foot plate stay on the pavement until impact.
-    for (const x of [62,660]) {
-      rect(x,0,46,1024,ink);
-      rect(x+6,0,12,1024,color);
-      rect(x-42,986,132,38,ink);
-      rect(x-42,986,132,9,color);
-    }
-    // Clipped corners and an inset border keep the silhouette clear at night.
-    polygon(ink,0,76,58,18,768,18,768,874,710,932,0,932);
-    polygon(color,12,82,64,30,756,30,756,868,704,920,12,920);
-    polygon(ink,28,90,72,46,740,46,740,860,696,904,28,904);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(28,170,712,480);
-    ctx.clip();
-    ctx.translate(index%2 ? 682 : 86,438);
-    ctx.fillStyle = color;
-    ctx.globalAlpha = .16;
-    for (let i=0;i<40;i++) {
-      ctx.rotate(Math.PI/20);
+    // Each silhouette has a solid foot at pavement level and a centre for contact.
+    const gold = "#f6bd33";
+    const number = String(index+1).padStart(2,"0");
+    function disc(x:number,y:number,r:number,fill:string) {
+      ctx.fillStyle=fill;
       ctx.beginPath();
-      ctx.moveTo(0,0); ctx.lineTo(-17,680); ctx.lineTo(18,680); ctx.fill();
+      ctx.arc(x,y,r,0,Math.PI*2);
+      ctx.fill();
     }
-    ctx.restore();
-    polygon(color,12,82,64,30,756,30,756,149,12,175);
-    polygon(ink,80,49,244,49,207,150,42,156);
-    label(String(index+1).padStart(2,"0"),132,90,paper,140,134);
-    label(event.category,123,68,ink,452,382);
-    for(let i=0;i<3;i++) {
-      const x=671+23*i;
-      polygon(ink,x,125,x+23,58,x+37,58,x+14,125);
+    if (shape==="shield") {
+      rect(344,788,80,232,ink);
+      rect(354,788,12,232,color);
+      rect(210,986,348,38,ink);
+      polygon(ink,0,92,384,8,768,92,768,792,384,984,0,792);
+      polygon(color,20,110,384,30,748,110,748,777,384,958,20,777);
+      polygon(ink,42,219,726,219,726,654,42,654);
+      polygon(ink,172,813,596,813,384,920);
+      label(number,194,107,ink,242,200,mono);
+    } else if (shape==="flag") {
+      rect(35,0,54,1024,ink);
+      rect(4,982,205,42,ink);
+      rect(0,26,768,40,ink);
+      polygon(ink,74,62,754,62,754,962,414,854,74,962);
+      polygon(color,98,64,730,64,730,923,414,822,98,923);
+      polygon(ink,98,257,730,232,730,653,98,678);
+      for(let i=0;i<5;i++) rect(142+i*121,16,32,90,ink);
+      label(number,227,132,ink,245,240);
+    } else {
+      for(const x of [92,612]) rect(x,592,64,432,ink);
+      rect(44,975,680,49,ink);
+      polygon(ink,0,198,100,86,668,86,768,198,768,816,668,914,100,914,0,816);
+      polygon(color,20,205,110,106,658,106,748,205,748,806,658,894,110,894,20,806);
+      rect(42,230,684,424,ink);
+      for(let x=128;x<=640;x+=64) disc(x,854,12,ink);
+      label(number,211,99,ink,220,160);
+      for(let i=0;i<3;i++) polygon(ink,495+48*i,211,526+48*i,135,555+48*i,135,524+48*i,211);
     }
-    label(event.branch,257,65,color);
-    // Reserve three lines for long titles and keep shorter names together.
-    const lines: string[] = [];
-    const words = event.name.split(" ");
-    const limit = Math.max(12, Math.ceil(event.name.length/3));
-    for (const word of words) {
-      const prev = lines.length-1;
-      if (prev < 0 || lines[prev].length+word.length+1>limit) lines.push(word);
-      else lines[prev] += " "+word;
-    }
-    const size = Math.min(144,316/lines.length);
-    lines.forEach((line,i)=>{
-      const y=452+size*.35+(i-(lines.length-1)/2)*size;
-      label(line,y+7,size,ink,390);
-      label(line,y,size,paper);
-    });
-    polygon("#ffd156",28,640,740,615,740,755,28,780);
     ctx.save();
-    ctx.translate(384,697);
-    ctx.rotate(-.035);
-    label(event.fee,34,94,ink,0);
+    ctx.translate(shape==="flag" ? 505 : shape==="shield" ? 480 : 324,117);
+    ctx.scale(4,4);
+    ctx.strokeStyle=ink;
+    ctx.lineWidth=2;
+    ctx.lineJoin=ctx.lineCap="round";
+    ctx.stroke(new Path2D(icon));
     ctx.restore();
-    const team = event.minTeam === event.maxTeam ? String(event.minTeam) : event.minTeam+" to "+event.maxTeam;
-    label((event.maxTeam===1 ? "Solo" : "Team of "+team)+"   /   "+event.duration,850,56,paper);
-    for(let i=0;i<events.length;i++) rect(55+i*72,874,61,10,i<=index?color:"#474159");
-    texture.needsUpdate = true;
-  }
-  return { texture, paint };
+
+    const x=shape==="flag" ? 414 : 384;
+    // Balance the name across two lines rather than compressing a long last line.
+    const words=event.name.split(" ");
+    const breaks=words.slice(1).map((_,i)=>[
+      words.slice(0,i+1).join(" "),words.slice(i+1).join(" ")
+    ]);
+    const longest=(pair:string[])=>Math.max(...pair.map(word=>word.length));
+    const lines=event.name.length<=13 ? [event.name] :
+      breaks.sort((a,b)=>longest(a)-longest(b))[0] ?? [event.name];
+    label(event.branch,320,65,color,x,586);
+    lines.forEach((line,i)=>label(line,lines.length===1 ? 448 : 408+i*74,
+      lines.length===1 ? 100 : 76,paper,x,584));
+    rect(x-285,506,570,4,color);
+    rect(x-2,524,4,109,color);
+    const team=event.minTeam===event.maxTeam ? String(event.minTeam)
+      : event.minTeam+" to "+event.maxTeam;
+    label(event.maxTeam===1 ? "Entry" : "Team size",562,43,color,x-146,265);
+    label(event.maxTeam===1 ? "Solo" : team,628,65,paper,x-146,264);
+    label(event.id==="drone" ? "When" : "Duration",562,43,color,x+146,265);
+    label(event.duration,628,61,paper,x+146,264);
+    polygon(ink,x-278,681,x+299,663,x+275,785,x-300,801);
+    polygon(gold,x-265,693,x+283,675,x+262,773,x-284,789);
+    label(event.fee==="Fee TBA" ? "Fee pending" : event.fee,757,77,ink,x,515);
+    return new THREE.Vector2(left / canvas.width, 1 - (top + size) / canvas.height);
+  });
+  return { texture, tiles };
 }
 
 // The last shops end at station 118. Continue around the corner to the
@@ -160,9 +166,19 @@ function fracture() {
   }));
   cracks.frustumCulled=false;
   cracks.renderOrder=2;
+  let intact = true;
   function scatter(offset: number, origin: THREE.Vector3) {
     const spread = smoothstep(offset,0,.23);
     cracks.visible = offset>0 && offset<.52;
+    if (offset <= 0) {
+      if (!intact) {
+        position.array.set(original.array);
+        position.needsUpdate = true;
+        intact = true;
+      }
+      return;
+    }
+    intact = false;
     if (cracks.visible) {
       cracks.material.opacity = 1-smoothstep(offset,.2,.52);
       let n=0;
@@ -212,7 +228,7 @@ function fracture() {
   return { geometry, scatter, cracks };
 }
 
-export function streetRunner(model: GLTF) {
+export function streetRunner(model: GLTF, mobile: boolean) {
   const group = new THREE.Group();
   const hero = model.scene;
   const mixer = new THREE.AnimationMixer(hero);
@@ -235,7 +251,7 @@ export function streetRunner(model: GLTF) {
     material.emissive.setScalar(.35);
     material.roughness = 1;
   });
-  const sign = eventSign();
+  const sign = eventSign(mobile);
   const shards = fracture();
   const card = new THREE.Mesh(shards.geometry, new THREE.MeshBasicMaterial({
     map:sign.texture, transparent:true, depthWrite:false, side:THREE.DoubleSide, fog:false,
@@ -294,7 +310,8 @@ export function streetRunner(model: GLTF) {
   const sparks = new THREE.InstancedMesh(new THREE.BoxGeometry(),luminous(0x9dfaff),24);
   sparks.frustumCulled = false;
   const lightPulse = new THREE.PointLight(0x52dfff,0,5,2);
-  group.add(...rings,sparks,lightPulse);
+  group.add(...rings,sparks);
+  if (!mobile) group.add(lightPulse);
   const ahead = new THREE.Vector3(), chase = new THREE.Vector3(), direction = new THREE.Vector3();
   const matrix = new THREE.Matrix4();
   const up = new THREE.Vector3(0,1,0);
@@ -338,12 +355,14 @@ export function streetRunner(model: GLTF) {
   }
   let previous = -1, aspect = -1;
 
+
   function update(camera: THREE.PerspectiveCamera, journey: number, hasCup=false) {
     const distance = Math.min(finish,4+journey*167);
-    const index = clamp(Math.floor((distance-5)/12),0,lastEvent);
-    const {move,side,accent} = encounters[index];
+    const index = Math.min(lastEvent,encounterIndex(distance));
+    const {move,side,verge,hit,shape} = encounters[index];
+    const bannerWidth = move==="Beam" ? 3.75 : shape==="flag" ? 2.75 : 2.95;
+    const bannerHeight = move==="Beam" ? 4.65 : shape==="flag" ? 3.72 : 3.5;
     const color = colors[move];
-    const hit = 14 + index*12;
     const firing = move === "Beam";
     // Give the contact frames more scroll space without changing the route.
     const travel = distance-hit;
@@ -355,12 +374,12 @@ export function streetRunner(model: GLTF) {
     const impact = smoothstep(offset,0,firing ? 2.55 : 1.8);
     const flash = smoothstep(offset,0,.08)*(1-smoothstep(offset,.08,firing ? 1.85 : .85));
     const approach = smoothstep(offset,-5,-1.4)*(1-smoothstep(offset,.55,3));
-    const previousSide = encounters[Math.max(0,index-1)].side;
-    const nextSide = encounters[Math.min(lastEvent,index+1)].side;
-    // Blend across the index boundary at +3 / -9 metres, even on rewind.
-    const shoulder = travel < 0
-      ? THREE.MathUtils.lerp(previousSide,side,smoothstep(travel,-10,-5.8))
-      : THREE.MathUtils.lerp(side,nextSide,smoothstep(travel,2,6.2));
+    // Use the same pair of landmarks throughout a crossing, including on rewind.
+    const from = encounters[Math.max(0,travel < 0 ? index-1 : index)];
+    const to = encounters[Math.min(lastEvent,travel < 0 ? index : index+1)];
+    const shoulder = from === to ? side : THREE.MathUtils.lerp(
+      from.side,to.side,smoothstep(distance,from.hit+1.25,to.hit-2.75)
+    );
     const lane = THREE.MathUtils.lerp(.12*shoulder,side*(firing ? .24 : strikeLane),approach);
     // Hold the supporting foot through contact and ease back into the run.
     const plant = firing ? 0 : smoothstep(offset,-3.6,-.6)*(1-smoothstep(offset,.35,3));
@@ -369,11 +388,12 @@ export function streetRunner(model: GLTF) {
     const windup = move==="Slam" ? clamp(-offset/.36,0,1) : 1-smoothstep(offset,-.55,0);
     const station = hit+offset*(1-plant)-drive*plant*windup;
     const profile = firing ? 0 : approach;
-    const anticipation=smoothstep(offset,-2.7,-.35)*(1-smoothstep(offset,0,1.65));
     const climb = smoothstep(distance,115,130);
     const arrival = smoothstep(distance,169.2,finish);
     const vista = smoothstep(journey,hasCup ? 1.105 : 1,hasCup ? 1.157 : 1.09);
-    const lead = clamp(2.65/camera.aspect,3.8,7.4);
+    // Keep the verge and the runner in frame together on narrow screens.
+    const portrait = 1-smoothstep(camera.aspect,.55,1);
+    const lead = clamp(2.65/camera.aspect,3.8,8.6);
     route(distance,hero.position,frame);
     route(distance+.06,ahead,frame);
     if (distance>=finish-.06) route(distance-.06,ahead,frame);
@@ -388,12 +408,11 @@ export function streetRunner(model: GLTF) {
       hero.rotation.setFromRotationMatrix(frame);
       hero.rotateY(Math.PI-side*(firing ? .56 : facing)*strike);
     }
-    // Track the active shoulder without moving the signs.
-    streetFrame(Math.min(station,118),frame);
-    const push = (firing ? .65 : .2)*anticipation;
-    camera.position.set(shoulder*(1.9+.92*profile+.16*anticipation),
-      1.78-.32*profile+flash*.025*Math.sin(offset*24),lead-.16*profile-push+.13*flash).applyMatrix4(frame);
-    target.set(shoulder*(1.53+.42*profile),1.62+.05*profile,-.65).applyMatrix4(frame);
+    // The fighter plants a foot and accelerates out of a strike. Keep the
+    // camera on a continuous track, independent of the animation's timing.
+    streetFrame(Math.min(distance,118),frame);
+    camera.position.set(shoulder*1.38,1.85,lead+.45).applyMatrix4(frame);
+    target.set(shoulder*(1.36+.24*profile+.62*portrait),1.66,-.65).applyMatrix4(frame);
     if (climb>0) {
       route(distance-lead,chase,matrix);
       chase.y = hero.position.y+2.25;
@@ -413,7 +432,6 @@ export function streetRunner(model: GLTF) {
       target.lerp(ahead.set(13,23,-138),vista);
     }
     camera.lookAt(target);
-    camera.rotateZ(side*.029*anticipation);
     if (previous===distance && aspect===camera.aspect) return;
     previous=distance;
     aspect=camera.aspect;
@@ -433,14 +451,16 @@ export function streetRunner(model: GLTF) {
     const stride = station/3.7 + Math.max(0,distance-stairStart)*.18;
     run.time = (stride%1)*run.getClip().duration;
     mixer.update(0);
-    hero.updateMatrixWorld(true);
     if (firing) {
+      // getWorldPosition updates each hand's ancestors. The renderer updates
+      // the full skeleton once, just before drawing.
       hand.getWorldPosition(tip);
       tip.lerp(other.getWorldPosition(delta),.5);
     }
 
-    const appear = smoothstep(offset,-7.5,-6.3);
-    streetFrame(hit+(firing ? 3.5 : 0),frame);
+    // On a narrow screen let the camera finish crossing before revealing the sign.
+    const appear = smoothstep(offset,-7.5+portrait*1.35,-6.3+portrait*1.35);
+    streetFrame(hit+(firing ? 2.6 : 0),frame);
     card.position.set(side*verge,.045+bannerHeight/2,0);
     if (!firing) {
       const point = contacts.get(index)!;
@@ -454,7 +474,7 @@ export function streetRunner(model: GLTF) {
     card.material.opacity = appear*(1-smoothstep(offset,1.45,2.96));
     card.visible = card.material.opacity>0;
     if (card.visible) {
-      sign.paint(index,accent);
+      sign.texture.offset.copy(sign.tiles[index]);
       fractureOrigin.set(0,0,0);
       if (!firing) {
         fractureOrigin.subVectors(tip,card.position)
@@ -567,5 +587,5 @@ export function streetRunner(model: GLTF) {
     });
     group.removeFromParent();
   }
-  return { group, update, dispose };
+  return { group, update, dispose, signs:sign.texture };
 }

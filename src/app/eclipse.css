@@ -56,20 +56,11 @@ section#timeline{padding:0;border:none}
   will-change:transform,opacity;
 }
 .immersive .flight{height:100lvh;position:sticky;top:0;display:flex;align-items:center;justify-content:center;padding:0 5vw;overflow:hidden}
-.immersive canvas,.immersive .flight:before{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:-2}
-.immersive .flight:before{content:"";z-index:-1;background:radial-gradient(ellipse at center,#080419fa 0%,#09051ad9 21%,transparent 52%),linear-gradient(#0c061bef,transparent 26%,transparent 70%,#0d061cf0)}
-.immersive .cityTitle{position:absolute;top:6svh;text-shadow:0 3px 16px #120819}
-.immersive #schedule{width:min(90vw,620px);text-shadow:0 2px 8px black}
+.immersive canvas{position:absolute;inset:0;display:block;z-index:-2}
+.immersive .cityTitle{position:absolute}
 .immersive #schedule li{display:none;border:none;padding:0}
-.immersive #schedule .current{
-  display:block;opacity:calc(1 - var(--cut,0));
-  transform:perspective(900px) translateZ(calc(-200px * var(--cut,0))) rotateX(calc(24deg * var(--cut,0)));
-  will-change:transform,opacity;
-}
-.immersive #schedule .current:last-child{transform:perspective(900px) translateZ(calc(150px * var(--cut,0))) rotateX(calc(-18deg * var(--cut,0)))}
-.immersive #schedule small{display:inline-block;transition:color .3s,background-color .3s}
-.immersive[data-day="2"] #schedule small{color:#7ceeff;background:#0a1829e6}
-.immersive .cityNav{display:flex;position:absolute;bottom:7svh;justify-content:space-between;width:min(75vw,340px)}
+.immersive #schedule .current{display:block}
+.immersive .cityNav{display:flex;position:absolute}
 .cityNav:before,.cityNav:after{content:"";position:absolute;left:22px;right:22px;top:50%;height:2px;z-index:-1;background:#ffffff50}
 .cityNav:after{background:var(--fire);transform-origin:left;transform:scaleX(var(--progress,0))}
 .cityNav button{width:92px;height:46px;color:#fff1d3;background:#160c22;border:1px solid var(--highlight);border-radius:4px;font:700 14px var(--font-space-grotesk),system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;transition:transform .25s,background-color .25s,color .25s,box-shadow .25s}
@@ -77,7 +68,6 @@ section#timeline{padding:0;border:none}
 @media(max-width:850px){
 #schedule p{font-size:14px}
 #schedule small{font-size:11px}
-.immersive .flight:before{background:linear-gradient(#0c061bba,transparent 19%,#090419db 37%,#090419db 62%,transparent 79%,#0c061bdd)}
 }
 @media(prefers-reduced-motion:reduce){.world .scene{will-change:auto}}
 /* The horizon stays behind the transparent WebGL street. */
@@ -104,29 +94,4 @@ section#timeline{padding:0;border:none}
   width:min(13svh,21vw);aspect-ratio:1;transform:translate(-50%,-50%);
   background:url(/avenue-moon.svg) center/contain no-repeat;
   filter:drop-shadow(0 0 1svh #fff2c788) drop-shadow(0 0 3.5svh #b9caff99);
-}
-#timeline.immersive:not(.flatFlight) .flight:before{
-  background:linear-gradient(#100b24bb,transparent 24%,transparent 47%,#0c0819ed 87%,#0c0819);
-  opacity:calc(1 - var(--cut,0) * .68);
-}
-.immersive .cityTitle{opacity:calc(1 - var(--cut,0) - var(--ascent,0))}
-.immersive .cityNav{bottom:4svh}
-@media(min-height:620px){
-  .immersive #schedule{position:absolute;bottom:15svh}
-  .immersive #schedule h3{margin:8px 0;font-size:clamp(25px,4.8svh,50px)}
-  .immersive #schedule p{font-size:clamp(14px,1.9svh,18px);line-height:1.45}
-}
-@media(max-height:619px){
-  #timeline.immersive:not(.flatFlight) .flight:before{background:#0c0819;opacity:calc(.7 - var(--cut,0) * .65)}
-}
-/* Leave the lantern path down the centre of the mountain visible. */
-@media(min-width:960px) and (min-aspect-ratio: 4/3) and (min-height:620px){
-  #timeline.immersive[data-day="2"]:not(.flatFlight) #schedule{
-    left:5vw;width:min(32vw,480px);text-align:left;bottom:17svh;
-  }
-  #timeline.immersive[data-day="2"] #schedule p{margin:0}
-  #timeline.immersive[data-day="2"]:not(.flatFlight) .flight:before{
-    background:linear-gradient(0deg,#0c0819e8,transparent 42%),
-      radial-gradient(ellipse 49% 64% at 5% 77%,#0c0819f5,transparent);
-  }
 }
