@@ -326,11 +326,20 @@ main section#register{
 }
 
 /* Keep the street clear. Day summaries only appear at the bookends. */
-#timeline.immersive .flight{height:100svh;padding:0;--nav-space:max(12px,env(safe-area-inset-bottom))}
+#timeline.immersive .flight{
+  /* Keep the drawing buffer stable while mobile browser chrome retracts.
+     Only the controls and legibility gradient track the visible bottom. */
+  height:100vh;height:100lvh;padding:0;
+  --toolbar:0px;
+  --nav-space:calc(var(--toolbar) + max(12px,env(safe-area-inset-bottom)));
+}
+@supports (height:100dvh){
+  #timeline.immersive .flight{--toolbar:max(0px,100lvh - 100dvh)}
+}
 .immersive canvas{width:100%;height:100%}
 .immersive .streetSky{overflow:hidden}
 .immersive .flight:before{
-  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  content:"";position:absolute;inset:0 0 var(--toolbar);z-index:-1;pointer-events:none;
   background:linear-gradient(#0c081980,transparent 24%,transparent 72%,#0c0819f5);
 }
 .immersive .cityTitle{top:7svh;text-shadow:0 2px 8px var(--ink)}

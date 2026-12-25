@@ -8,6 +8,7 @@ import * as THREE from "three";
 const BLOCK_COUNT = 4608;
 const EMBER_FLOATS = 2250;
 const MAX_PIXELS = 2560 * 1440;
+const PHONE_PIXELS = 1080 * 2400;
 
 export function createCity(
   canvas: HTMLCanvasElement, models: ReturnType<typeof cityModels>,
@@ -52,6 +53,17 @@ export function createCity(
     mobile ? new THREE.MeshBasicMaterial() : new THREE.MeshLambertMaterial(),
     BLOCK_COUNT
   );
+  if (mobile) {
+    // Shade the repeated shop faces once instead of running lighting per pixel.
+    const normals = city.geometry.getAttribute("normal");
+    const colors = new Float32Array(normals.count * 3);
+    for (let i=0; i<normals.count; i++) {
+      const light = .86 + .24*normals.getY(i) - .13*normals.getZ(i);
+      colors.fill(light, i*3, i*3+3);
+    }
+    city.geometry.setAttribute("color",new THREE.BufferAttribute(colors,3));
+    city.material.vertexColors = true;
+  }
   const part = new THREE.Object3D();
   const shade = new THREE.Color();
   const frame = new THREE.Matrix4();
@@ -122,6 +134,14 @@ export function createCity(
     return new THREE.MeshBasicMaterial({map:texture});
   });
   const panel = new THREE.PlaneGeometry(.86,4.3);
+  // All 32 storefronts share four textures. Keep one draw per texture.
+  const storefronts = panels.map(material => {
+    const batch = new THREE.InstancedMesh(panel, material, 36);
+    batch.count = 0;
+    scene.add(batch);
+    return batch;
+  });
+  const signTransform = new THREE.Matrix4();
   block(0,-.14,-70,140,.26,220,0x323048);
   for (let row=0; row<18; row++) {
     const z = 8-row*7;
@@ -149,7 +169,7 @@ export function createCity(
         for(let j=-2;j<=2;j++) {
           const lit = !level || (j+row+level)%3!==0;
           block(side*5.965,y,z+j*1.23,.09,level?1.44:2.32,1.04,lit ? light : ink);
-          if (!mobile) block(side*5.87,y,z+j*1.23,.09,1.55,.045,ink);
+          block(side*5.87,y,z+j*1.23,.09,1.55,.045,ink);
           if (!level) block(side*5.28,2.22,z+j*1.23,.09,.64,1.17,index%2?0x9d293c:0x243659);
         }
         block(side*5.82,y+.26,z,.12,.08,6.84,ink);
@@ -160,10 +180,9 @@ export function createCity(
       block(side*8.3,floors*2.9+.55,z,2.5,1.2,2.4,ink);
       block(side*6.6,floors*2.9+1.2,z,.07,3,.07,ink);
       block(side*6.6,floors*2.9+2.2,z,1.8,.05,.05,ink);
-      const sign = new THREE.Mesh(panel,panels[index%4]);
-      sign.position.set(side*4.98,5.17,2.9).applyMatrix4(frame);
-      sign.quaternion.setFromRotationMatrix(frame);
-      scene.add(sign);
+      const batch = storefronts[index%4];
+      signTransform.makeTranslation(side*4.98,5.17,2.9).premultiply(frame);
+      batch.setMatrixAt(batch.count++,signTransform);
       block(side*5.32,7.28,z+2.8,1.6,.1,.12,ink);
       for(const offset of [-2,0,2]) {
         lanterns.push(...point.set(side*4.85,2.17,offset).applyMatrix4(frame).toArray());
@@ -320,9 +339,8 @@ export function createCity(
   let lastFov = -1;
   let lastAspect = -1;
   const maxSide = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number;
-  // Keep the drawing buffer stable during a gesture. Reallocating it mid-frame
-  // stalls some mobile GPUs and makes the lettering change sharpness.
-  const renderScale = .92;
+  // Match the device's pixel density up to a fixed pixel budget. Keep that
+  // buffer stable through toolbar changes and the whole scroll gesture.
   let pixelRatio = window.devicePixelRatio;
   let drawnJourney = -1;
   function updateSize() {
@@ -330,12 +348,11 @@ export function createCity(
     const height = canvas.clientHeight;
     if (!width || !height) return;
     pixelRatio = window.devicePixelRatio;
-    const nativeRatio = Math.min(
-      mobile ? Math.min(pixelRatio, 1) : pixelRatio,
-      Math.sqrt((mobile ? 540 * 960 : MAX_PIXELS) / (width * height)),
+    const ratio = Math.min(
+      pixelRatio,
+      Math.sqrt((mobile ? PHONE_PIXELS : MAX_PIXELS) / (width * height)),
       maxSide / Math.max(width, height)
     );
-    const ratio = renderScale * nativeRatio;
     const w = Math.round(width * ratio), h = Math.round(height * ratio);
     if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
     camera.aspect = width / height;
@@ -446,7 +463,7 @@ export function createCity(
     if (disposed) return;
     const model = await models.load(loader, "street-runner");
     if (disposed) return releaseMarket(model.scene);
-    const actor = streetRunner(model, mobile);
+    const actor = streetRunner(model, mobile, renderer.capabilities.maxTextureSize);
     renderer.initTexture(actor.signs);
     runner = actor;
     scene.add(actor.group);
@@ -471,6 +488,10 @@ export function createCity(
     }
     tower.position.set(13,0,-138);
     tower.rotation.y = -.19;
+    tower.traverse(node => {
+      node.updateMatrix();
+      node.matrixAutoUpdate = false;
+    });
     scene.add(tower);
     const cup = await models.load(loader, "shrine-cup");
     if (disposed) return releaseMarket(cup.scene);
@@ -563,6 +584,7 @@ export function createCity(
       city.geometry.dispose();
       city.material.dispose();
       panel.dispose();
+      for (const batch of storefronts) batch.dispose();
       for (const material of panels) {
         material.map?.dispose();
         material.dispose();

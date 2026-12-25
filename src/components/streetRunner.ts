@@ -7,17 +7,19 @@ import { encounterIndex, encounters } from "./encounters";
 const { smoothstep, clamp } = THREE.MathUtils;
 const colors = { Beam: "#66eaff", Punch: "#ffbd36", Kick: "#ff755d", Uppercut:"#ff93cf", Sweep:"#80f7be", Slam:"#c7a1ff" };
 
-function eventSign(mobile: boolean) {
+function eventSign(maxTextureSize: number) {
   const canvas = document.createElement("canvas");
   // One upload for the whole route. Only UV offsets change during a strike.
   const columns = 3, rows = Math.ceil(encounters.length / columns);
-  const size = mobile ? 384 : 640;
-  const width = size * .75, gutter = 4;
+  const gutter = 4;
+  const size = Math.min(896, Math.floor((maxTextureSize/rows - gutter*2)/4)*4);
+  const width = size * .75;
   canvas.width = columns * (width + gutter * 2);
   canvas.height = rows * (size + gutter * 2);
   const ctx = canvas.getContext("2d")!;
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
   texture.repeat.set(width / canvas.width, size / canvas.height);
   const fonts = getComputedStyle(document.documentElement);
   const display = fonts.getPropertyValue("--font-jakarta").trim() || "system-ui";
@@ -228,7 +230,7 @@ function fracture() {
   return { geometry, scatter, cracks };
 }
 
-export function streetRunner(model: GLTF, mobile: boolean) {
+export function streetRunner(model: GLTF, mobile: boolean, maxTextureSize = 4096) {
   const group = new THREE.Group();
   const hero = model.scene;
   const mixer = new THREE.AnimationMixer(hero);
@@ -251,12 +253,14 @@ export function streetRunner(model: GLTF, mobile: boolean) {
     material.emissive.setScalar(.35);
     material.roughness = 1;
   });
-  const sign = eventSign(mobile);
+  const sign = eventSign(maxTextureSize);
   const shards = fracture();
   const card = new THREE.Mesh(shards.geometry, new THREE.MeshBasicMaterial({
     map:sign.texture, transparent:true, depthWrite:false, side:THREE.DoubleSide, fog:false,
   }));
   card.frustumCulled = false;
+  card.material.forceSinglePass = true;
+  shards.cracks.material.forceSinglePass = true;
   card.add(shards.cracks);
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(1,32),
     new THREE.MeshBasicMaterial({color:0x0c061b, transparent:true, opacity:.55, depthWrite:false}));
