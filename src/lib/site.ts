@@ -4,7 +4,7 @@ export const site = {
   festName: "TECHZEST",
   edition: "2027",
   college: "MLCOE",
-  collegeFullName: "Mukunddas Lohia College of Engineering",
+  collegeFullName: "MES Mukunddas Lohia College of Engineering",
   collegeLogo: "/mlcoe-logo.webp",
   datesLabel: "12 & 13 Feb 2027",
   durationLabel: "Two days · Nine events",
