@@ -14,9 +14,9 @@ type Member = { role: string; focus: string; name?: string; photo?: string; link
 
 const committees: Member[] = [
   {
-    role: "Faculty Coordinator",
-    name: "Ketan Karandikar",
-    focus: "Faculty guidance and coordination with the college.",
+    role: "Faculty Coordinator & IIC Convener",
+    name: "Asst. Prof. Ketan V. Karandikar",
+    focus: "Faculty guidance & overall co-ordination of the event",
     photo: "/faculty-coordinator.jpg",
     linkedin: "https://www.linkedin.com/in/ketankarandikar/",
   },
