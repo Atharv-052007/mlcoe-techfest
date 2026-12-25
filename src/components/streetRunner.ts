@@ -1,125 +1,36 @@
+import { context2d, textureCanvas } from "./textureCanvas";
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { events } from "../lib/site";
+import { paintSigns, type SignAtlas, type WorkerSigns } from "./eventSigns";
 import { streetFrame } from "./streetRoute";
 import { encounterIndex, encounters } from "./encounters";
 
 const { smoothstep, clamp } = THREE.MathUtils;
 const colors = { Beam: "#66eaff", Punch: "#ffbd36", Kick: "#ff755d", Uppercut:"#ff93cf", Sweep:"#80f7be", Slam:"#c7a1ff" };
 
-function eventSign(maxTextureSize: number) {
-  const canvas = document.createElement("canvas");
-  // One upload for the whole route. Only UV offsets change during a strike.
-  const columns = 3, rows = Math.ceil(encounters.length / columns);
-  const gutter = 4;
-  const size = Math.min(896, Math.floor((maxTextureSize/rows - gutter*2)/4)*4);
-  const width = size * .75;
-  canvas.width = columns * (width + gutter * 2);
-  canvas.height = rows * (size + gutter * 2);
-  const ctx = canvas.getContext("2d")!;
-  const texture = new THREE.CanvasTexture(canvas);
+function eventSign(atlas: SignAtlas | WorkerSigns, maxTextureSize: number) {
+  let surface: HTMLCanvasElement | OffscreenCanvas;
+  if (typeof ImageBitmap !== "undefined" && atlas.canvas instanceof ImageBitmap) {
+    surface = new OffscreenCanvas(atlas.canvas.width,atlas.canvas.height);
+    context2d(surface).drawImage(atlas.canvas,0,0);
+    atlas.canvas.close();
+  } else {
+    surface = atlas.canvas as HTMLCanvasElement;
+  }
+  // The atlas is painted at a fixed 4k-friendly size on the main thread;
+  // shrink it uniformly on the rare device with a smaller texture limit.
+  // Tile offsets and repeats are fractions, so they stay valid.
+  const scale = Math.min(1,maxTextureSize/surface.width,maxTextureSize/surface.height);
+  if (scale < 1) {
+    const shrunk = new OffscreenCanvas(Math.round(surface.width*scale),Math.round(surface.height*scale));
+    context2d(shrunk).drawImage(surface,0,0,shrunk.width,shrunk.height);
+    surface = shrunk;
+  }
+  const texture = new THREE.CanvasTexture(surface);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
-  texture.repeat.set(width / canvas.width, size / canvas.height);
-  const fonts = getComputedStyle(document.documentElement);
-  const display = fonts.getPropertyValue("--font-jakarta").trim() || "system-ui";
-  const mono = fonts.getPropertyValue("--font-jetbrains").trim() || "monospace";
-  const tiles = encounters.map(({accent:color, icon, shape},index) => {
-    const left = (index % columns) * (width + gutter * 2) + gutter;
-    const top = Math.floor(index / columns) * (size + gutter * 2) + gutter;
-    ctx.setTransform(size/1024,0,0,size/1024,left,top);
-    const event = events[index];
-    const ink = "#0c0819", paper = "#efe8dc";
-
-    function rect(x:number,y:number,w:number,h:number,fill:string) {
-      ctx.fillStyle = fill;
-      ctx.fillRect(x,y,w,h);
-    }
-    function label(text:string,y:number,size:number,fill:string,x=384,width=652,font=display) {
-      ctx.textAlign = "center";
-      ctx.font = "700 "+size+"px "+font;
-      ctx.fillStyle = fill;
-      ctx.fillText(text,x,y,width);
-    }
-    function polygon(fill:string,...points:number[]) {
-      ctx.fillStyle=fill;
-      ctx.beginPath();
-      ctx.moveTo(points[0],points[1]);
-      for(let i=2;i<points.length;i+=2) ctx.lineTo(points[i],points[i+1]);
-      ctx.fill();
-    }
-    // Each silhouette has a solid foot at pavement level and a centre for contact.
-    const gold = "#f6bd33";
-    const number = String(index+1).padStart(2,"0");
-    function disc(x:number,y:number,r:number,fill:string) {
-      ctx.fillStyle=fill;
-      ctx.beginPath();
-      ctx.arc(x,y,r,0,Math.PI*2);
-      ctx.fill();
-    }
-    if (shape==="shield") {
-      rect(344,788,80,232,ink);
-      rect(354,788,12,232,color);
-      rect(210,986,348,38,ink);
-      polygon(ink,0,92,384,8,768,92,768,792,384,984,0,792);
-      polygon(color,20,110,384,30,748,110,748,777,384,958,20,777);
-      polygon(ink,42,219,726,219,726,654,42,654);
-      polygon(ink,172,813,596,813,384,920);
-      label(number,194,107,ink,242,200,mono);
-    } else if (shape==="flag") {
-      rect(35,0,54,1024,ink);
-      rect(4,982,205,42,ink);
-      rect(0,26,768,40,ink);
-      polygon(ink,74,62,754,62,754,962,414,854,74,962);
-      polygon(color,98,64,730,64,730,923,414,822,98,923);
-      polygon(ink,98,257,730,232,730,653,98,678);
-      for(let i=0;i<5;i++) rect(142+i*121,16,32,90,ink);
-      label(number,227,132,ink,245,240);
-    } else {
-      for(const x of [92,612]) rect(x,592,64,432,ink);
-      rect(44,975,680,49,ink);
-      polygon(ink,0,198,100,86,668,86,768,198,768,816,668,914,100,914,0,816);
-      polygon(color,20,205,110,106,658,106,748,205,748,806,658,894,110,894,20,806);
-      rect(42,230,684,424,ink);
-      for(let x=128;x<=640;x+=64) disc(x,854,12,ink);
-      label(number,211,99,ink,220,160);
-      for(let i=0;i<3;i++) polygon(ink,495+48*i,211,526+48*i,135,555+48*i,135,524+48*i,211);
-    }
-    ctx.save();
-    ctx.translate(shape==="flag" ? 505 : shape==="shield" ? 480 : 324,117);
-    ctx.scale(4,4);
-    ctx.strokeStyle=ink;
-    ctx.lineWidth=2;
-    ctx.lineJoin=ctx.lineCap="round";
-    ctx.stroke(new Path2D(icon));
-    ctx.restore();
-
-    const x=shape==="flag" ? 414 : 384;
-    // Balance the name across two lines rather than compressing a long last line.
-    const words=event.name.split(" ");
-    const breaks=words.slice(1).map((_,i)=>[
-      words.slice(0,i+1).join(" "),words.slice(i+1).join(" ")
-    ]);
-    const longest=(pair:string[])=>Math.max(...pair.map(word=>word.length));
-    const lines=event.name.length<=13 ? [event.name] :
-      breaks.sort((a,b)=>longest(a)-longest(b))[0] ?? [event.name];
-    label(event.branch,320,65,color,x,586);
-    lines.forEach((line,i)=>label(line,lines.length===1 ? 448 : 408+i*74,
-      lines.length===1 ? 100 : 76,paper,x,584));
-    rect(x-285,506,570,4,color);
-    rect(x-2,524,4,109,color);
-    const team=event.minTeam===event.maxTeam ? String(event.minTeam)
-      : event.minTeam+" to "+event.maxTeam;
-    label(event.maxTeam===1 ? "Entry" : "Team size",562,43,color,x-146,265);
-    label(event.maxTeam===1 ? "Solo" : team,628,65,paper,x-146,264);
-    label(event.id==="drone" ? "When" : "Duration",562,43,color,x+146,265);
-    label(event.duration,628,61,paper,x+146,264);
-    polygon(ink,x-278,681,x+299,663,x+275,785,x-300,801);
-    polygon(gold,x-265,693,x+283,675,x+262,773,x-284,789);
-    label(event.fee==="Fee TBA" ? "Fee pending" : event.fee,757,77,ink,x,515);
-    return new THREE.Vector2(left / canvas.width, 1 - (top + size) / canvas.height);
-  });
-  return { texture, tiles };
+  texture.repeat.set(atlas.width / surface.width, atlas.size / surface.height);
+  return { texture, tiles:atlas.tiles };
 }
 
 // The last shops end at station 118. Continue around the corner to the
@@ -230,7 +141,7 @@ function fracture() {
   return { geometry, scatter, cracks };
 }
 
-export function streetRunner(model: GLTF, mobile: boolean, maxTextureSize = 4096) {
+export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtlas | WorkerSigns) {
   const group = new THREE.Group();
   const hero = model.scene;
   const mixer = new THREE.AnimationMixer(hero);
@@ -253,7 +164,7 @@ export function streetRunner(model: GLTF, mobile: boolean, maxTextureSize = 4096
     material.emissive.setScalar(.35);
     material.roughness = 1;
   });
-  const sign = eventSign(maxTextureSize);
+  const sign = eventSign(atlas ?? paintSigns(maxTextureSize), maxTextureSize);
   const shards = fracture();
   const card = new THREE.Mesh(shards.geometry, new THREE.MeshBasicMaterial({
     map:sign.texture, transparent:true, depthWrite:false, side:THREE.DoubleSide, fog:false,
@@ -270,7 +181,7 @@ export function streetRunner(model: GLTF, mobile: boolean, maxTextureSize = 4096
     color,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,
   });
   const orb = new THREE.Mesh(new THREE.SphereGeometry(1,20,12), luminous(0xffffff));
-  const light = document.createElement("canvas");
+  const light = textureCanvas();
   light.width = light.height = 128;
   const pen = light.getContext("2d")!;
   const halo = pen.createRadialGradient(64,64,0,64,64,64);
@@ -314,8 +225,7 @@ export function streetRunner(model: GLTF, mobile: boolean, maxTextureSize = 4096
   const sparks = new THREE.InstancedMesh(new THREE.BoxGeometry(),luminous(0x9dfaff),24);
   sparks.frustumCulled = false;
   const lightPulse = new THREE.PointLight(0x52dfff,0,5,2);
-  group.add(...rings,sparks);
-  if (!mobile) group.add(lightPulse);
+  group.add(...rings,sparks,lightPulse);
   const ahead = new THREE.Vector3(), chase = new THREE.Vector3(), direction = new THREE.Vector3();
   const matrix = new THREE.Matrix4();
   const up = new THREE.Vector3(0,1,0);

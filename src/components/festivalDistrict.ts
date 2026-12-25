@@ -1,3 +1,4 @@
+import { textureCanvas } from "./textureCanvas";
 import { mountainRange } from "./mountainRange";
 import * as THREE from "three";
 import { streetFrame } from "./streetRoute";
@@ -51,7 +52,7 @@ export function staticStreetGroups(mesh: THREE.InstancedMesh, groupSize: number,
   };
 }
 
-export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMaterial[], mobile: boolean) {
+export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMaterial[]) {
   const district = new THREE.Group();
   scene.add(district);
   // A fixed seed keeps the neighbourhood identical on return visits.
@@ -73,11 +74,11 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
   }
 
   const wood = batch(new THREE.CylinderGeometry(.65,1,1,7), 480, true);
-  const crowns = batch(new THREE.IcosahedronGeometry(1,mobile ? 0 : 1), 720);
+  const crowns = batch(new THREE.IcosahedronGeometry(1,2), 720);
   // A notched five-petal silhouette with an apricot centre, shared by all trees.
   const flower = new THREE.BufferGeometry();
   const positions = [0,0,0], indices: number[] = [], colors = [1,.4,.035];
-  const outline = mobile ? [.38,1] : [.24,.8,1,.86,1,.8];
+  const outline = [.24,.8,1,.86,1,.8];
   const segments = 5 * outline.length;
   for(let i=0;i<segments;i++) {
     const angle = i*2*Math.PI/segments;
@@ -115,22 +116,22 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       // Keep the tree silhouette through the fog, but skip tiny distant flowers.
-      treeGroups.push(staticStreetGroups(mesh, [26, 25, 64][i], i===2 ? (mobile ? 24 : 42) : 92));
+      treeGroups.push(staticStreetGroups(mesh, [26, 25, 64][i], i===2 ? 42 : 92));
     });
   }).catch(error => {
     if (!controller.signal.aborted) console.warn("Tree geometry unavailable", error);
   });
 
-  const petalCount = mobile ? 36 : 105;
+  const petalCount = 105;
   const petals = batch(new THREE.SphereGeometry(1,5,3), petalCount);
   const seeds = Array.from({length:petalCount},()=>[random(),random(),random()]);
   for(let i=0;i<seeds.length;i++) place(petals,i%3 ? 0xffb5ce : 0xffe3e7);
   petals.frustumCulled = false;
 
-  const ridges = [mountainRange(0,mobile), mountainRange(1,mobile)];
+  const ridges = [mountainRange(0), mountainRange(1)];
   district.add(...ridges);
   // Distant apartment blocks use a shared window texture on all four sides.
-  const facade = document.createElement("canvas");
+  const facade = textureCanvas();
   facade.width = 128;
   facade.height = 512;
   const ctx = facade.getContext("2d")!;
@@ -155,7 +156,7 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
   towers.material.map = facadeMap;
   const rooftop = batch(new THREE.BoxGeometry(),1500);
   part.rotation.set(0,0,0);
-  for(let i=0;i<330;i+=mobile ? 2 : 1) {
+  for(let i=0;i<330;i++) {
     const x = (i%18)*9.7-76+random()*1.5, z = -Math.floor(i/18)*9.5+20+random()*2;
     if ((x>-27 && x<40 && z>-122) || Math.hypot(x-13,z+138)<35) continue;
     const h = 14+random()**2*28, w=4+random()*4;
@@ -180,7 +181,7 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
 
   // Diffuse pools of reflected colour taper away from the shopfronts.
   const glints = batch(new THREE.PlaneGeometry(), 64);
-  const reflection = document.createElement("canvas");
+  const reflection = textureCanvas();
   reflection.width = reflection.height = 128;
   const pen = reflection.getContext("2d")!;
   const wash = pen.createRadialGradient(64,64,0,64,64,64);
@@ -194,7 +195,7 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
   glints.material.transparent = true;
   glints.material.depthWrite = false;
   glints.material.blending = THREE.AdditiveBlending;
-  for(let row=0;!mobile && row<17;row++) {
+  for(let row=0;row<17;row++) {
     if(row===6 || row===7) continue;
     for(const side of [-1,1]) {
       const neon = [0xff315e,0x4694ff,0xffac39,0xb649ff][(row*3+(side===1?2:0))%4];
@@ -234,8 +235,7 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
       });
       ridges.forEach((r,i)=>r.material.color.lerpColors(daylight[i],moonlight[i],night));
       crowns.material.color.setRGB(1-night*.22,1-night*.35,1-night*.12);
-      // The page already has a lightweight falling-petal layer on phones.
-      petals.visible = !mobile && rise < .38;
+      petals.visible = rise < .38;
       if(!petals.visible) return;
       seeds.forEach(([a,b,c],i)=>{
         streetFrame(distance+1+c*22,frame);

@@ -4,8 +4,10 @@ type Model = "street-runner" | "avenue" | "lantern-tower" | "shrine-cup";
 
 // Keep the original GLBs. Share each in-flight download with the decoder,
 // without importing Three.js or creating a WebGL context on the first screen.
-export function cityModels() {
-  const mobile = matchMedia("(pointer: coarse), (max-width: 760px)").matches;
+// A render worker has no matchMedia, so the main thread passes its result in.
+export function cityModels(mobileOverride?: boolean) {
+  const mobile = mobileOverride ?? (typeof matchMedia !== "undefined" &&
+    matchMedia("(pointer: coarse), (max-width: 760px)").matches);
   const controller = new AbortController();
   const { signal } = controller;
   const downloads = new Map<Model, Promise<ArrayBuffer | null>>();
@@ -22,7 +24,7 @@ export function cityModels() {
 
   let decoding = false;
   async function preload() {
-    await Promise.all([prepare("street-runner"), mobile ? null : prepare("avenue")]);
+    await Promise.all([prepare("street-runner"), prepare("avenue")]);
     if (!signal.aborted && !decoding) void prepare("lantern-tower");
   }
 

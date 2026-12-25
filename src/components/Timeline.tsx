@@ -5,7 +5,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { events, milestones } from "@/lib/site";
 import { getLenisInstance } from "@/lib/scroll";
 import { cityModels } from "./cityModels";
-import type { createCity } from "./city";
 import Sakura from "./Sakura";
 import { encounterIndex, encounters } from "./encounters";
 
@@ -17,6 +16,16 @@ const streetLength = 114 - firstStop;
 const stopPositions = [0, ...encounters.map(({hit}) =>
   opening + (hit - 1 - firstStop) / streetLength * (streetEnd - opening)
 ), 1];
+
+// One handle for both render paths: the main-thread renderer and the
+// OffscreenCanvas worker. The worker only receives these four calls.
+type CityHandle = {
+  move: (value: number, ascent?: number, runProgress?: number) => void;
+  setNight: (value: number) => void;
+  updateSize: (width: number, height: number, pixelRatio: number) => void;
+  setActive: (active: boolean) => void;
+  dispose: () => void;
+};
 
 export default function Timeline() {
   const area = useRef<HTMLElement>(null);
@@ -30,7 +39,13 @@ export default function Timeline() {
     const canvas = view.current;
     if (!section || !canvas) return;
     const query = matchMedia("(prefers-reduced-motion: no-preference)");
-    let city: ReturnType<typeof createCity>;
+    let city: CityHandle | undefined;
+    let worker: Worker | undefined;
+    let workerMode = false;
+    let canvasTransferred = false;
+    let driverFrame = 0;
+    let driverActive = false;
+    let canvasVisible = false;
     let models: ReturnType<typeof cityModels> | undefined;
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     function preload() {
@@ -68,6 +83,61 @@ export default function Timeline() {
     const sectionEl = section;
     const canvasEl = canvas;
     const flight = canvas.parentElement!;
+
+    // The worker cannot read scroll, layout or visibility, so the main thread
+    // drives it: a rAF loop samples scroll and posts the playhead, a resize
+    // observer posts the surface size, and intersection/visibility toggles
+    // the worker loop. The main-thread fallback uses size/active directly
+    // and keeps sampling scroll from its own draw loop, as before.
+    function sendSize() {
+      const width = flight.clientWidth, height = flight.clientHeight;
+      if (width && height) city?.updateSize(width, height, window.devicePixelRatio);
+    }
+    function driverTick(now: number) {
+      driverFrame = 0;
+      if (!driverActive) return;
+      update(now);
+      if (driverActive) driverFrame = requestAnimationFrame(driverTick);
+    }
+    function startDriver() {
+      if (!workerMode || driverActive) return;
+      driverActive = true;
+      driverFrame = requestAnimationFrame(driverTick);
+    }
+    function stopDriver() {
+      driverActive = false;
+      if (driverFrame) {
+        cancelAnimationFrame(driverFrame);
+        driverFrame = 0;
+      }
+    }
+    function syncActive() {
+      const active = canvasVisible && !document.hidden;
+      city?.setActive(active);
+      if (active) startDriver();
+      else stopDriver();
+    }
+    const activeObserver = new IntersectionObserver(([entry]) => {
+      canvasVisible = !!entry?.isIntersecting;
+      syncActive();
+    });
+    activeObserver.observe(canvasEl);
+    const canvasSize = new ResizeObserver(sendSize);
+    canvasSize.observe(flight);
+    document.addEventListener("visibilitychange", syncActive);
+    function failWorker(version: number) {
+      if (cancelled || version !== setupVersion || !workerMode) return;
+      workerMode = false;
+      stopDriver();
+      try { worker?.terminate(); } catch { /* already gone */ }
+      worker = undefined;
+      city = undefined;
+      loading = false;
+      ready = true;
+      sectionEl.classList.add("flatFlight");
+      lastProgress = -1;
+      update();
+    }
 
     function smooth(v: number) {
       const x = Math.max(0, Math.min(1, v));
@@ -169,12 +239,87 @@ export default function Timeline() {
         loading = true;
         approachObserver.disconnect();
         const version = setupVersion;
+        const activeModels = models;
         try {
-          const { createCity } = await import("./city");
-          if (cancelled || version !== setupVersion || !query.matches) return;
-          city = createCity(canvasEl, models, update);
+          // Once a canvas is transferred to a worker it can never host a
+          // main-thread context again, so a re-setup stays on the flat
+          // fallback instead of trying (and failing) to reuse it.
+          if (!canvasTransferred) {
+            const { paintSigns } = await import("./eventSigns");
+            if (cancelled || version !== setupVersion || !query.matches) return;
+            // Paint the signs with the real webfonts when they are ready;
+            // never wait on them for long.
+            try {
+              await Promise.race([
+                document.fonts.ready,
+                new Promise(resolve => setTimeout(resolve, 1200)),
+              ]);
+            } catch { /* fall back to the painted fallback fonts */ }
+            if (cancelled || version !== setupVersion || !query.matches) return;
+            const atlas = paintSigns(4096);
+            const useWorker = typeof Worker !== "undefined" &&
+              typeof OffscreenCanvas !== "undefined" &&
+              "transferControlToOffscreen" in HTMLCanvasElement.prototype;
+            if (useWorker) {
+              const bitmap = await createImageBitmap(atlas.canvas);
+              if (cancelled || version !== setupVersion || !query.matches) {
+                bitmap.close();
+                return;
+              }
+              const offscreen = canvasEl.transferControlToOffscreen();
+              canvasTransferred = true;
+              const instance = new Worker(new URL("./city.worker.ts", import.meta.url), { type: "module" });
+              worker = instance;
+              workerMode = true;
+              instance.onmessage = (event: MessageEvent<{ type: string; name?: string }>) => {
+                if (event.data.type === "error" && event.data.name === "street-runner") {
+                  sectionEl.classList.add("noRunner");
+                } else if (event.data.type === "failed") {
+                  failWorker(version);
+                }
+              };
+              instance.onerror = () => failWorker(version);
+              city = {
+                move: (value, ascent = 0, runProgress = value) =>
+                  instance.postMessage({ type: "move", value, ascent, runProgress }),
+                setNight: value => instance.postMessage({ type: "night", value }),
+                updateSize: (width, height, pixelRatio) =>
+                  instance.postMessage({ type: "size", size: { width, height, pixelRatio } }),
+                setActive: active => instance.postMessage({ type: "active", active }),
+                dispose: () => {
+                  try { instance.postMessage({ type: "dispose" }); } catch { /* already gone */ }
+                  instance.terminate();
+                  if (worker === instance) worker = undefined;
+                },
+              };
+              instance.postMessage({
+                type: "init",
+                canvas: offscreen,
+                mobile: activeModels.mobile,
+                signs: { canvas: bitmap, tiles: atlas.tiles, width: atlas.width, size: atlas.size },
+                size: {
+                  width: flight.clientWidth,
+                  height: flight.clientHeight,
+                  pixelRatio: window.devicePixelRatio,
+                },
+                active: canvasVisible && !document.hidden,
+              }, [offscreen, bitmap]);
+            } else {
+              const { createCity } = await import("./city");
+              if (cancelled || version !== setupVersion || !query.matches) return;
+              city = createCity(canvasEl, activeModels, update, name => {
+                if (name === "street-runner") sectionEl.classList.add("noRunner");
+              }, atlas);
+            }
+          }
         } catch {
           if (cancelled || version !== setupVersion || !query.matches) return;
+          if (workerMode) {
+            workerMode = false;
+            stopDriver();
+            try { worker?.terminate(); } catch { /* already gone */ }
+            worker = undefined;
+          }
           city = undefined;
         }
         loading = false;
@@ -182,6 +327,8 @@ export default function Timeline() {
         ready = true;
         lastProgress = -1;
         sectionEl.classList.toggle("flatFlight", !city);
+        sendSize();
+        syncActive();
         update();
       },
       { rootMargin: `${Math.ceil(window.innerHeight * 2)}px 0px` }
@@ -195,10 +342,13 @@ export default function Timeline() {
         pendingFrame = 0;
       }
       window.removeEventListener("load", preload);
+      stopDriver();
       models?.dispose();
       models = undefined;
       city?.dispose();
       city = undefined;
+      workerMode = false;
+      worker = undefined;
       showEvent(-1);
       ready = false;
       loading = false;
@@ -245,15 +395,21 @@ export default function Timeline() {
         pendingFrame = 0;
       }
       approachObserver.disconnect();
+      activeObserver.disconnect();
+      canvasSize.disconnect();
+      document.removeEventListener("visibilitychange", syncActive);
       size.disconnect();
       query.removeEventListener("change", setup);
       window.removeEventListener("scroll", scheduleUpdate);
       ScrollTrigger.removeEventListener("refresh", remeasure);
       window.removeEventListener("load", preload);
+      stopDriver();
       models?.dispose();
       models = undefined;
       city?.dispose();
       city = undefined;
+      workerMode = false;
+      worker = undefined;
       section.classList.remove("immersive", "flatFlight", "noRunner");
     };
   }, []);

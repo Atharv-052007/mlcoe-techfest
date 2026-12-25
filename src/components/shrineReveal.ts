@@ -1,3 +1,4 @@
+import { textureCanvas } from "./textureCanvas";
 import * as THREE from "three";
 
 const { smoothstep } = THREE.MathUtils;
@@ -16,7 +17,7 @@ export function shrineReveal(cup: THREE.Group) {
     wood.scale.set(1.34,2.66,1);
     leaf.add(wood);
     // One textured lattice per door.
-    const tile = document.createElement("canvas");
+    const tile = textureCanvas();
     tile.width=192; tile.height=384;
     const pen = tile.getContext("2d")!;
     pen.fillStyle="#e8a644";
@@ -49,7 +50,7 @@ export function shrineReveal(cup: THREE.Group) {
   const opening = new THREE.Mesh(panel,new THREE.MeshBasicMaterial({color:0xffdf85}));
   opening.scale.set(2.65,2.65,1);
   opening.position.z=-.012;
-  const glowCanvas = document.createElement("canvas");
+  const glowCanvas = textureCanvas();
   glowCanvas.width=glowCanvas.height=256;
   const ctx = glowCanvas.getContext("2d")!;
   const glow = ctx.createRadialGradient(128,128,0,128,128,128);
