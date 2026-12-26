@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { skipLinkedIntro } from "./Opening";
 import { wordmarkEffects } from "./wordmarkEffects";
 import type { energy } from "./energy";
 
@@ -38,7 +39,7 @@ export function useMotion() {
       const waitingForOpening =
         Boolean(document.querySelector("[data-opening]")) &&
         document.documentElement.dataset.techzestEntered !== "true" &&
-        !location.hash &&
+        !skipLinkedIntro() &&
         window.scrollY <= 8;
 
       let bladesStarted = false;
@@ -85,7 +86,7 @@ export function useMotion() {
         clearProps: "opacity,transform",
       });
       intro.from(
-        ".facts, .actions",
+        ".facts",
         {
           y: 32,
           opacity: 0,
@@ -117,7 +118,7 @@ export function useMotion() {
         .to(motion, { progress: 1, duration: 1, ease: "none" }, 0)
         .to(".scene", { scale: 1.18, transformOrigin: "64% 26%", ease: "none", duration: 1 }, 0)
         .fromTo(
-          ".facts, .actions",
+          ".facts",
           { y: 0, autoAlpha: 1 },
           { y: 15, autoAlpha: 0, duration: 0.18, immediateRender: false },
           0.03
@@ -289,8 +290,21 @@ export function useMotion() {
         });
       });
 
+      const tape = document.querySelector<HTMLElement>(".tape");
+      const tapeObserver = new IntersectionObserver(([entry]) => {
+        tape?.toggleAttribute("data-offscreen", !entry.isIntersecting);
+      });
+      if (tape) tapeObserver.observe(tape);
+
+      // Closing one FAQ while opening another emits two toggle events.
+      // Batch the resulting layout measurements into one refresh.
+      let refreshFrame = 0;
       const refresh = () => {
-        if (!disposed) ScrollTrigger.refresh();
+        if (disposed || refreshFrame) return;
+        refreshFrame = requestAnimationFrame(() => {
+          refreshFrame = 0;
+          ScrollTrigger.refresh();
+        });
       };
       document.addEventListener("toggle", refresh, true);
       void document.fonts.ready.then(refresh);
@@ -302,6 +316,9 @@ export function useMotion() {
           bladesTimer = 0;
         }
         window.removeEventListener("techzest:enter", enter);
+        cancelAnimationFrame(refreshFrame);
+        tapeObserver.disconnect();
+        tape?.removeAttribute("data-offscreen");
         sparksObserver?.disconnect();
         trophyObserver?.disconnect();
         if (sparksEl) delete sparksEl.dataset.paused;

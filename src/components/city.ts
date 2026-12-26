@@ -4,14 +4,21 @@ import { textureCanvas } from "./textureCanvas";
 import type { cityModels } from "./cityModels";
 import { festivalDistrict, staticStreetGroups } from "./festivalDistrict";
 import { streetRunner } from "./streetRunner";
+import { castleFinale } from "./castleFinale";
 import { shrineReveal } from "./shrineReveal";
+import { detailSummitMountain } from "./summitMountain";
+import { detailSummitSurfaces, surfaceLibrary } from "./summitSurfaces";
+import { addSummitGrass } from "./summitGrass";
+import { addSummitDetails, buildGates } from "./summitDetails";
+import { streetDetails, textureStreet } from "./streetDetails";
+import { removeBakedGates, gateFrames } from "./streetGates";
 import { streetFrame, commuterTrain, railwayExtensions } from "./streetRoute";
 import * as THREE from "three";
 
 const BLOCK_COUNT = 4608;
 const EMBER_FLOATS = 2250;
-const MAX_PIXELS = 3840 * 2160;
-const PHONE_PIXELS = 1440 * 3200;
+const MAX_PIXELS = 2560 * 1440;
+const PHONE_PIXELS = 1080 * 1920;
 
 // Blender exports one mesh per material primitive, even under a single static
 // node. Re-baking primitives that share a material into one mesh (world
@@ -93,7 +100,7 @@ export function createCity(
   const { mobile } = models;
   const gl = canvas.getContext("webgl2", {
     alpha: true,
-    antialias: true,
+    antialias: false,
     powerPreference: "high-performance",
     stencil: false,
   }) as WebGL2RenderingContext | null;
@@ -102,7 +109,7 @@ export function createCity(
     canvas,
     context: gl,
     alpha: true,
-    antialias: true,
+    antialias: false,
     powerPreference: "high-performance",
     stencil: false,
   });
@@ -271,19 +278,6 @@ export function createCity(
       }
     }
   }
-  // Vermilion gateways frame the approach and the night market.
-  for(const z of [-9,-55,-72,-103]) {
-    align(z);
-    for(const side of [-1,1]) {
-      block(side*3.6,3.3,z,.43,6.6,.46,0xce3926,side*.045);
-      block(side*3.47,.55,z,.58,1.1,.6,ink);
-      block(side*3.85,6.88,z,2.6,.28,.85,ink,side*.12);
-    }
-    block(0,5.34,z,9,.26,.34,0xcf3521);
-    block(0,6.4,z,9.6,.4,.62,0xce3926);
-    block(0,6.72,z,7.8,.28,.85,ink);
-    block(0,5.88,z,.78,1.28,.72,0xffb638);
-  }
   // The railway crosses the avenue between two rows of shops.
   const bridgeZ = -37.5;
   align(bridgeZ);
@@ -322,6 +316,10 @@ export function createCity(
   city.updateMatrix();
   scene.add(city);
   const sprite = textureCanvas();
+  // Keep the same gates visible through the fallback-to-avenue swap.
+  const gates = buildGates(gateFrames.map(m => m.clone().scale(new THREE.Vector3(1.7, 1.75, 1.7))), "City gates");
+  const { mesh: fittings, planting } = streetDetails(models.mobile);
+  scene.add(gates, fittings, planting);
   sprite.width = sprite.height = 64;
   const ctx = sprite.getContext("2d")!;
   const halo = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -333,7 +331,7 @@ export function createCity(
   ctx.fillStyle = halo;
   ctx.fillRect(0, 0, 64, 64);
   const map = new THREE.CanvasTexture(sprite);
-  const shadeGeometry = new THREE.LatheGeometry(profile.map(([r,y]) => new THREE.Vector2(r,y)), 20);
+  const shadeGeometry = new THREE.LatheGeometry(profile.map(([r,y]) => new THREE.Vector2(r,y)), mobile ? 10 : 14);
   const tint = new THREE.Color();
   const colors = new Float32Array(shadeGeometry.attributes.position.count * 3);
   for (let i = 0; i < colors.length / 3; i++) {
@@ -380,15 +378,32 @@ export function createCity(
   );
   scene.add(embers);
   const district = festivalDistrict(scene, panels);
-  const cullBlocks = staticStreetGroups(city, 32, 92);
+  const cullFittings = staticStreetGroups(fittings, 24, models.mobile ? 35 : 55);
+  let cullBlocks: ReturnType<typeof staticStreetGroups> | undefined = staticStreetGroups(city, 32, 92);
+  function releaseFallback() {
+    if (!cullBlocks) return;
+    cullBlocks = undefined;
+    city.removeFromParent();
+    city.dispose();
+    city.geometry.dispose();
+    city.material.dispose();
+    train.removeFromParent();
+    train.dispose();
+    train.geometry.dispose();
+    train.material.dispose();
+  }
   const cullWires = staticStreetGroups(cables, 20, 92);
   const cullLanterns = staticStreetGroups(shades, 3, 64);
   const frustum = new THREE.Frustum();
   const projection = new THREE.Matrix4();
+  let culledJourney = NaN;
   scene.onBeforeRender = () => {
+    if (journey === culledJourney) return;
+    culledJourney = journey;
     // Three has updated the camera matrices and has yet to submit draws.
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    if (city.visible) cullBlocks(frustum,camera.position);
+    cullBlocks?.(frustum,camera.position);
+    cullFittings(frustum, camera.position);
     cullWires(frustum,camera.position);
     cullLanterns(frustum,camera.position);
     district.cull(frustum,camera.position);
@@ -404,17 +419,46 @@ export function createCity(
   let lastAspect = -1;
   const maxSide = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number;
   // Match the device's pixel density up to a fixed pixel budget. Keep that
-  // buffer stable through toolbar changes and the whole scroll gesture.
+  // buffer stable through toolbar changes. Sample sustained motion only:
+  // deliberately throttled idle frames are not evidence of GPU pressure.
   let drawnJourney = -1;
+  let baseWidth = 0, baseHeight = 0, quality = 1, reading = false;
+  let moving = false, samples = 0, elapsed = 0, fastWindows = 0;
+  function resizeBuffer() {
+    const scale = reading ? 1 : quality;
+    const w = Math.max(1,Math.round(baseWidth * scale));
+    const h = Math.max(1,Math.round(baseHeight * scale));
+    if (canvas.width !== w || canvas.height !== h) renderer.setSize(w,h,false);
+  }
+  function sampleBudget(dt: number, changed: boolean) {
+    if (changed && moving && dt > 0 && dt < 120) {
+      elapsed += dt;
+      if (++samples >= 36) {
+        const average = elapsed / samples;
+        fastWindows = average < 18 ? fastWindows + 1 : 0;
+        const next = average > 23 ? Math.max(.7, quality - .15)
+          : fastWindows >= 4 ? Math.min(1, quality + .15) : quality;
+        if (next !== quality) {
+          quality = next;
+          resizeBuffer();
+          fastWindows = 0;
+        }
+        samples = elapsed = 0;
+      }
+    }
+    moving = changed;
+  }
   function updateSize(width:number,height:number,pixelRatio:number) {
     if (!width || !height) return;
     const ratio = Math.min(
-      pixelRatio,
+      pixelRatio, mobile ? 2.4 : 2,
       Math.sqrt((mobile ? PHONE_PIXELS : MAX_PIXELS) / (width * height)),
       maxSide / Math.max(width, height)
     );
-    const w = Math.round(width * ratio), h = Math.round(height * ratio);
-    if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
+    baseWidth = width * ratio;
+    baseHeight = height * ratio;
+    resizeBuffer();
+    culledJourney = NaN;
     camera.aspect = width / height;
     drawnJourney = -1;
   }
@@ -423,14 +467,24 @@ export function createCity(
   let runner: ReturnType<typeof streetRunner> | undefined;
   let journey = 0;
   let sampled = -1;
-  let lastDraw = -Infinity;
+  let lastDraw = -Infinity, lastMotion = -Infinity;
   function draw(ms: number) {
     sampleScroll(ms);
     // Keep ambient motion while reading a ticket without running the GPU
     // at the phone's full refresh rate. Scroll frames always take priority.
     if (journey === drawnJourney) {
-      if (ms - lastDraw < 1000 / (mobile ? 10 : 30) - 1) return;
+      if (ms - lastDraw < 1000 / (mobile ? 10 : 20) - 1) return;
     }
+    const changed = journey !== drawnJourney;
+    if (changed) lastMotion = ms;
+    // Restore fine lettering after scrolling settles. Avoid resizing for brief
+    // pauses between wheel events and preserve the measured motion budget.
+    const settled = ms-lastMotion > 450;
+    if (reading !== settled) {
+      reading = settled;
+      resizeBuffer();
+    }
+    sampleBudget(ms-lastDraw, changed);
     drawnJourney = journey;
     lastDraw = ms;
     const t = ms * 0.0005;
@@ -471,7 +525,8 @@ export function createCity(
       train.visible = Math.abs(train.position.x) < 34;
     }
     if (runner) runner.update(camera, journey, !!reveal);
-    reveal?.update(journey,camera.aspect);
+    finale?.(journey,t);
+    reveal?.update(journey,camera.aspect,t);
     // Lift between the last gateway and the next span of utility lines.
     if (!runner && rise > 0) {
       camera.position.y += rise * 39;
@@ -481,16 +536,24 @@ export function createCity(
       camera.lookAt(target);
     }
     fog.density = .026 - .019 * rise;
-    if (tower) tower.visible = camera.position.z < -13 || rise > 0;
+    if (tower) {
+      tower.visible = camera.position.z < -13 || rise > 0;
+      // Keep the silhouette. Restore small details before the first stair.
+      const nearSummit = rise > 0 || camera.position.distanceToSquared(tower.position) < 74 * 74;
+      for (const detail of summitDetail) detail.visible = nearSummit;
+    }
     district.update(t, progress * 92, night, rise);
     embers.position.x = camera.position.x;
     embers.position.y = Math.sin(t);
     renderer.render(scene, camera);
   }
   let disposed = false;
+  const surface = surfaceLibrary();
   let market: THREE.Group | undefined;
   let tower: THREE.Group | undefined;
+  const summitDetail: THREE.Object3D[] = [];
   let reveal: ReturnType<typeof shrineReveal> | undefined;
+  let finale: ReturnType<typeof castleFinale> | undefined;
   // Compile hidden combat and shrine effects during the approach, before
   // they first appear. Rendering never waits for the warm-up to finish.
   function warmShaders(group: THREE.Group | THREE.Scene) {
@@ -510,6 +573,7 @@ export function createCity(
     const actor = streetRunner(model, renderer.capabilities.maxTextureSize, signsAtlas);
     renderer.initTexture(actor.signs);
     runner = actor;
+    culledJourney = NaN;
     scene.add(actor.group);
     warmShaders(scene);
   }).catch(error => {
@@ -522,6 +586,13 @@ export function createCity(
     const model = await models.load(loader, "lantern-tower");
     if (disposed) return releaseMarket(model.scene);
     tower = model.scene;
+    detailSummitMountain(tower);
+    detailSummitSurfaces(tower, surface);
+    addSummitDetails(tower, models.mobile);
+    addSummitGrass(tower, models.mobile);
+    for (const child of tower.children) {
+      if (child.name === "Summit blossoms" || child.name === "Summit grass") summitDetail.push(child);
+    }
     tower.position.set(13,0,-138);
     tower.rotation.y = -.19;
     tower.traverse(node => {
@@ -530,16 +601,19 @@ export function createCity(
     });
     // The tower has no animation tracks, so every primitive can merge by material.
     mergeStaticByMaterial(tower, new Set());
+    finale = castleFinale(tower, models.mobile);
     scene.add(tower);
     const cup = await models.load(loader, "shrine-cup");
     if (disposed) return releaseMarket(cup.scene);
     reveal = shrineReveal(cup.scene);
+    culledJourney = NaN;
     tower.add(reveal.stage);
     warmShaders(tower);
   }).catch(error => { if (!disposed) { onModelError("lantern-tower"); console.warn("Lantern tower or trophy unavailable", error); } });
   function releaseMarket(group: THREE.Group) {
     group.traverse(child => {
       if (!(child instanceof THREE.Mesh)) return;
+      if (child instanceof THREE.InstancedMesh) child.dispose();
       child.geometry.dispose();
       const materials = Array.isArray(child.material) ? child.material : [child.material];
       for (const material of materials) {
@@ -562,15 +636,18 @@ export function createCity(
     for (const clip of model.animations) mixer.clipAction(clip).play();
     const start = Math.min(...model.animations.flatMap(clip => clip.tracks.map(track => track.times[0])));
     const duration = Math.min(...model.animations.map(clip => clip.duration)) - start;
-    flight = { mixer, camera: source, start, duration };
     market = model.scene;
+    removeBakedGates(market);
     // Merge the static lanes by material and freeze their local matrices.
     // The train and camera nodes stay live for the mixer, as before.
     const animated = animatedNodes(market, model.animations);
     mergeStaticByMaterial(market, animated);
+    textureStreet(market, surface);
     freezeStatic(market, animated);
-    city.visible = train.visible = false;
+    flight = { mixer, camera: source, start, duration };
+    culledJourney = NaN;
     scene.add(market);
+    releaseFallback();
     warmShaders(market);
   }).catch(error => {
     if (!disposed) {
@@ -606,6 +683,7 @@ export function createCity(
       disposed = true;
       district.dispose();
       runner?.dispose();
+      reveal?.dispose();
       if (tower) releaseMarket(tower);
       if (market) {
         flight?.mixer.stopAllAction();
@@ -616,12 +694,16 @@ export function createCity(
       extensions.dispose();
       extensions.geometry.dispose();
       extensions.material.dispose();
-      train.dispose();
-      train.geometry.dispose();
-      train.material.dispose();
-      city.dispose();
-      city.geometry.dispose();
-      city.material.dispose();
+      releaseFallback();
+      planting.dispose();
+      planting.geometry.dispose();
+      planting.material.dispose();
+      fittings.dispose();
+      fittings.geometry.dispose();
+      fittings.material.dispose();
+      gates.dispose();
+      gates.geometry.dispose();
+      gates.material.dispose();
       panel.dispose();
       for (const batch of storefronts) batch.dispose();
       for (const material of panels) {

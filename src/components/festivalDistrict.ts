@@ -1,5 +1,6 @@
 import { textureCanvas } from "./textureCanvas";
 import { mountainRange } from "./mountainRange";
+import { sakuraFlowerGeometry } from "./sakuraFlower";
 import * as THREE from "three";
 import { streetFrame } from "./streetRoute";
 
@@ -76,29 +77,25 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
   const wood = batch(new THREE.CylinderGeometry(.65,1,1,7), 480, true);
   const crowns = batch(new THREE.IcosahedronGeometry(1,2), 720);
   // A notched five-petal silhouette with an apricot centre, shared by all trees.
-  const flower = new THREE.BufferGeometry();
-  const positions = [0,0,0], indices: number[] = [], colors = [1,.4,.035];
-  const outline = [.24,.8,1,.86,1,.8];
-  const segments = 5 * outline.length;
-  for(let i=0;i<segments;i++) {
-    const angle = i*2*Math.PI/segments;
-    const radius = outline[i%outline.length];
-    positions.push(radius*Math.cos(angle),radius*Math.sin(angle),radius*.14);
-    colors.push(1,1,1);
-    indices.push(0,i+1,(i+1)%segments+1);
-  }
-  flower.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
-  flower.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
-  flower.setIndex(indices);
-  const blossoms = batch(flower, 3900);
+  const blossoms = batch(sakuraFlowerGeometry(), 3900);
   blossoms.material.vertexColors = true;
   blossoms.material.side = THREE.DoubleSide;
   // Baked in tools/sakura.cjs against the street and neighbouring crowns.
   const treeGroups: ReturnType<typeof staticStreetGroups>[] = [];
   const controller = new AbortController();
-  void fetch("/sakura.bin", { signal: controller.signal }).then(async response => {
+  async function readTrees(cache: RequestCache) {
+    const response = await fetch("/sakura.bin", { signal: controller.signal, cache });
     if (!response.ok) throw new Error(response.statusText);
     const values = new Float32Array(await response.arrayBuffer());
+    if (values.length < 3 || values.length !== 3 + 17 * (values[0]+values[1]+values[2])) {
+      throw new Error("Incomplete sakura data");
+    }
+    return values;
+  }
+  void readTrees("default").catch(() => {
+    controller.signal.throwIfAborted();
+    return readTrees("reload");
+  }).then(values => {
     if (controller.signal.aborted) return;
     const trees = [wood, crowns, blossoms];
     const counts = values.subarray(0, trees.length);
@@ -125,6 +122,9 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
   const petalCount = 105;
   const petals = batch(new THREE.SphereGeometry(1,5,3), petalCount);
   const seeds = Array.from({length:petalCount},()=>[random(),random(),random()]);
+  const petalFrames = seeds.map(() => new THREE.Matrix4());
+  petals.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  let petalDistance = NaN;
   for(let i=0;i<seeds.length;i++) place(petals,i%3 ? 0xffb5ce : 0xffe3e7);
   petals.frustumCulled = false;
 
@@ -237,9 +237,12 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
       crowns.material.color.setRGB(1-night*.22,1-night*.35,1-night*.12);
       petals.visible = rise < .38;
       if(!petals.visible) return;
+      if (distance !== petalDistance) {
+        seeds.forEach((seed,i)=>streetFrame(distance+1+seed[2]*22,petalFrames[i]));
+        petalDistance = distance;
+      }
       seeds.forEach(([a,b,c],i)=>{
-        streetFrame(distance+1+c*22,frame);
-        part.position.set((a-.5)*8+Math.sin(t+b*20),6*(1-(b+t*.21)%1),0).applyMatrix4(frame);
+        part.position.set((a-.5)*8+Math.sin(t+b*20),6*(1-(b+t*.21)%1),0).applyMatrix4(petalFrames[i]);
         part.rotation.set(t*3+b*7,a*8,t*2+c*5);
         part.scale.set(.054,.012,.028);
         part.updateMatrix();

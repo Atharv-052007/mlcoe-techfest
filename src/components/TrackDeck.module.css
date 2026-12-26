@@ -1465,7 +1465,8 @@
   visibility: hidden;
   opacity: 0;
   transform: translateY(10px);
-  transition: opacity .18s, transform .22s;
+  /* Keep the link out of hit testing during the hover reveal delay. */
+  transition: visibility 0s, opacity .18s, transform .22s;
 }
 
 .card[data-revealed="true"] .register,

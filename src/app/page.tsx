@@ -10,6 +10,7 @@ import Opening from "@/components/Opening";
 import TrackDeck from "@/components/TrackDeck";
 import Eagle from "@/components/Eagle";
 import Timeline from "@/components/Timeline";
+import { useRegistrationIntent } from "@/components/useRegistrationIntent";
 import { useMotion } from "@/components/useMotion";
 import { useState, type CSSProperties } from "react";
 import { eventCount, site } from "@/lib/site";
@@ -36,6 +37,7 @@ function Star() {
 
 export default function Home() {
   useMotion();
+  useRegistrationIntent();
   const [menu, toggle] = useState(false);
   const { navigate } = usePageTransition();
   const openCommittees = (event: { preventDefault: () => void }) => {
@@ -58,7 +60,7 @@ export default function Home() {
         {navItems.map(({label, href})=><a key={label} href={href} onClick={()=>toggle(false)}>{label}</a>)}
         <Link href="/committees" onNavigate={openCommittees}>Committees</Link>
       </nav>
-      <button type="button" className="cta" onClick={openRegister}>Register <span aria-hidden="true">&rarr;</span></button>
+      <a className="cta" href="#events" onClick={() => toggle(false)}>Register <span aria-hidden="true">&rarr;</span></a>
       <button type="button" className="menu" aria-controls="navigation" aria-expanded={menu} aria-label="Toggle navigation" onClick={()=>toggle(!menu)}>{menu?"×":"☰"}</button>
     </header>
     <main id="top">
@@ -69,7 +71,7 @@ export default function Home() {
       </div>
       
       <div key="veil" className="veil" aria-hidden="true"/>
-      <a key="descend" className="descend" href="#events">Scroll to explore <span aria-hidden="true">↓</span></a>
+      <a key="descend" className="descend" href="#events"><span aria-hidden="true"/>Scroll to explore</a>
       <canvas key="blades" className="blades" aria-hidden="true"/>
       <canvas key="energy" className="energy" aria-hidden="true" />
       <HeroSeal key="seal" />
@@ -84,7 +86,6 @@ export default function Home() {
           <b aria-hidden="true"/>
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>{site.collegeFullName}
         </div>
-        <div className="actions"><a className="cta" href="#events">Explore events <span aria-hidden="true">&darr;</span></a><button type="button" className="actionLink" onClick={openRegister}>Register now <span aria-hidden="true">&rarr;</span></button></div>
       </div>
     </section></div>
     <div className="tape">{tapeCopies.map(i=><div key={i} aria-hidden={i!==0}><Star/>2 Days<Star/>{eventCount} Events<Star/>MLCOE TechZest<Star/>{site.datesLabel}</div>)}</div>

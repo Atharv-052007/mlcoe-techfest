@@ -5,7 +5,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { events, milestones } from "@/lib/site";
 import { getLenisInstance } from "@/lib/scroll";
 import { cityModels } from "./cityModels";
-import Sakura from "./Sakura";
 import { encounterIndex, encounters } from "./encounters";
 
 // Reserve a readable opening before the first sign, then follow the street.
@@ -33,6 +32,9 @@ export default function Timeline() {
   const activeRef = useRef(0);
   const chapter = useRef(0);
   const [active, setActive] = useState(0);
+  // Transferred canvases cannot be reclaimed. A fresh React-owned canvas
+  // lets us retry WebGL on the main thread without reloading the page.
+  const [rendererAttempt, setRendererAttempt] = useState(0);
 
   useEffect(() => {
     const section = area.current;
@@ -48,8 +50,12 @@ export default function Timeline() {
     let canvasVisible = false;
     let models: ReturnType<typeof cityModels> | undefined;
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    const useWorker = rendererAttempt === 0 && typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined" &&
+      typeof createImageBitmap !== "undefined" && "transferControlToOffscreen" in HTMLCanvasElement.prototype;
     function preload() {
-      if (!connection?.saveData && !loading && !ready) void models?.preload();
+      // The worker owns its own download cache. Don't retain a second set of
+      // GLB buffers on the main thread for the entire lifetime of the page.
+      if (!useWorker && !connection?.saveData && !loading && !ready) void models?.preload();
     }
     let ready = false;
     let loading = false;
@@ -58,8 +64,8 @@ export default function Timeline() {
     const touch = matchMedia("(pointer: coarse)");
     let lastProgress = -1;
     let lastFrame = 0;
-    let lastSeal = "";
     const nav = section.querySelector<HTMLElement>(".cityNav");
+    const ending = section.querySelector<HTMLElement>(".castleEnding");
     const fallback = section.querySelector<HTMLElement>(".routeFallback");
     let shown = -1;
     function showEvent(index: number) {
@@ -75,7 +81,6 @@ export default function Timeline() {
     let lastPhase = "";
     let lastAscent = "";
     let lastNight = "";
-    let lastTravel = "";
     let sectionTop = 0;
     let scrollRange = 1;
     let pendingFrame = 0;
@@ -97,7 +102,10 @@ export default function Timeline() {
       driverFrame = 0;
       if (!driverActive) return;
       update(now);
-      if (driverActive) driverFrame = requestAnimationFrame(driverTick);
+      const target = Math.max(0, Math.min(scrollRange, window.scrollY - sectionTop));
+      if (driverActive && ready && Math.abs(target - lastProgress * scrollRange) > .001) {
+        driverFrame = requestAnimationFrame(driverTick);
+      }
     }
     function startDriver() {
       if (!workerMode || driverActive) return;
@@ -125,8 +133,10 @@ export default function Timeline() {
     const canvasSize = new ResizeObserver(sendSize);
     canvasSize.observe(flight);
     document.addEventListener("visibilitychange", syncActive);
+    let watchdog = 0;
     function failWorker(version: number) {
       if (cancelled || version !== setupVersion || !workerMode) return;
+      window.clearTimeout(watchdog);
       workerMode = false;
       stopDriver();
       try { worker?.terminate(); } catch { /* already gone */ }
@@ -134,9 +144,7 @@ export default function Timeline() {
       city = undefined;
       loading = false;
       ready = true;
-      sectionEl.classList.add("flatFlight");
-      lastProgress = -1;
-      update();
+      setRendererAttempt(1);
     }
 
     function smooth(v: number) {
@@ -161,6 +169,7 @@ export default function Timeline() {
       if (city && touch.matches && lastProgress >= 0 && gap < 0.15 && gap * scrollRange > 0.1) {
         const dt = Math.max(0, now - lastFrame);
         p = target + (lastProgress - target) * Math.exp(-dt / 26);
+        if (Math.abs(target-p)*scrollRange <= .1) p = target;
       }
       lastFrame = now;
       if (p === lastProgress) return;
@@ -168,7 +177,12 @@ export default function Timeline() {
       const route = (p-opening)/(streetEnd-opening);
       const journey = p < opening ? (firstStop-4)*p/(opening*167)
         : route <= 1 ? (firstStop-4+route*streetLength)/167
-        : 110/167 + (p-streetEnd)*(.34/.16);
+        : p < .89 ? 110/167 + (p-streetEnd)*(1-110/167)/.13
+        : 1 + (p-.89)*(.168/.11);
+      const cinematic = !!city && !sectionEl.classList.contains("noRunner");
+      sectionEl.toggleAttribute("data-finale",cinematic && journey>.968);
+      const hideEnding = !cinematic || journey<1.14;
+      if (ending && ending.hidden !== hideEnding) ending.hidden = hideEnding;
       const distance = 4 + journey*167;
       const step = p < opening ? 0 : encounterIndex(distance) + 1;
       chapter.current = step;
@@ -178,17 +192,10 @@ export default function Timeline() {
       const nightBlend = smooth((p - 0.32) / 0.36);
       if (city) {
         city.move(travel, ascent, journey);
-        city.setNight(nightBlend);
-      } else {
-        const nextTravel = String(Math.round(travel * 1000) / 1000);
-        if (nextTravel !== lastTravel) {
-          lastTravel = nextTravel;
-          sectionEl.style.setProperty("--travel", nextTravel);
-        }
-        const nextNight = `${Math.round(nightBlend * -186 * 10) / 10}deg`;
-        if (nextNight !== lastNight) {
-          lastNight = nextNight;
-          sectionEl.style.setProperty("--night", nextNight);
+        const phaseKey = nightBlend.toFixed(4);
+        if (lastNight !== phaseKey) {
+          lastNight = phaseKey;
+          city.setNight(nightBlend);
         }
       }
       const nextActive = step === stopPositions.length-1 ? 1 : 0;
@@ -196,20 +203,14 @@ export default function Timeline() {
         activeRef.current = nextActive;
         setActive(nextActive);
       }
-      const sealRaw = city ? 0 : smooth((p - 0.43) / 0.06) - smooth((p - 0.51) / 0.06);
-      const nextSeal = String(Math.round(sealRaw * 1000) / 1000);
-      if (nextSeal !== lastSeal) {
-        lastSeal = nextSeal;
-        sectionEl.toggleAttribute("data-gate-open", nextSeal !== "0");
-        sectionEl.style.setProperty("--seal", nextSeal);
-      }
       // Keep per-frame changes local to the two moving elements.
       nav?.style.setProperty("--progress", p.toFixed(4));
-      if (clouds && city) clouds.style.transform = `translateX(${(p * 4).toFixed(3)}%)`;
+      if (!city) return;
+      if (clouds) clouds.style.transform = `translateX(${(p * 4 + smooth((journey-1.07)/.09)*22).toFixed(3)}%)`;
       const phase = nightBlend.toFixed(3);
       if (phase !== lastPhase) {
         lastPhase = phase;
-        (city ? sky : sectionEl)?.style.setProperty("--gate-phase", phase);
+        sky?.style.setProperty("--gate-phase", phase);
       }
       const height = ascent.toFixed(3);
       if (height !== lastAscent) {
@@ -219,9 +220,10 @@ export default function Timeline() {
     }
 
     function scheduleUpdate() {
-      // The 3D loop samples scroll immediately before drawing. Only the CSS
-      // fallback needs a separate animation frame.
-      if (!ready || city || pendingFrame) return;
+      // The worker only needs a fresh playhead during scrolling or touch settling.
+      if (!ready) return;
+      if (workerMode && driverActive && !driverFrame) driverFrame = requestAnimationFrame(driverTick);
+      if (city || pendingFrame) return;
       pendingFrame = requestAnimationFrame(update);
     }
 
@@ -241,10 +243,10 @@ export default function Timeline() {
         const version = setupVersion;
         const activeModels = models;
         try {
-          // Once a canvas is transferred to a worker it can never host a
-          // main-thread context again, so a re-setup stays on the flat
-          // fallback instead of trying (and failing) to reuse it.
-          if (!canvasTransferred) {
+          if (canvasTransferred) {
+            setRendererAttempt(1);
+            return;
+          } else {
             const { paintSigns } = await import("./eventSigns");
             if (cancelled || version !== setupVersion || !query.matches) return;
             // Paint the signs with the real webfonts when they are ready;
@@ -257,9 +259,6 @@ export default function Timeline() {
             } catch { /* fall back to the painted fallback fonts */ }
             if (cancelled || version !== setupVersion || !query.matches) return;
             const atlas = paintSigns(4096);
-            const useWorker = typeof Worker !== "undefined" &&
-              typeof OffscreenCanvas !== "undefined" &&
-              "transferControlToOffscreen" in HTMLCanvasElement.prototype;
             if (useWorker) {
               const bitmap = await createImageBitmap(atlas.canvas);
               if (cancelled || version !== setupVersion || !query.matches) {
@@ -271,10 +270,11 @@ export default function Timeline() {
               const instance = new Worker(new URL("./city.worker.ts", import.meta.url), { type: "module" });
               worker = instance;
               workerMode = true;
+              watchdog = window.setTimeout(() => failWorker(version), 12000);
               instance.onmessage = (event: MessageEvent<{ type: string; name?: string }>) => {
-                if (event.data.type === "error" && event.data.name === "street-runner") {
-                  sectionEl.classList.add("noRunner");
-                } else if (event.data.type === "failed") {
+                if (cancelled || version !== setupVersion || worker !== instance) return;
+                if (event.data.type === "ready") window.clearTimeout(watchdog);
+                if (event.data.type === "failed" || (event.data.type === "error" && event.data.name === "street-runner")) {
                   failWorker(version);
                 }
               };
@@ -312,13 +312,12 @@ export default function Timeline() {
               }, atlas);
             }
           }
-        } catch {
+        } catch (error) {
           if (cancelled || version !== setupVersion || !query.matches) return;
-          if (workerMode) {
-            workerMode = false;
-            stopDriver();
-            try { worker?.terminate(); } catch { /* already gone */ }
-            worker = undefined;
+          console.warn("Timeline initialization failed", error);
+          if (useWorker) {
+            setRendererAttempt(1);
+            return;
           }
           city = undefined;
         }
@@ -335,6 +334,7 @@ export default function Timeline() {
     );
 
     function setup() {
+      window.clearTimeout(watchdog);
       setupVersion++;
       approachObserver.disconnect();
       if (pendingFrame) {
@@ -354,19 +354,14 @@ export default function Timeline() {
       loading = false;
       sectionEl.classList.remove("flatFlight","noRunner");
       lastProgress = -1;
-      lastSeal = "0";
       lastPhase = lastAscent = "";
       lastNight = "";
-      lastTravel = "";
-      sectionEl.style.setProperty("--seal", "0");
-      sectionEl.removeAttribute("data-gate-open");
-      sectionEl.style.removeProperty("--gate-phase");
+      sectionEl.removeAttribute("data-finale");
+      if (ending) ending.hidden=true;
       sky?.style.removeProperty("--gate-phase");
       sky?.style.removeProperty("--ascent");
       nav?.style.removeProperty("--progress");
       clouds?.style.removeProperty("transform");
-      sectionEl.style.removeProperty("--night");
-      sectionEl.style.removeProperty("--travel");
       sectionEl.classList.toggle("immersive", query.matches);
       if (query.matches) {
         models = cityModels();
@@ -389,6 +384,7 @@ export default function Timeline() {
 
     return () => {
       cancelled = true;
+      window.clearTimeout(watchdog);
       setupVersion++;
       if (pendingFrame) {
         cancelAnimationFrame(pendingFrame);
@@ -412,15 +408,15 @@ export default function Timeline() {
       worker = undefined;
       section.classList.remove("immersive", "flatFlight", "noRunner");
     };
-  }, []);
+  }, [rendererAttempt]);
 
-  function jump(i: number) {
+  function jump(i: number, showDay = false) {
     const section = area.current;
     const canvas = view.current;
     if (!section || !canvas) return;
     const rect = section.getBoundingClientRect();
     const position = stopPositions[Math.max(0, Math.min(stopPositions.length-1,i))];
-    const top = window.scrollY + rect.top + (rect.height - canvas.parentElement!.clientHeight) * position;
+    const top = window.scrollY + rect.top + (rect.height - canvas.parentElement!.clientHeight) * (showDay ? streetEnd + .01 : position);
     const lenis = getLenisInstance();
     if (lenis) lenis.scrollTo(top, { duration: .65 });
     else window.scrollTo({ top, behavior: "smooth" });
@@ -439,25 +435,8 @@ export default function Timeline() {
           <path fill="#ffcfb6" opacity=".42" d="M40 81 Q126 78 162 69 L191 74 237 71 319 82Z M647 130 L738 119 770 125 839 128Z"/>
         </svg>
       </div>
-      <canvas ref={view} aria-hidden="true"/>
+      <canvas key={rendererAttempt} ref={view} aria-hidden="true"/>
       <div className="routeFallback" />
-      <div className="gatePulse" aria-hidden="true">
-        <Sakura portal/>
-        <svg className="gateBurst" viewBox="-100 -100 200 200" fill="currentColor">
-          {Array.from({length: 12}, (_, i) => (
-            <g key={i} transform={`rotate(${i * 30})`}>
-              <path opacity=".65" d="M85 0 182 -1 221 0 182 1Z M102 9 161 13 161 15Z M92 29 190 58 190 61Z"/>
-              <path fill="#fff6df" d="M82 16 89 15 97 19 89 18Z M126 32 128 29 130 33 128 36Z"/>
-              <path d="M56 0 54 2 50 0 54 -2Z"/>
-            </g>
-          ))}
-          <g className="gateArcs" fill="none" stroke="currentColor">
-            <circle r="49" strokeWidth="2" strokeDasharray="38 5 3 5 3 23"/>
-            <circle r="46" strokeWidth=".6" strokeDasharray="8 4 41 19.26"/>
-          </g>
-        </svg>
-      </div>
-      <svg className="gateCrest" viewBox="0 0 48 48" aria-hidden="true"><use href="#crest"/></svg>
       <div className="cityTitle">
         <div className="label">02 / MLCOE TechZest 2027</div>
         <h2 id="timeline-title">Timeline</h2>
@@ -467,10 +446,14 @@ export default function Timeline() {
           <small>{m.date}</small><h3>{m.title}</h3><p>{m.desc}</p>
         </li>)}
       </ol>
+      <div className="castleEnding" hidden>
+        <strong>TECHZEST <span>2027</span></strong>
+        <p>The journey ends here. Yours begins now.</p>
+      </div>
       <div className="cityNav" role="group" aria-label="Timeline navigation">
-        <button type="button" aria-label="Previous timeline stop" onClick={()=>jump(chapter.current-1)}>&larr;</button>
-        {milestones.map((m,i)=><button key={m.title} type="button" aria-label={`Day ${i+1}: ${m.title}`} onClick={()=>jump(i===0 ? 0 : stopPositions.length-1)}>Day {i+1}</button>)}
-        <button type="button" aria-label="Next timeline stop" onClick={()=>jump(chapter.current+1)}>&rarr;</button>
+        <button type="button" aria-label="Previous timeline stop" onClick={()=>jump(chapter.current-1)} />
+        {milestones.map((m,i)=><button key={m.title} type="button" aria-current={i === active ? "step" : undefined} aria-label={`Day ${i+1}: ${m.title}`} onClick={()=>jump(i===0 ? 0 : stopPositions.length-1,i===1)}>Day {i+1}</button>)}
+        <button type="button" aria-label="Next timeline stop" onClick={()=>jump(chapter.current+1)} />
       </div>
     </div>
   </section>;

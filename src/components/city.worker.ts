@@ -34,6 +34,9 @@ scope.onmessage = event => {
   switch (data.type) {
     case "init": {
       if (!data.canvas || city) return;
+      data.canvas.addEventListener("webglcontextlost", () => {
+        scope.postMessage({ type: "failed" });
+      }, { once: true });
       models = cityModels(data.mobile);
       void models.preload();
       city = createCity(

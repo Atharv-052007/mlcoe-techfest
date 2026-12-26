@@ -20,6 +20,7 @@ function eventSign(atlas: SignAtlas | WorkerSigns, maxTextureSize: number) {
   // The atlas is painted at a fixed 4k-friendly size on the main thread;
   // shrink it uniformly on the rare device with a smaller texture limit.
   // Tile offsets and repeats are fractions, so they stay valid.
+  const repeat = new THREE.Vector2(atlas.width / surface.width, atlas.size / surface.height);
   const scale = Math.min(1,maxTextureSize/surface.width,maxTextureSize/surface.height);
   if (scale < 1) {
     const shrunk = new OffscreenCanvas(Math.round(surface.width*scale),Math.round(surface.height*scale));
@@ -28,8 +29,8 @@ function eventSign(atlas: SignAtlas | WorkerSigns, maxTextureSize: number) {
   }
   const texture = new THREE.CanvasTexture(surface);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  texture.repeat.set(atlas.width / surface.width, atlas.size / surface.height);
+  texture.anisotropy = 8;
+  texture.repeat.copy(repeat);
   return { texture, tiles:atlas.tiles };
 }
 
@@ -141,6 +142,22 @@ function fracture() {
   return { geometry, scatter, cracks };
 }
 
+// The source trousers fold back into a long, narrow fan at the pelvis.
+// Round the back in bind space and blend the duplicated UV-edge normals.
+function smoothTrouserBack(geometry: THREE.BufferGeometry) {
+  const {position, normal} = geometry.attributes;
+  for (let i=0; i<position.count; i++) {
+    const x=position.getX(i), y=position.getY(i), z=position.getZ(i);
+    if (z>=0 || Math.abs(x)>.085 || y<.89 || y>1.13) continue;
+    const blend=(1-smoothstep(Math.abs(x),.015,.085))*smoothstep(y,.89,.93)*(1-smoothstep(y,1.08,1.13));
+    const back=-.093+.019*smoothstep(y,1,1.09)+x*x*1.25;
+    position.setZ(i,THREE.MathUtils.lerp(z,Math.min(z,back),blend));
+    const n=new THREE.Vector3().fromBufferAttribute(normal,i);
+    n.lerp(new THREE.Vector3(x*2.5,(y-1)*2,-1),blend).normalize();
+    normal.setXYZ(i,n.x,n.y,n.z);
+  }
+}
+
 export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtlas | WorkerSigns) {
   const group = new THREE.Group();
   const hero = model.scene;
@@ -151,18 +168,38 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
     return [clip.name, action] as const;
   }));
   const hand = hero.getObjectByName("bone_035")!;
-  const other = hero.getObjectByName("bone_021")!;
   const textures = new Set<THREE.Texture>();
+  const clothMaps = new Set(["Material.001", "Material.004", "Material.008"]);
   const skeletons = new Set<THREE.Skeleton>();
   hero.traverse(obj => {
     if (!(obj instanceof THREE.SkinnedMesh)) return;
     obj.frustumCulled = false;
     skeletons.add(obj.skeleton);
     const material = obj.material as THREE.MeshStandardMaterial;
-    if (material.map) textures.add(material.map);
-    material.emissiveMap = material.map;
-    material.emissive.setScalar(.35);
-    material.roughness = 1;
+    const map = material.map;
+    if (material.name === "Material.008") smoothTrouserBack(obj.geometry);
+    const cloth = clothMaps.has(material.name);
+    if (map && !textures.has(map)) {
+      textures.add(map);
+      map.anisotropy = 4;
+      if (material.name === "Material.008") {
+        // The rear fold samples a dark strip in the 256px trouser atlas.
+        // Copy clean orange cloth over it, leaving the other ink details intact.
+        const source = map.image as HTMLImageElement | ImageBitmap;
+        const canvas = textureCanvas();
+        canvas.width = source.width;
+        canvas.height = source.height;
+        const ctx = context2d(canvas);
+        ctx.drawImage(source, 0, 0);
+        ctx.scale(source.width / 256, source.height / 256);
+        ctx.drawImage(source, 112, 150, 32, 24, 111, 0, 33, 134);
+        map.image = canvas;
+      }
+      map.needsUpdate = true;
+    }
+    material.emissiveMap = map;
+    material.emissive.setScalar(cloth ? .21 : .35);
+    material.roughness = material.name === "Material.003" ? .68 : .95;
   });
   const sign = eventSign(atlas ?? paintSigns(maxTextureSize), maxTextureSize);
   const shards = fracture();
@@ -170,6 +207,23 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
     map:sign.texture, transparent:true, depthWrite:false, side:THREE.DoubleSide, fog:false,
   }));
   card.frustumCulled = false;
+  card.renderOrder=1;
+  card.material.alphaTest=.01;
+  // A shallow bronze-edged timber sill and two stone feet stay behind when
+  // the paper face breaks. All six parts share a single instanced draw.
+  const standBase = new THREE.InstancedMesh(new THREE.BoxGeometry(),
+    new THREE.MeshLambertMaterial({transparent:true}),6);
+  const foot = new THREE.Matrix4();
+  const baseParts = [
+    [-.84,.08,0,.43,.16,.66,0x514757],[.84,.08,0,.43,.16,.66,0x514757],
+    [-.84,.17,0,.32,.07,.49,0xd59743],[.84,.17,0,.32,.07,.49,0xd59743],
+    [0,.24,0,2.34,.13,.26,0x56282b],[0,.31,0,2.4,.045,.29,0xe1a245],
+  ];
+  baseParts.forEach(([x,y,z,w,h,d,tint],i)=>{
+    standBase.setMatrixAt(i,foot.makeScale(w,h,d).setPosition(x,y,z));
+    standBase.setColorAt(i,new THREE.Color(tint));
+  });
+  group.add(standBase);
   card.material.forceSinglePass = true;
   shards.cracks.material.forceSinglePass = true;
   card.add(shards.cracks);
@@ -196,8 +250,9 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
   }));
   glow.scale.setScalar(7);
   orb.add(glow);
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.3,.6,1,16), luminous(0x39dfff));
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(.52,.26,1,12), luminous(0xffffff));
+  // All layers begin at the palm, rather than forming a wide cap behind it.
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.3,0,1,16), luminous(0x39dfff));
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(.52,0,1,12), luminous(0xffffff));
   beam.add(core);
   const ring = new THREE.Mesh(new THREE.RingGeometry(.93,1,48),luminous(0xffffff));
   const burst = new THREE.InstancedMesh(new THREE.BoxGeometry(),luminous(0xffffff),36);
@@ -209,16 +264,21 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
   const frame = new THREE.Matrix4(), part = new THREE.Object3D();
   const target = new THREE.Vector3(), tip = new THREE.Vector3(), delta = new THREE.Vector3();
   const rings = Array.from({length:4},()=>new THREE.Mesh(new THREE.TorusGeometry(1,.039,6,40),luminous(0x7ceaff)));
-  const aura = new THREE.Mesh(new THREE.CylinderGeometry(2.1,1.65,1,20),luminous(0x269eff));
+  const aura = new THREE.Mesh(new THREE.CylinderGeometry(2.1,0,1,20),luminous(0x269eff));
   beam.add(aura);
   // Two counter-wound filaments stretch with the beam from the palms to the sign.
   const coils = [-1,1].map(side=>{
     const path = Array.from({length:65},(_,i)=>{
       const u=i/64, angle=side*u*Math.PI*5;
-      const radius=.7+.84*Math.sin(u*Math.PI);
+      const radius=(.7+.84*Math.sin(u*Math.PI))*Math.sin(u*Math.PI);
       return new THREE.Vector3(radius*Math.cos(angle),u-.5,radius*Math.sin(angle));
     });
-    const coil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path),64,.034,5),luminous(0xbeffff));
+    const geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path),64,.034,5);
+    // TubeGeometry rounds its endpoints beyond the path. Clip the mesh so no
+    // filament is drawn behind the palm or past the beam's leading edge.
+    const positions = geometry.getAttribute("position");
+    for (let i=0;i<positions.count;i++) positions.setY(i,clamp(positions.getY(i),-.5,.5));
+    const coil = new THREE.Mesh(geometry,luminous(0xbeffff));
     beam.add(coil);
     return coil;
   });
@@ -226,6 +286,12 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
   sparks.frustumCulled = false;
   const lightPulse = new THREE.PointLight(0x52dfff,0,5,2);
   group.add(...rings,sparks,lightPulse);
+  // The fading board and cracks draw at 1 and 2. Composite the additive
+  // layers afterwards while retaining depth tests against the runner and city.
+  for (const effect of [orb, glow, beam, core, aura, ...coils, ...rings, sparks, ring, burst]) {
+    effect.renderOrder = 3;
+  }
+  const impactPoint = new THREE.Vector3();
   const ahead = new THREE.Vector3(), chase = new THREE.Vector3(), direction = new THREE.Vector3();
   const matrix = new THREE.Matrix4();
   const up = new THREE.Vector3(0,1,0);
@@ -267,15 +333,23 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
     contacts.set(index,contact);
     action.weight = 0;
   }
-  let previous = -1, aspect = -1;
+  let previous = -1, aspect = -1, fov = -1;
+  let cameraJourney = NaN, cameraHasCup = false;
+  const boardCenter = new THREE.Vector3();
 
 
   function update(camera: THREE.PerspectiveCamera, journey: number, hasCup=false) {
-    const distance = Math.min(finish,4+journey*167);
+    // Ambient particles still animate while reading, but the runner and camera
+    // are scroll-driven. Keep journey separate from the capped running distance.
+    if (cameraJourney === journey && cameraHasCup === hasCup &&
+        aspect === camera.aspect && fov === camera.fov) return;
+    cameraJourney = journey;
+    cameraHasCup = hasCup;
+    const raw = Math.min(finish,4+journey*167);
+    const landing = smoothstep(raw,stairEnd,finish);
+    const distance = raw + (finish-raw)*landing;
     const index = Math.min(lastEvent,encounterIndex(distance));
-    const {move,side,verge,hit,shape} = encounters[index];
-    const bannerWidth = move==="Beam" ? 3.75 : shape==="flag" ? 2.75 : 2.95;
-    const bannerHeight = move==="Beam" ? 4.65 : shape==="flag" ? 3.72 : 3.5;
+    const {move,side,hit} = encounters[index];
     const color = colors[move];
     const firing = move === "Beam";
     // Give the contact frames more scroll space without changing the route.
@@ -304,7 +378,7 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
     const profile = firing ? 0 : approach;
     const climb = smoothstep(distance,115,130);
     const arrival = smoothstep(distance,169.2,finish);
-    const vista = smoothstep(journey,hasCup ? 1.105 : 1,hasCup ? 1.157 : 1.09);
+    const vista = smoothstep(journey,hasCup ? 1.099 : 1,hasCup ? 1.155 : 1.09);
     // Keep the verge and the runner in frame together on narrow screens.
     const portrait = 1-smoothstep(camera.aspect,.55,1);
     const lead = clamp(2.65/camera.aspect,3.8,8.6);
@@ -342,11 +416,28 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
       target.lerp(ahead.set(0,26.95+1.65*focus,7.55+2.83*focus).applyMatrix4(summit),pan);
     }
     if (vista>0) {
-      camera.position.lerp(chase.set(-6.23,40.65,-75.05),vista);
-      target.lerp(ahead.set(13,23,-138),vista);
+      const arc=Math.sin(Math.PI*vista);
+      camera.position.lerp(chase.set(-6.23-arc*7,40.65+portrait*6,-75.05+portrait*17),vista);
+      target.lerp(ahead.set(13,29,-138),vista);
     }
+    // The noticeboard is bolted to the street, not the camera. Fit the shot
+    // by turning the camera toward it, never by moving the board on screen.
+    // The first two beam stops precede gates at 16 m and 62 m. Leave
+    // clearance for the full width of the feet, not just the board centre.
+    streetFrame(hit+(firing ? 1.55 : 0),frame);
+    const point = contacts.get(index);
+    // Keep the inner edge within striking reach and the outer edge inside the curb.
+    const x = side*(firing ? 2.36 : 2.66);
+    const z = point ? point.z-side*(point.x-x)*Math.tan(bannerYaw) : 0;
+    boardCenter.set(x,1.82,z).applyMatrix4(frame);
+    const read = smoothstep(offset,-7,-2)*(1-smoothstep(offset,.1,2.8));
+    // Push in along the road for a larger reading area without scaling the prop.
+    camera.position.addScaledVector(ahead.set(0,0,-1).transformDirection(frame),
+      read*(.42+portrait*.7+(firing ? .72 : 0)));
+    target.lerp(boardCenter,read*(.52+.25*portrait));
     camera.lookAt(target);
-    if (previous===distance && aspect===camera.aspect) return;
+    if (previous===distance && aspect===camera.aspect && fov===camera.fov) return;
+    fov=camera.fov;
     previous=distance;
     aspect=camera.aspect;
     shadow.position.copy(hero.position);
@@ -366,25 +457,22 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
     run.time = (stride%1)*run.getClip().duration;
     mixer.update(0);
     if (firing) {
-      // getWorldPosition updates each hand's ancestors. The renderer updates
-      // the full skeleton once, just before drawing.
+      // Anchor the effect to the animated hand, not the empty space between
+      // the two wrist bones when the pose opens up during the transition.
       hand.getWorldPosition(tip);
-      tip.lerp(other.getWorldPosition(delta),.5);
     }
 
     // On a narrow screen let the camera finish crossing before revealing the sign.
     const appear = smoothstep(offset,-7.5+portrait*1.35,-6.3+portrait*1.35);
-    streetFrame(hit+(firing ? 2.6 : 0),frame);
-    card.position.set(side*verge,.045+bannerHeight/2,0);
-    if (!firing) {
-      const point = contacts.get(index)!;
-      card.position.z = point.z - side*(point.x-card.position.x)*Math.tan(bannerYaw);
-      tip.copy(point).applyMatrix4(frame);
-    }
-    card.position.applyMatrix4(frame);
+    if (point) tip.copy(point).applyMatrix4(frame);
+    card.position.copy(boardCenter);
     card.quaternion.setFromRotationMatrix(frame);
-    card.rotateY(-side*(firing ? .12 : bannerYaw));
-    card.scale.set(bannerWidth,bannerHeight,bannerWidth);
+    card.rotateY(-side*(firing ? .18 : bannerYaw));
+    card.scale.set(2.25,3,2.25);
+    standBase.position.copy(boardCenter).y=.01;
+    standBase.quaternion.copy(card.quaternion);
+    standBase.material.opacity=appear*(1-smoothstep(offset,2.45,3));
+    standBase.visible=standBase.material.opacity>0;
     card.material.opacity = appear*(1-smoothstep(offset,1.45,2.96));
     card.visible = card.material.opacity>0;
     if (card.visible) {
@@ -392,7 +480,7 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
       fractureOrigin.set(0,0,0);
       if (!firing) {
         fractureOrigin.subVectors(tip,card.position)
-          .applyQuaternion(inverseBanner.copy(card.quaternion).invert()).divide(card.scale);
+          .applyQuaternion(inverseBanner.copy(card.quaternion).invert()).divide(card.scale).clampScalar(-.46,.46);
       }
       shards.scatter(offset,fractureOrigin);
     }
@@ -436,7 +524,9 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
       sparks.instanceMatrix.needsUpdate=true;
     }
     beam.visible = firing && strike>0 && offset> -1.15;
-    delta.subVectors(card.position,tip);
+    // Local +Z is the printed side, including on bends in the avenue.
+    impactPoint.set(0,0,.035).applyQuaternion(card.quaternion).add(card.position);
+    delta.subVectors(impactPoint,tip);
     const length = delta.length()*smoothstep(offset,-1.15,0);
     delta.normalize();
     if (beam.visible) {
@@ -452,7 +542,7 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
       if (!hoop.visible) return;
       const phase=(i*.25+offset*.76+10)%1;
       hoop.position.copy(tip).addScaledVector(delta,phase*length);
-      hoop.lookAt(card.position);
+      hoop.lookAt(impactPoint);
       hoop.rotateY(charge*Math.sin(offset*3+i)*1.35);
       hoop.rotateX(charge*i*.87);
       hoop.scale.setScalar(power*(.32+.33*phase));
@@ -461,7 +551,7 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
     burst.visible = flash > 0;
     ring.visible = firing && burst.visible;
     if (!burst.visible) return;
-    ring.position.copy(firing ? card.position : tip);
+    ring.position.copy(firing ? impactPoint : tip);
     ring.quaternion.copy(camera.quaternion);
     ring.scale.setScalar(.12+impact*2.4);
     ring.material.opacity = flash;
@@ -490,6 +580,7 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
     sign.texture.dispose();
     glow.material.map?.dispose();
     glow.material.dispose();
+    standBase.dispose();
     burst.dispose();
     dust.dispose();
     sparks.dispose();

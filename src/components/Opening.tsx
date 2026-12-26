@@ -5,6 +5,11 @@ import { getLenisInstance } from "@/lib/scroll";
 import { site } from "@/lib/site";
 import styles from "./Opening.module.css";
 
+export function skipLinkedIntro() {
+  const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  return Boolean(window.location.hash) && navigation?.type !== "reload";
+}
+
 export default function Opening() {
   const [done, setDone] = useState(
     () =>
@@ -45,7 +50,7 @@ export default function Opening() {
     };
     if (
       document.documentElement.dataset.techzestEntered === "true" ||
-      window.location.hash ||
+      skipLinkedIntro() ||
       matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
       frameRef.current = requestAnimationFrame(finish);

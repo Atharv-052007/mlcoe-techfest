@@ -18,7 +18,12 @@ export function mountainRange(layer: number) {
     const height = (summit ? 63 : 47) - saddle*(summit ? 28 : 20) - crag*10
       + 4*Math.sin(a*7+layer) + 2.6*Math.cos(39*a) + 1.1*Math.sin(a*133);
     const fold = Math.sin(41*a+2*f)+.38*Math.sin(86*a-3*f)+.22*Math.cos(137*a+4*f);
-    const radius = (summit?145:115)-(1-f)*24 + fold*3.2 + 4*Math.sin(7*a);
+    // Strata and narrow gullies add rock detail to the existing silhouette.
+    // They are baked into the ridge mesh, not extra objects or draw calls.
+    const gullies = Math.pow(Math.abs(Math.sin(73*a+1.8*f+layer)), 8);
+    const strata = Math.sin(101*a+f*17+layer)*Math.sin(f*45+a*9);
+    const detail = (gullies*1.15+strata*.34)*Math.sin(Math.PI*f);
+    const radius = (summit?145:115)-(1-f)*24 + fold*3.2 + 4*Math.sin(7*a) + detail;
     const p = new THREE.Vector3(8+radius*Math.sin(a),-6+(height+6)*f,-52+radius*Math.cos(a));
     const cap = summit && f > .83+.09*Math.sin(33*a)+.05*Math.sin(79*a)+crag*.05;
     return { p, cap, f };
@@ -27,7 +32,8 @@ export function mountainRange(layer: number) {
   function triangle(a:Vertex,b:Vertex,c:Vertex) {
     const normal = u.subVectors(b.p,a.p).cross(v.subVectors(c.p,a.p)).normalize();
     const illumination = THREE.MathUtils.clamp(.45+normal.dot(sun)*.52,0,1);
-    rock.setRGB(.15+.33*illumination,.14+.32*illumination,.3+.45*illumination);
+    const grain = .88 + .12*Math.sin(a.p.x*.83+a.p.z*.37)*Math.sin(a.p.y*.65+b.p.y*.28);
+    rock.setRGB((.15+.33*illumination)*grain,(.14+.32*illumination)*grain,(.3+.45*illumination)*grain);
     snow.setRGB(.55+.45*illumination,.58+.42*illumination,.73+.27*illumination);
     for(const vert of [a,b,c]) {
       positions.push(vert.p.x,vert.p.y,vert.p.z);

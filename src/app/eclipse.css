@@ -7,7 +7,7 @@ section#timeline{padding:0;border:none}
 #timeline.immersive,.immersive .flight{background-color:var(--ink)}
 .flatFlight .flight{background:linear-gradient(#0c0819bb,#0c0819ee),var(--festival-art) center/cover}
 .flight{position:relative;text-align:center;padding:8svh var(--side);isolation:isolate}
-.flight canvas,.cityNav,.gateCrest{display:none}
+.flight canvas,.cityNav{display:none}
 .cityTitle .label{justify-content:center;color:var(--highlight)}
 .cityTitle .label:before{display:none}
 .cityTitle h2{animation:none;font-size:clamp(34px,6.2svh,76px);margin:8px 0 28px;transform:skew(-6deg)}
@@ -16,45 +16,6 @@ section#timeline{padding:0;border:none}
 #schedule h3{font:700 clamp(28px,3.4vw,54px)/1.08 var(--font-space-grotesk),system-ui,sans-serif;letter-spacing:-.025em;text-transform:uppercase;margin:16px 0;text-wrap:balance}
 #schedule p{color:#fff4e6;margin:auto;max-width:44ch;text-wrap:balance}
 #schedule small{color:var(--highlight);background:#180b1de0;padding:6px 12px;line-height:2}
-.immersive .flight{
-  --gate-color:color-mix(in srgb,#ffcf65,#7ceeff calc(var(--gate-phase,0) * 100%));
-}
-.gatePulse{display:none}
-.flatFlight[data-gate-open] .gatePulse{
-  display:block;
-  position:absolute;pointer-events:none;width:min(82vw,64svh);aspect-ratio:1;
-  color:var(--gate-color);opacity:var(--seal,0);
-  transform:scale(calc(.5 + var(--gate-phase,0) * .96));
-  background:radial-gradient(circle closest-side,transparent 26%,color-mix(in srgb,currentColor 16%,transparent) 51%,
-    transparent 60%,currentColor 60.6%,transparent 61.3%,transparent 67%,
-    color-mix(in srgb,currentColor 42%,transparent) 72%,currentColor 73%,transparent 74%,transparent 100%);
-}
-.gateBurst{
-  display:block;width:100%;height:100%;overflow:visible;
-  transform:rotate(calc(var(--gate-phase,0) * -16deg));
-}
-.gateArcs{
-  transform-origin:center;
-  transform:rotate(calc(var(--gate-phase,0) * 150deg));
-}
-.immersive .gatePulse:before{
-  content:"";position:absolute;inset:48% -38%;
-  background:radial-gradient(ellipse closest-side,#fff 0%,currentColor 24%,transparent 100%);
-  transform:rotate(-9deg) scaleX(var(--seal,0));
-  opacity:calc(var(--seal,0) * .82);
-}
-.immersive .gatePulse:after{
-  content:"";position:absolute;inset:0;
-  background:repeating-conic-gradient(currentColor 0deg 1deg,transparent 1deg 10deg);
-  mask-image:radial-gradient(circle closest-side,transparent 77%,black 78% 81%,transparent 82%);
-  transform:rotate(calc(var(--gate-phase,0) * 45deg));
-}
-.flatFlight .gateCrest{
-  display:block;position:absolute;width:min(23vw,18svh);height:auto;color:var(--paper);
-  opacity:var(--seal,0);transform:scale(calc(.3 + var(--seal,0) * .7));
-  filter:drop-shadow(0 0 12px var(--gate-color));
-  will-change:transform,opacity;
-}
 .immersive .flight{height:100lvh;position:sticky;top:0;display:flex;align-items:center;justify-content:center;padding:0 5vw;overflow:hidden}
 .immersive canvas{position:absolute;inset:0;display:block;z-index:-2}
 .immersive .cityTitle{position:absolute}

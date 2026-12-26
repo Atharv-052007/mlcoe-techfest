@@ -256,11 +256,27 @@ export default function PageTransitionProvider({
     [beginReveal, scheduleScrollRefresh]
   );
 
-  // Instant route prefetching on mount
+  // A history traversal supersedes the delayed curtain push. Without this,
+  // Back during the closing animation can send the visitor forward again.
   useEffect(() => {
-    router.prefetch("/register");
-    router.prefetch("/");
-  }, [router]);
+    const cancel = () => {
+      if (phaseRef.current === "idle") return;
+      clearScheduledWork();
+      phaseRef.current = "idle";
+      targetPathRef.current = null;
+      targetHashRef.current = "";
+      pushedRef.current = routeArrivedRef.current = holdReadyRef.current = false;
+      revealTriggeredRef.current = false;
+      getLenisInstance()?.start();
+      setPhase("idle");
+    };
+    window.addEventListener("popstate", cancel);
+    window.addEventListener("pagehide", cancel);
+    return () => {
+      window.removeEventListener("popstate", cancel);
+      window.removeEventListener("pagehide", cancel);
+    };
+  }, [clearScheduledWork]);
 
   // Cleanup all timers and resume Lenis on unmount
   useEffect(() => {

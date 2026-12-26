@@ -2,7 +2,7 @@
 export const encounters = [
   { move:"Beam", side:-1, accent:"#63e6ff", verge:2.96, hit:13, shape:"shield",
     icon:"M3 3H21V18H11L6 22V18H3Z M9 8C9 4 16 5 15 9L12 11V12 M12 15h.1" },
-  { move:"Punch", side:1, accent:"#f7a1ff", verge:2.25, hit:26, shape:"flag",
+  { move:"Punch", side:1, accent:"#f7a1ff", verge:2.25, hit:29, shape:"flag",
     icon:"M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3Z M19 2V8M16 5H22" },
   { move:"Kick", side:1, accent:"#ff895b", verge:2.76, hit:37, shape:"arcade",
     icon:"M7 6L1 12L7 18M17 6L23 12L17 18M14 3L10 21" },
