@@ -18,7 +18,7 @@ const topics = [
     items: [
       ["Can I enter an event run by another branch?", eligibility],
       ["Which events need exactly two people?", "Attack on Trivia (Tech Quiz), That Time I Prompted a New World (Gen AI Arena) and Weathering with Pixel (UI design) each require a pair."],
-      ["Where can I enter with three or four people?", "CodeX Code, From Legacy to Legendary and Dr. Volt accept teams of two, three or four. Free Fire and BGMI each require exactly four players."],
+      ["Where can I enter with three or four people?", "Code X Code, From Legacy to Legendary and Dr. Volt accept teams of two, three or four. Free Fire and BGMI each require exactly four players."],
       ["Can I take part on my own?", "Yes. Drone Bebop is a solo drone obstacle course. Fly on either day and try to beat the high score."],
     ],
   },

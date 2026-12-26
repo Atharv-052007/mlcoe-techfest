@@ -47,7 +47,7 @@ export const events: Competition[] = [
     duration: "3 hours", fee: "₹150 per team", portrait: "Rimuru_Tempest.webp",
   },
   {
-    id: "ce", category: "Technical", branch: "Full-stack development (CE)", name: "CodeX Code",
+    id: "ce", category: "Technical", branch: "Full-stack development (CE)", name: "Code X Code",
     blurb: "Build a working app from a given problem. Connect the user interface to the backend.",
     team: "2 to 4 members", minTeam: 2, maxTeam: 4,
     eligibility,
