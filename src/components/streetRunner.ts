@@ -198,7 +198,7 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
       map.needsUpdate = true;
     }
     material.emissiveMap = map;
-    material.emissive.setScalar(cloth ? .21 : .35);
+    material.emissive.setScalar(cloth ? .32 : .30);
     material.roughness = material.name === "Material.003" ? .68 : .95;
   });
   const sign = eventSign(atlas ?? paintSigns(maxTextureSize), maxTextureSize);
@@ -227,10 +227,7 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
   card.material.forceSinglePass = true;
   shards.cracks.material.forceSinglePass = true;
   card.add(shards.cracks);
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(1,32),
-    new THREE.MeshBasicMaterial({color:0x0c061b, transparent:true, opacity:.55, depthWrite:false}));
-  shadow.rotation.x = -Math.PI/2;
-  shadow.scale.set(.42,.68,1);
+
   const luminous = (color: number) => new THREE.MeshBasicMaterial({
     color,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,
   });
@@ -248,6 +245,10 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({
     map:new THREE.CanvasTexture(light), blending:THREE.AdditiveBlending, depthWrite:false,
   }));
+  // The same soft falloff darkens the contact patch without a hard disc.
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 2.45),
+    new THREE.MeshBasicMaterial({map:glow.material.map, color:0x08031a, transparent:true, depthWrite:false}));
+  shadow.rotation.x = -Math.PI/2;
   glow.scale.setScalar(7);
   orb.add(glow);
   // All layers begin at the palm, rather than forming a wide cap behind it.
@@ -441,7 +442,7 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
     previous=distance;
     aspect=camera.aspect;
     shadow.position.copy(hero.position);
-    shadow.material.opacity = .52*(1-climb);
+    shadow.material.opacity = .94*(1-climb);
     for (const [name,action] of actions) {
       action.weight = name===move ? strike : name==="Charge" ? charge : 0;
       if (name===move && !firing) {

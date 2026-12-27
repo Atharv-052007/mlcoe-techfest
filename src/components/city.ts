@@ -11,6 +11,7 @@ import { detailSummitSurfaces, surfaceLibrary } from "./summitSurfaces";
 import { addSummitGrass } from "./summitGrass";
 import { addSummitDetails, buildGates } from "./summitDetails";
 import { streetDetails, textureStreet } from "./streetDetails";
+import { streetLighting } from "./streetLighting";
 import { removeBakedGates, gateFrames } from "./streetGates";
 import { streetFrame, commuterTrain, railwayExtensions } from "./streetRoute";
 import * as THREE from "three";
@@ -114,8 +115,9 @@ export function createCity(
     stencil: false,
   });
 
-  const fogDay = new THREE.Color(0xfba78c);
-  const fogNight = new THREE.Color(0x403569);
+  const fogDay = new THREE.Color(0xffb182);
+  const fogNight = new THREE.Color(0x55469a);
+  const summitFog = new THREE.Color(0x403569);
   const emberDay = new THREE.Color(0xffdf72);
   const emberNight = new THREE.Color(0x69e8ff);
   const glowDay = new THREE.Color(0xffca66);
@@ -124,9 +126,11 @@ export function createCity(
   const scene = new THREE.Scene();
   const sun = new THREE.Color(0xfff1d2);
   const moon = new THREE.Color(0xb5e5ff);
-  const key = new THREE.DirectionalLight(sun, 2.65);
+  const key = new THREE.DirectionalLight(sun, 1.55);
   key.position.set(-3, 4, 9);
-  const fill = new THREE.HemisphereLight(0xe5ebff, 0xf4bacb, 1.65);
+  const skyFill = new THREE.Color(0xb4ccff), groundFill = new THREE.Color(0xff9d99);
+  const summitSky = new THREE.Color(0xe5ebff), summitGround = new THREE.Color(0xf4bacb);
+  const fill = new THREE.HemisphereLight(skyFill, groundFill, 1.22);
   scene.add(key, fill);
   const fog = new THREE.FogExp2(fogDay.getHex(), 0.026);
   scene.fog = fog;
@@ -320,6 +324,9 @@ export function createCity(
   const gates = buildGates(gateFrames.map(m => m.clone().scale(new THREE.Vector3(1.7, 1.75, 1.7))), "City gates");
   const { mesh: fittings, planting } = streetDetails(models.mobile);
   scene.add(gates, fittings, planting);
+  const lighting = streetLighting(renderer, scene, mobile, lanterns);
+  gates.castShadow = true;
+  for (const mesh of [city, gates, fittings, planting]) lighting.shade(mesh);
   sprite.width = sprite.height = 64;
   const ctx = sprite.getContext("2d")!;
   const halo = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -377,7 +384,7 @@ export function createCity(
     })
   );
   scene.add(embers);
-  const district = festivalDistrict(scene, panels);
+  const district = festivalDistrict(scene, panels, lighting);
   const cullFittings = staticStreetGroups(fittings, 24, models.mobile ? 35 : 55);
   let cullBlocks: ReturnType<typeof staticStreetGroups> | undefined = staticStreetGroups(city, 32, 92);
   function releaseFallback() {
@@ -398,8 +405,9 @@ export function createCity(
   const projection = new THREE.Matrix4();
   let culledJourney = NaN;
   scene.onBeforeRender = () => {
-    if (journey === culledJourney) return;
-    culledJourney = journey;
+    if (journey === culledJourney && !lighting.shadow.needsUpdate) return;
+    // Restore camera culling on the frame after a full shadow bake.
+    culledJourney = lighting.shadow.needsUpdate ? NaN : journey;
     // Three has updated the camera matrices and has yet to submit draws.
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     cullBlocks?.(frustum,camera.position);
@@ -535,7 +543,12 @@ export function createCity(
       camera.getWorldDirection(target).lerp(upperDirection, rise).add(camera.position);
       camera.lookAt(target);
     }
-    fog.density = .026 - .019 * rise;
+    lighting.update(night, rise);
+    // Ease back to the original summit palette as the street drops away.
+    fill.color.lerpColors(skyFill, summitSky, rise);
+    fill.groundColor.lerpColors(groundFill, summitGround, rise);
+    fog.color.lerpColors(fogDay, fogNight, night).lerp(summitFog, rise);
+    fog.density = .029 - .022 * rise;
     if (tower) {
       tower.visible = camera.position.z < -13 || rise > 0;
       // Keep the silhouette. Restore small details before the first stair.
@@ -571,6 +584,9 @@ export function createCity(
     const model = await models.load(loader, "street-runner");
     if (disposed) return releaseMarket(model.scene);
     const actor = streetRunner(model, renderer.capabilities.maxTextureSize, signsAtlas);
+    actor.group.traverse(mesh => {
+      if (mesh instanceof THREE.SkinnedMesh) lighting.shade(mesh, true);
+    });
     renderer.initTexture(actor.signs);
     runner = actor;
     culledJourney = NaN;
@@ -643,6 +659,7 @@ export function createCity(
     const animated = animatedNodes(market, model.animations);
     mergeStaticByMaterial(market, animated);
     textureStreet(market, surface);
+    lighting.bake(market, animated);
     freezeStatic(market, animated);
     flight = { mixer, camera: source, start, duration };
     culledJourney = NaN;
@@ -670,10 +687,9 @@ export function createCity(
       const clamped = Math.max(0, Math.min(1, value));
       if (Math.abs(clamped - night) < 1e-4) return;
       night = clamped;
-      key.intensity = 2.3 - night * 1.65;
-      fill.intensity = 1.4 - night * .65;
+      key.intensity = 1.55 - night * .9;
+      fill.intensity = 1.22 - night * .47;
       key.color.lerpColors(sun, moon, night);
-      fog.color.lerpColors(fogDay, fogNight, night);
       embers.material.color.lerpColors(emberDay, emberNight, night);
       glow.opacity = .32 + night * .52;
       shades.material.color.setScalar(.8 + night * .55);
@@ -681,6 +697,7 @@ export function createCity(
     },
     dispose() {
       disposed = true;
+      lighting.dispose();
       district.dispose();
       runner?.dispose();
       reveal?.dispose();

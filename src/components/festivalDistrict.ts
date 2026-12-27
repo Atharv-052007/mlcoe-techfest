@@ -3,6 +3,7 @@ import { mountainRange } from "./mountainRange";
 import { sakuraFlowerGeometry } from "./sakuraFlower";
 import * as THREE from "three";
 import { streetFrame } from "./streetRoute";
+import type { streetLighting } from "./streetLighting";
 
 // These opaque instances are baked in street order. Cull neighbouring groups
 // together and keep one draw call per material. Never compact from a previous
@@ -25,13 +26,13 @@ export function staticStreetGroups(mesh: THREE.InstancedMesh, groupSize: number,
     }
     groups.push({ start, end, bounds, visible: true });
   }
-  return (frustum: THREE.Frustum, eye: THREE.Vector3) => {
+  return (frustum: THREE.Frustum, eye: THREE.Vector3, includeAll = false) => {
     let firstChange = Infinity;
     let count = 0;
     for (const group of groups) {
       sphere.copy(group.bounds).applyMatrix4(mesh.matrixWorld);
-      const visible = sphere.center.distanceToSquared(eye) <= (range + sphere.radius) ** 2
-        && frustum.intersectsSphere(sphere);
+      const visible = includeAll || (sphere.center.distanceToSquared(eye) <= (range + sphere.radius) ** 2
+        && frustum.intersectsSphere(sphere));
       if (visible !== group.visible && firstChange === Infinity) firstChange = count;
       group.visible = visible;
       if (!visible) continue;
@@ -53,7 +54,7 @@ export function staticStreetGroups(mesh: THREE.InstancedMesh, groupSize: number,
   };
 }
 
-export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMaterial[]) {
+export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMaterial[], lighting: ReturnType<typeof streetLighting>) {
   const district = new THREE.Group();
   scene.add(district);
   // A fixed seed keeps the neighbourhood identical on return visits.
@@ -75,7 +76,13 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
   }
 
   const wood = batch(new THREE.CylinderGeometry(.65,1,1,7), 480, true);
-  const crowns = batch(new THREE.IcosahedronGeometry(1,2), 720);
+  const crowns = batch(new THREE.IcosahedronGeometry(1,2), 720, true);
+  wood.castShadow = crowns.castShadow = true;
+  lighting.shade(wood);
+  // Keep a little translucent pink in the canopy on the shaded side.
+  crowns.material.color.setRGB(1.14, 1.13, 1.24);
+  if (crowns.material instanceof THREE.MeshLambertMaterial) crowns.material.emissive.setHex(0x672040);
+  lighting.shade(crowns);
   // A notched five-petal silhouette with an apricot centre, shared by all trees.
   const blossoms = batch(sakuraFlowerGeometry(), 3900);
   blossoms.material.vertexColors = true;
@@ -115,6 +122,7 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
       // Keep the tree silhouette through the fog, but skip tiny distant flowers.
       treeGroups.push(staticStreetGroups(mesh, [26, 25, 64][i], i===2 ? 42 : 92));
     });
+    lighting.shadow.needsUpdate = true;
   }).catch(error => {
     if (!controller.signal.aborted) console.warn("Tree geometry unavailable", error);
   });
@@ -220,7 +228,8 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
   const moonlight = [new THREE.Color(0x958cca),new THREE.Color(0x53467e)];
   return {
     cull(frustum: THREE.Frustum, eye: THREE.Vector3) {
-      for (const cull of treeGroups) cull(frustum,eye);
+      // Off-camera canopies must also cast into the cached shadow map.
+      treeGroups.forEach((cull, i) => cull(frustum, eye, i < 2 && lighting.shadow.needsUpdate));
     },
     update(t:number, distance:number, night:number, rise:number) {
       shadow.position.set((distance-34)*2.1,.06,5.6).applyMatrix4(bridge);
@@ -234,7 +243,6 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
         panel.color.setScalar(.83+lit*(.62+.15*Math.sin(t*4+i*2)));
       });
       ridges.forEach((r,i)=>r.material.color.lerpColors(daylight[i],moonlight[i],night));
-      crowns.material.color.setRGB(1-night*.22,1-night*.35,1-night*.12);
       petals.visible = rise < .38;
       if(!petals.visible) return;
       if (distance !== petalDistance) {
