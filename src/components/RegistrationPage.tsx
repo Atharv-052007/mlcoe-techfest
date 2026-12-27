@@ -15,14 +15,11 @@ import {
 import Link from "next/link";
 import { getLenisInstance } from "@/lib/scroll";
 import {
-  eventCount,
-  events,
   eventCategoryOptions,
   programmeOptions,
   site,
   yearOptions,
   type Competition,
-  type EventCategory,
   type StudentProgramme,
   type StudentYear,
 } from "@/lib/site";
@@ -118,22 +115,6 @@ function resizeStudents(
   return next;
 }
 
-function clampStudentsForCompetition(
-  current: StudentDraft[],
-  competition: Competition,
-): StudentDraft[] {
-  const target = Math.min(
-    Math.max(current.length, competition.minTeam),
-    competition.maxTeam,
-  );
-  return resizeStudents(current, target);
-}
-
-function findCompetition(id?: string): Competition | null {
-  if (!id) return null;
-  return events.find((item) => item.id === id) ?? null;
-}
-
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -219,22 +200,20 @@ function TechZestLogo() {
   );
 }
 
-function initialStudents(event?: Competition) {
-  return Array.from({ length: event?.minTeam ?? 1 }, (_, index) =>
+function initialStudents(event: Competition) {
+  return Array.from({ length: event.minTeam }, (_, index) =>
     createEmptyStudent(`student-${index + 1}`),
   );
 }
 
-export default function RegistrationPage({ event }: { event?: Competition }) {
-  const theme = event && eventIdentities[event.id];
+export default function RegistrationPage({ event }: { event: Competition }) {
+  const theme = eventIdentities[event.id];
   const colors = theme && ({
     "--event-color": theme.bg,
     "--event-shadow": theme.bgDeep,
     "--event-accent": theme.accent,
   } as CSSProperties);
 
-  const [eventCategory, setEventCategory] = useState<EventCategory | "">(event?.category ?? "");
-  const [competitionId, setCompetitionId] = useState<string>(event?.id ?? "");
   const [students, setStudents] = useState<StudentDraft[]>(() => initialStudents(event));
   const [paymentFile, setPaymentFile] = useState<File | null>(null);
   const [paymentPreviewUrl, setPaymentPreviewUrl] = useState<string | null>(
@@ -277,16 +256,10 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
     }
   };
 
-  const availableCompetitions = eventCategory
-    ? events.filter((item) => item.category === eventCategory)
-    : [];
-
-  const selectedCategoryOption = eventCategory
-    ? eventCategoryOptions.find((option) => option.value === eventCategory) ??
-      null
-    : null;
-
-  const selectedCompetition = findCompetition(competitionId);
+  const selectedCategoryOption = eventCategoryOptions.find(
+    (option) => option.value === event.category,
+  );
+  const selectedCompetition = event;
   const activeDossierCompetition = submitted?.competition ?? selectedCompetition;
   const isFreeCompetition = Boolean(selectedCompetition?.isFree);
   const hasVariableTeamSize = Boolean(
@@ -313,9 +286,7 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
   const errorCount = Object.keys(errors).length;
 
   const completedStudentsCount = students.filter(isStudentComplete).length;
-  const step1Complete = Boolean(
-    submitted || (eventCategory && selectedCompetition),
-  );
+  const step1Complete = true;
   const step2Complete = Boolean(
     submitted ||
       (students.length > 0 && completedStudentsCount === students.length),
@@ -372,54 +343,6 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
     setPaymentPreviewUrl(nextUrl);
     setPreviewLoadError(false);
     clearErrorKey("paymentProof");
-  };
-
-  const handleCategoryChange = (nextCategory: EventCategory | "") => {
-    setEventCategory(nextCategory);
-    clearErrorKey("eventCategory");
-    clearErrorKey("competitionId");
-
-    if (!nextCategory) {
-      setCompetitionId("");
-      return;
-    }
-
-    const matching = events.filter((item) => item.category === nextCategory);
-    if (matching.length === 1) {
-      const onlyComp = matching[0];
-      const clamped = clampStudentsForCompetition(students, onlyComp);
-      setCompetitionId(onlyComp.id);
-      if (clamped !== students) {
-        setStudents(clamped);
-        pruneStudentErrors(clamped);
-      }
-      if (onlyComp.isFree) {
-        clearErrorKey("paymentProof");
-      }
-      return;
-    }
-
-    const stillValid = matching.some((item) => item.id === competitionId);
-    if (!stillValid) {
-      setCompetitionId("");
-    }
-  };
-
-  const handleCompetitionChange = (nextCompId: string) => {
-    setCompetitionId(nextCompId);
-    clearErrorKey("competitionId");
-
-    const comp = findCompetition(nextCompId);
-    if (!comp) return;
-
-    const clamped = clampStudentsForCompetition(students, comp);
-    if (clamped !== students) {
-      setStudents(clamped);
-      pruneStudentErrors(clamped);
-    }
-    if (comp.isFree) {
-      clearErrorKey("paymentProof");
-    }
   };
 
   const handleSetTeamSize = (count: number) => {
@@ -558,22 +481,6 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
       }
     };
 
-    if (!eventCategory) {
-      recordError(
-        "eventCategory",
-        "Select the event category you are participating in.",
-        "reg-event-category",
-      );
-    }
-
-    if (!selectedCompetition) {
-      recordError(
-        "competitionId",
-        "Select the event you want to register for.",
-        "reg-competition",
-      );
-    }
-
     students.forEach((student, index) => {
       const uid = student.uid;
       if (student.fullName.trim().length < 2) {
@@ -664,8 +571,6 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
       return;
     }
 
-    if (!selectedCompetition) return;
-
     setErrors({});
     setCopiedRefCode(false);
     setSubmitted({
@@ -693,8 +598,6 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
   };
 
   const handleResetForm = () => {
-    setEventCategory(event?.category ?? "");
-    setCompetitionId(event?.id ?? "");
     setStudents(initialStudents(event));
     replacePaymentFile(null);
     setErrors({});
@@ -741,7 +644,7 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
         : "PENDING";
 
   return (
-    <div ref={pageRef} className={styles.page} data-event={event?.id} style={colors}>
+    <div ref={pageRef} className={styles.page} data-event={event.id} style={colors}>
       {/* Full-Width Warm-Paper Top Header Bar */}
       <header className={styles.topHeader}>
         <div className={styles.topHeaderInner}>
@@ -770,51 +673,7 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
         </div>
       </header>
 
-      {event && theme ? <EventBanner event={event} theme={theme} /> : (
-        <div
-          className={styles.hero}
-          role="region"
-          aria-labelledby="registration-page-title"
-        >
-          <div className={styles.heroInner}>
-            <div className={styles.heroCopy}>
-              <div className={styles.heroEyebrow}>
-                <TechZestLogo />
-                <span>
-                  {site.college} · {site.edition} {submitted ? "ENTRY PREVIEW" : "REGISTRATION PREVIEW"}
-                </span>
-              </div>
-
-              <h1 id="registration-page-title" className={styles.heroTitle}>
-                <span className={styles.heroWord}>REGISTER</span>{" "}
-                <span className={styles.heroAccentWord}>NOW</span>
-              </h1>
-
-              <p className={styles.heroSubcopy}>
-                Choose Technical for team challenges, Esports for Free Fire or BGMI, or Fun for the solo drone course.
-              </p>
-            </div>
-
-            <div className={styles.heroDossierStrip} aria-label="Festival facts">
-              <div className={styles.heroFactRow}>
-                <span className={styles.heroFactKey}>DATES</span>
-                <span className={styles.heroFactVal}>12 &amp; 13 FEB 2027</span>
-              </div>
-              <div className={styles.heroFactRow}>
-                <span className={styles.heroFactKey}>EVENTS</span>
-                <span className={styles.heroFactVal}>
-                  {eventCount} EVENTS
-                </span>
-              </div>
-              <div className={styles.heroFactRow}>
-                <span className={styles.heroFactKey}>MODE</span>
-                <span className={styles.heroFactVal}>FRONTEND PREVIEW</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-      )}
+      {theme && <EventBanner event={event} theme={theme} />}
       {/* Full-Page Warm-Paper Main Workspace */}
       <main className={styles.workspace} id="registration-workspace">
         <div className={styles.workspaceInner}>
@@ -1168,169 +1027,13 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
                       )}
                     </div>
 
-                    {event ? (
-                      <div>
-                        <h3>{event.name}</h3>
-                        <p>{event.blurb}</p>
-                        <p className={styles.previewNote}>
-                          Preview only. This form checks your details locally and does not save registrations.
-                        </p>
-                      </div>
-                    ) : (
-                      <div className={styles.selectGrid}>
-                        <div className={styles.field}>
-                          <label
-                            htmlFor="reg-event-category"
-                            className={styles.fieldLabel}
-                          >
-                            <span>
-                              Event category
-                              <span
-                                className={styles.requiredMark}
-                                aria-hidden="true"
-                              >
-                                *
-                              </span>
-                            </span>
-                          </label>
-                          <select
-                            id="reg-event-category"
-                            className={`${styles.select}${!eventCategory ? ` ${styles.selectPlaceholder}` : ""}${errors.eventCategory ? ` ${styles.inputInvalid}` : ""}`}
-                            value={eventCategory}
-                            required
-                            aria-invalid={Boolean(errors.eventCategory)}
-                            aria-describedby={
-                              errors.eventCategory
-                                ? "reg-event-category-error"
-                                : selectedCategoryOption
-                                  ? "reg-event-category-hint"
-                                  : undefined
-                            }
-                            onChange={(event) =>
-                              handleCategoryChange(
-                                event.target.value as EventCategory | "",
-                              )
-                            }
-                          >
-                            <option value="">Select event category</option>
-                            {eventCategoryOptions.map((option) => (
-                              <option key={option.value} value={option.value}>
-                                {option.label}
-                              </option>
-                            ))}
-                          </select>
-                          {errors.eventCategory ? (
-                            <span
-                              id="reg-event-category-error"
-                              className={styles.fieldError}
-                              role="alert"
-                            >
-                              {errors.eventCategory}
-                            </span>
-                          ) : selectedCategoryOption ? (
-                            <span
-                              id="reg-event-category-hint"
-                              className={styles.fieldHint}
-                            >
-                              {selectedCategoryOption.note}
-                            </span>
-                          ) : null}
-                        </div>
-
-                        <div className={styles.field}>
-                          <label
-                            htmlFor="reg-competition"
-                            className={styles.fieldLabel}
-                          >
-                            <span>
-                              Event name
-                              <span
-                                className={styles.requiredMark}
-                                aria-hidden="true"
-                              >
-                                *
-                              </span>
-                            </span>
-                          </label>
-                          <select
-                            id="reg-competition"
-                            className={`${styles.select}${!competitionId ? ` ${styles.selectPlaceholder}` : ""}${errors.competitionId ? ` ${styles.inputInvalid}` : ""}`}
-                            value={competitionId}
-                            disabled={!eventCategory}
-                            required
-                            aria-invalid={Boolean(errors.competitionId)}
-                            aria-describedby={
-                              errors.competitionId
-                                ? "reg-competition-error"
-                                : undefined
-                            }
-                            onChange={(event) =>
-                              handleCompetitionChange(event.target.value)
-                            }
-                          >
-                            <option value="">
-                              {eventCategory
-                                ? "Select event"
-                                : "Select an event category first"}
-                            </option>
-                            {availableCompetitions.map((comp) => (
-                              <option key={comp.id} value={comp.id}>
-                                {comp.name} ({comp.branch})
-                              </option>
-                            ))}
-                          </select>
-                          {errors.competitionId && (
-                            <span
-                              id="reg-competition-error"
-                              className={styles.fieldError}
-                              role="alert"
-                            >
-                              {errors.competitionId}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                    )}
-                    {!event && selectedCompetition && (
-                      <p>{selectedCompetition.blurb}</p>
-                    )}
-                    {/* Tablet/Mobile Compact Competition Dossier Strip (< 1024px) */}
-                    {selectedCompetition && !event && (
-                      <div className={styles.mobileCompStrip} aria-live="polite">
-                        <div className={styles.mobileCompPortrait}>
-                          <Artwork
-                            file={selectedCompetition.portrait}
-                            sizes="120px"
-                            alt={`${selectedCompetition.name} artwork`}
-                            className={`${styles.mobileCompPortraitImg}${
-                              PORTRAIT_POSITION_CLASS[selectedCompetition.id]
-                                ? ` ${PORTRAIT_POSITION_CLASS[selectedCompetition.id]}`
-                                : ""
-                            }`}
-                          />
-                        </div>
-                        <div className={styles.mobileCompInfo}>
-                          <div className={styles.mobileCompHead}>
-                            <span className={styles.mobileCompName}>
-                              {selectedCompetition.name}
-                            </span>
-                            {selectedCompetition.isFree && (
-                              <span className={styles.sectionTag}>
-                                FREE ENTRY
-                              </span>
-                            )}
-                          </div>
-                          <div className={styles.mobileCompSpecs}>
-                            <span>{selectedCompetition.team}</span>
-                            <span>
-                              <strong className={styles.registrationFee}>{selectedCompetition.fee}</strong> · {selectedCompetition.duration}
-                            </span>
-                            <span>{selectedCompetition.eligibility}</span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
+                    <div>
+                      <p>{event.blurb}</p>
+                      <p className={styles.previewNote}>
+                        Preview only. This form checks your details locally and does not save registrations.
+                      </p>
+                      <Link className={styles.changeEventLink} href="/#events">Choose another event</Link>
+                    </div>
                   </div>
 
                   {/* Section 02: Student Details */}
@@ -2154,7 +1857,6 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
                 <div className={styles.dossierBody}>
                   {/* Live Competition Character Dossier */}
                   <div className={styles.dossierLive} aria-live="polite">
-                    {activeDossierCompetition ? (
                       <div
                         key={activeDossierCompetition.id}
                         className={styles.dossierCard}
@@ -2205,41 +1907,6 @@ export default function RegistrationPage({ event }: { event?: Competition }) {
                           </div>
                         </div>
                       </div>
-                    ) : (
-                      <div className={styles.defaultDossier}>
-                        <div className={styles.dossierRows}>
-                          <div className={styles.dossierRow}>
-                            <span className={styles.dossierKey}>DATES</span>
-                            <span className={styles.dossierVal}>
-                              12 &amp; 13 FEB 2027
-                            </span>
-                          </div>
-                          <div className={styles.dossierRow}>
-                            <span className={styles.dossierKey}>LINEUP</span>
-                            <span className={styles.dossierVal}>
-                              {eventCount} EVENTS
-                            </span>
-                          </div>
-                          <div className={styles.dossierRow}>
-                            <span className={styles.dossierKey}>VENUE</span>
-                            <span className={styles.dossierVal}>
-                              {site.college} CAMPUS
-                            </span>
-                          </div>
-                          <div className={styles.dossierRow}>
-                            <span className={styles.dossierKey}>PARTICIPANTS</span>
-                            <span className={styles.dossierVal}>
-                              1 TO 4 STUDENTS
-                            </span>
-                          </div>
-                        </div>
-                        <p className={styles.defaultDossierNote}>
-                          Choose a category and event to see
-                          its character dossier, team size rules, and payment
-                          requirement.
-                        </p>
-                      </div>
-                    )}
                   </div>
 
                   {/* 3-Step Live Entry Ledger */}

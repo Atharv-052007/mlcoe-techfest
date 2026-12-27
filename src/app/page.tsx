@@ -45,13 +45,6 @@ export default function Home() {
     toggle(false);
     navigate("/committees", {label:"COMMITTEES", sublabel:site.festName});
   };
-  const openRegister = () => {
-    toggle(false);
-    navigate("/register", {
-      label: "ENTRY PASS",
-      sublabel: `${site.college} ${site.festName} · ${site.datesLabel}`,
-    });
-  };
   return <>
     <Opening />
     <header onKeyDown={event=>{if(event.key==="Escape") toggle(false)}}>
@@ -134,7 +127,7 @@ export default function Home() {
         <small>Explore</small>
         {navItems.map(({label, href}) => <a key={label} href={href}>{label}</a>)}
         <Link href="/committees" onNavigate={openCommittees}>Committees</Link>
-        <Link href="/register" onNavigate={event => { event.preventDefault(); openRegister(); }}>Register &#8599;</Link>
+        <a href="#events">Register &#8599;</a>
       </nav>
       <div className="footerDates">
         <small>Festival dates</small>

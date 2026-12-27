@@ -2499,6 +2499,22 @@
   font-size: 14px;
 }
 
+.page .changeEventLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.page .changeEventLink:focus-visible {
+  outline: 2px solid var(--event-color);
+  outline-offset: 3px;
+}
+
 .page[data-event] .workspace {
   background: linear-gradient(color-mix(in srgb, var(--event-color) 8%, var(--paper)), var(--paper) 640px);
 }
