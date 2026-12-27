@@ -285,8 +285,8 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
   });
   const sparks = new THREE.InstancedMesh(new THREE.BoxGeometry(),luminous(0x9dfaff),24);
   sparks.frustumCulled = false;
-  const lightPulse = new THREE.PointLight(0x52dfff,0,5,2);
-  group.add(...rings,sparks,lightPulse);
+  const lightPulse = { position: new THREE.Vector3(), color: new THREE.Color(), intensity: 0 };
+  group.add(...rings,sparks);
   // The fading board and cracks draw at 1 and 2. Composite the additive
   // layers afterwards while retaining depth tests against the runner and city.
   for (const effect of [orb, glow, beam, core, aura, ...coils, ...rings, sparks, ring, burst]) {
@@ -593,5 +593,5 @@ export function streetRunner(model: GLTF, maxTextureSize = 4096, atlas?: SignAtl
     });
     group.removeFromParent();
   }
-  return { group, update, dispose, signs:sign.texture };
+  return { group, update, dispose, signs:sign.texture, lightPulse };
 }

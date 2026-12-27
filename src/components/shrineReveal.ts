@@ -150,12 +150,13 @@ export function shrineReveal(cup: THREE.Group) {
       mat.emissive.copy(mat.color).multiplyScalar(enamel?.22:.37);
     }
   });
-  const key = new THREE.PointLight(0xffe6b4,0,5);
-  key.position.set(1.1,3.4,3.8);
-  stage.add(key);
+  const key = { position: new THREE.Vector3(), color: new THREE.Color(0xffe6b4), intensity: 0 };
   function update(journey:number,aspect:number,t:number) {
     stage.visible=journey>.82;
-    if (!stage.visible) return;
+    if (!stage.visible) {
+      key.intensity = 0;
+      return;
+    }
     const open=.025*smoothstep(journey,.997,1.008)+.975*smoothstep(journey,1.008,1.037);
     const lift=smoothstep(journey,1.01,1.082);
     // Bring the cup past the overhanging roof before lifting it above the lintel.
@@ -174,13 +175,17 @@ export function shrineReveal(cup: THREE.Group) {
     seal.rotation.z=t*.36; seal.material.opacity=.54+.15*Math.sin(t*4);
     ripple.visible=pulse>0 && pulse<1;
     ripple.scale.setScalar(.8+pulse*6); ripple.material.opacity=.78*(1-pulse);
-    key.position.x=THREE.MathUtils.lerp(-1.8,1.5,smoothstep(journey,1.052,1.103));
     key.intensity=open*3+lift*8;
+    if (key.intensity > 0) {
+      // The shared light stays in world space as the gatehouse appears and hides.
+      const x=THREE.MathUtils.lerp(-1.8,1.5,smoothstep(journey,1.052,1.103));
+      stage.localToWorld(key.position.set(x,3.4,3.8));
+    }
     rays.position.set(0,.1+2.13*lift,.08+2.12*forward);
     rays.rotation.z=lift*.48+settle*.27;
     halo.scale.setScalar(4+lift*1.65);
     halo.material.opacity=intensity*.83;
     shafts.material.opacity=intensity*.85;
   }
-  return {stage,update,dispose:()=>brushed.dispose()};
+  return {stage, key, update, dispose:()=>brushed.dispose()};
 }

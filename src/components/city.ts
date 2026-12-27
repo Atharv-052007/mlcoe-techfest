@@ -385,6 +385,10 @@ export function createCity(
   );
   scene.add(embers);
   const district = festivalDistrict(scene, panels, lighting);
+  // Three.js compiles different shaders when the visible light count changes.
+  // The beam and shrine never overlap, so share one light outside both groups.
+  const accent = new THREE.PointLight(0xffffff, 0, 5, 2);
+  scene.add(accent);
   const cullFittings = staticStreetGroups(fittings, 24, models.mobile ? 35 : 55);
   let cullBlocks: ReturnType<typeof staticStreetGroups> | undefined = staticStreetGroups(city, 32, 92);
   function releaseFallback() {
@@ -535,6 +539,12 @@ export function createCity(
     if (runner) runner.update(camera, journey, !!reveal);
     finale?.(journey,t);
     reveal?.update(journey,camera.aspect,t);
+    const effect = reveal?.key.intensity ? reveal.key : runner?.lightPulse;
+    accent.intensity = effect?.intensity ?? 0;
+    if (effect && effect.intensity > 0) {
+      accent.position.copy(effect.position);
+      accent.color.copy(effect.color);
+    }
     // Lift between the last gateway and the next span of utility lines.
     if (!runner && rise > 0) {
       camera.position.y += rise * 39;
@@ -567,13 +577,18 @@ export function createCity(
   const summitDetail: THREE.Object3D[] = [];
   let reveal: ReturnType<typeof shrineReveal> | undefined;
   let finale: ReturnType<typeof castleFinale> | undefined;
-  // Compile hidden combat and shrine effects during the approach, before
-  // they first appear. Rendering never waits for the warm-up to finish.
-  function warmShaders(group: THREE.Group | THREE.Scene) {
-    if (!renderer.extensions.has("KHR_parallel_shader_compile")) return;
-    void renderer.compileAsync(group, camera, scene).catch(error => {
+  // Submit hidden materials before their first draw. Only poll for readiness
+  // on browsers that can check it without blocking.
+  async function warmShaders(group: THREE.Group | THREE.Scene) {
+    try {
+      if (renderer.extensions.has("KHR_parallel_shader_compile")) {
+        await renderer.compileAsync(group, camera, scene);
+      } else {
+        renderer.compile(group, camera, scene);
+      }
+    } catch (error) {
       if (!disposed) console.warn("Shader warm-up unavailable", error);
-    });
+    }
   }
   const viewerLoader = Promise.all([
     import("three/examples/jsm/loaders/GLTFLoader.js"),
@@ -591,6 +606,7 @@ export function createCity(
     runner = actor;
     culledJourney = NaN;
     scene.add(actor.group);
+    // Include street details that can be offscreen at the initial scroll position.
     warmShaders(scene);
   }).catch(error => {
     if (disposed) return;
@@ -619,12 +635,13 @@ export function createCity(
     mergeStaticByMaterial(tower, new Set());
     finale = castleFinale(tower, models.mobile);
     scene.add(tower);
+    warmShaders(tower);
     const cup = await models.load(loader, "shrine-cup");
     if (disposed) return releaseMarket(cup.scene);
     reveal = shrineReveal(cup.scene);
     culledJourney = NaN;
     tower.add(reveal.stage);
-    warmShaders(tower);
+    warmShaders(reveal.stage);
   }).catch(error => { if (!disposed) { onModelError("lantern-tower"); console.warn("Lantern tower or trophy unavailable", error); } });
   function releaseMarket(group: THREE.Group) {
     group.traverse(child => {
