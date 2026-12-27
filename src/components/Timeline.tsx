@@ -26,7 +26,7 @@ type CityHandle = {
   dispose: () => void;
 };
 
-export default function Timeline() {
+export default function Timeline({ onReady }: { onReady: (ready: true) => void }) {
   const area = useRef<HTMLElement>(null);
   const view = useRef<HTMLCanvasElement>(null);
   const activeRef = useRef(0);
@@ -234,102 +234,110 @@ export default function Timeline() {
       if (ready) scheduleUpdate();
     }
 
-    // Reserve the sticky section immediately, and load/build WebGL geometry only on approach.
-    const approachObserver = new IntersectionObserver(
-      async ([entry]) => {
-        if (!query.matches || !entry?.isIntersecting || ready || loading || !models) return;
-        loading = true;
-        approachObserver.disconnect();
-        const version = setupVersion;
-        const activeModels = models;
-        try {
-          if (canvasTransferred) {
-            setRendererAttempt(1);
-            return;
-          } else {
-            const { paintSigns } = await import("./eventSigns");
-            if (cancelled || version !== setupVersion || !query.matches) return;
-            // Paint the signs with the real webfonts when they are ready;
-            // never wait on them for long.
-            try {
-              await Promise.race([
-                document.fonts.ready,
-                new Promise(resolve => setTimeout(resolve, 1200)),
-              ]);
-            } catch { /* fall back to the painted fallback fonts */ }
-            if (cancelled || version !== setupVersion || !query.matches) return;
-            const atlas = paintSigns(4096);
-            if (useWorker) {
-              const bitmap = await createImageBitmap(atlas.canvas);
-              if (cancelled || version !== setupVersion || !query.matches) {
-                bitmap.close();
-                return;
-              }
-              const offscreen = canvasEl.transferControlToOffscreen();
-              canvasTransferred = true;
-              const instance = new Worker(new URL("./city.worker.ts", import.meta.url), { type: "module" });
-              worker = instance;
-              workerMode = true;
-              watchdog = window.setTimeout(() => failWorker(version), 12000);
-              instance.onmessage = (event: MessageEvent<{ type: string; name?: string }>) => {
-                if (cancelled || version !== setupVersion || worker !== instance) return;
-                if (event.data.type === "ready") window.clearTimeout(watchdog);
-                if (event.data.type === "failed" || (event.data.type === "error" && event.data.name === "street-runner")) {
-                  failWorker(version);
-                }
-              };
-              instance.onerror = () => failWorker(version);
-              city = {
-                move: (value, ascent = 0, runProgress = value) =>
-                  instance.postMessage({ type: "move", value, ascent, runProgress }),
-                setNight: value => instance.postMessage({ type: "night", value }),
-                updateSize: (width, height, pixelRatio) =>
-                  instance.postMessage({ type: "size", size: { width, height, pixelRatio } }),
-                setActive: active => instance.postMessage({ type: "active", active }),
-                dispose: () => {
-                  try { instance.postMessage({ type: "dispose" }); } catch { /* already gone */ }
-                  instance.terminate();
-                  if (worker === instance) worker = undefined;
-                },
-              };
-              instance.postMessage({
-                type: "init",
-                canvas: offscreen,
-                mobile: activeModels.mobile,
-                signs: { canvas: bitmap, tiles: atlas.tiles, width: atlas.width, size: atlas.size },
-                size: {
-                  width: flight.clientWidth,
-                  height: flight.clientHeight,
-                  pixelRatio: window.devicePixelRatio,
-                },
-                active: canvasVisible && !document.hidden,
-              }, [offscreen, bitmap]);
-            } else {
-              const { createCity } = await import("./city");
-              if (cancelled || version !== setupVersion || !query.matches) return;
-              city = createCity(canvasEl, activeModels, update, name => {
-                if (name === "street-runner") sectionEl.classList.add("noRunner");
-              }, atlas);
-            }
-          }
-        } catch (error) {
+    // First visits prepare the scene behind the opening. Later visits wait for scroll.
+    async function loadScene() {
+      if (!query.matches || ready || loading || !models) return;
+      loading = true;
+      approachObserver.disconnect();
+      const version = setupVersion;
+      const activeModels = models;
+      const reportReady = () => {
+        if (!cancelled && version === setupVersion) onReady(true);
+      };
+      try {
+        if (canvasTransferred) {
+          setRendererAttempt(1);
+          return;
+        } else {
+          const { paintSigns } = await import("./eventSigns");
           if (cancelled || version !== setupVersion || !query.matches) return;
-          console.warn("Timeline initialization failed", error);
+          // Paint the signs with the real webfonts when they are ready;
+          // never wait on them for long.
+          try {
+            await Promise.race([
+              document.fonts.ready,
+              new Promise(resolve => setTimeout(resolve, 1200)),
+            ]);
+          } catch { /* fall back to the painted fallback fonts */ }
+          if (cancelled || version !== setupVersion || !query.matches) return;
+          const atlas = paintSigns(4096);
           if (useWorker) {
-            setRendererAttempt(1);
-            return;
+            const bitmap = await createImageBitmap(atlas.canvas);
+            if (cancelled || version !== setupVersion || !query.matches) {
+              bitmap.close();
+              return;
+            }
+            const offscreen = canvasEl.transferControlToOffscreen();
+            canvasTransferred = true;
+            const instance = new Worker(new URL("./city.worker.ts", import.meta.url), { type: "module" });
+            worker = instance;
+            workerMode = true;
+            watchdog = window.setTimeout(() => failWorker(version), 12000);
+            instance.onmessage = (event: MessageEvent<{ type: string; name?: string }>) => {
+              if (cancelled || version !== setupVersion || worker !== instance) return;
+              if (event.data.type === "assetsReady") reportReady();
+              if (event.data.type === "ready") window.clearTimeout(watchdog);
+              if (event.data.type === "failed" || (event.data.type === "error" && event.data.name === "street-runner")) {
+                failWorker(version);
+              }
+            };
+            instance.onerror = () => failWorker(version);
+            city = {
+              move: (value, ascent = 0, runProgress = value) =>
+                instance.postMessage({ type: "move", value, ascent, runProgress }),
+              setNight: value => instance.postMessage({ type: "night", value }),
+              updateSize: (width, height, pixelRatio) =>
+                instance.postMessage({ type: "size", size: { width, height, pixelRatio } }),
+              setActive: active => instance.postMessage({ type: "active", active }),
+              dispose: () => {
+                try { instance.postMessage({ type: "dispose" }); } catch { /* already gone */ }
+                instance.terminate();
+                if (worker === instance) worker = undefined;
+              },
+            };
+            instance.postMessage({
+              type: "init",
+              canvas: offscreen,
+              mobile: activeModels.mobile,
+              signs: { canvas: bitmap, tiles: atlas.tiles, width: atlas.width, size: atlas.size },
+              size: {
+                width: flight.clientWidth,
+                height: flight.clientHeight,
+                pixelRatio: window.devicePixelRatio,
+              },
+              active: canvasVisible && !document.hidden,
+            }, [offscreen, bitmap]);
+          } else {
+            const { createCity } = await import("./city");
+            if (cancelled || version !== setupVersion || !query.matches) return;
+            const renderer = createCity(canvasEl, activeModels, update, name => {
+              if (name === "street-runner") sectionEl.classList.add("noRunner");
+            }, atlas);
+            city = renderer;
+            if (renderer) void renderer.assetsReady.then(reportReady);
           }
-          city = undefined;
         }
-        loading = false;
-        measure();
-        ready = true;
-        lastProgress = -1;
-        sectionEl.classList.toggle("flatFlight", !city);
-        sendSize();
-        syncActive();
-        update();
-      },
+      } catch (error) {
+        if (cancelled || version !== setupVersion || !query.matches) return;
+        console.warn("Timeline initialization failed", error);
+        if (useWorker) {
+          setRendererAttempt(1);
+          return;
+        }
+        city = undefined;
+      }
+      loading = false;
+      measure();
+      ready = true;
+      lastProgress = -1;
+      sectionEl.classList.toggle("flatFlight", !city);
+      if (!city) reportReady();
+      sendSize();
+      syncActive();
+      update();
+    }
+    const approachObserver = new IntersectionObserver(
+      ([entry]) => { if (entry?.isIntersecting) void loadScene(); },
       { rootMargin: `${Math.ceil(window.innerHeight * 2)}px 0px` }
     );
 
@@ -368,7 +376,10 @@ export default function Timeline() {
         if (document.readyState === "complete") preload();
         else window.addEventListener("load", preload, { once: true });
         measure();
-        approachObserver.observe(sectionEl);
+        if (document.querySelector("[data-opening]:not([hidden])")) void loadScene();
+        else approachObserver.observe(sectionEl);
+      } else {
+        onReady(true);
       }
     }
 
@@ -408,7 +419,7 @@ export default function Timeline() {
       worker = undefined;
       section.classList.remove("immersive", "flatFlight", "noRunner");
     };
-  }, [rendererAttempt]);
+  }, [rendererAttempt, onReady]);
 
   function jump(i: number, showDay = false) {
     const section = area.current;

@@ -38,6 +38,7 @@ function Star() {
 export default function Home() {
   useMotion();
   useRegistrationIntent();
+  const [sceneReady, setSceneReady] = useState(false);
   const [menu, toggle] = useState(false);
   const { navigate } = usePageTransition();
   const openCommittees = (event: { preventDefault: () => void }) => {
@@ -46,7 +47,7 @@ export default function Home() {
     navigate("/committees", {label:"COMMITTEES", sublabel:site.festName});
   };
   return <>
-    <Opening />
+    <Opening sceneReady={sceneReady} />
     <header onKeyDown={event=>{if(event.key==="Escape") toggle(false)}}>
       <a className="brand" href="#top" onClick={()=>toggle(false)}><Image src={site.collegeLogo} alt={site.collegeFullName + ", Pune"} width={1489} height={295} unoptimized className="brandLogo" /></a>
       <nav aria-label="Main" id="navigation" className={menu?"open":""}>
@@ -84,7 +85,7 @@ export default function Home() {
     <div className="tape">{tapeCopies.map(i=><div key={i} aria-hidden={i!==0}><Star/>2 Days<Star/>{eventCount} Events<Star/>MLCOE TechZest<Star/>{site.datesLabel}</div>)}</div>
     <TrackDeck/>
     <Eagle/>
-    <Timeline/>
+    <Timeline onReady={setSceneReady} />
     <Awards/>
     <FestivalFAQ/>
   </main>

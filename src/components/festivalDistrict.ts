@@ -117,7 +117,7 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
     }
     return values;
   }
-  void readTrees("default").catch(() => {
+  const treesReady = readTrees("default").catch(() => {
     controller.signal.throwIfAborted();
     return readTrees("reload");
   }).then(values => {
@@ -246,6 +246,7 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
   const daylight = [new THREE.Color(0xffc1ad),new THREE.Color(0xb786a2)];
   const moonlight = [new THREE.Color(0x958cca),new THREE.Color(0x53467e)];
   return {
+    treesReady,
     cull(frustum: THREE.Frustum, eye: THREE.Vector3) {
       for (const cull of cullRidges) cull(frustum);
       // Off-camera canopies must also cast into the cached shadow map.

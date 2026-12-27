@@ -1,15 +1,33 @@
-.opening {display:none}
-@media (prefers-reduced-motion:no-preference) {
-  .opening {
-    display:grid;place-items:center;position:fixed;inset:0;overflow:hidden;
-    background:#090812;color:var(--paper);z-index:100;
-    contain:strict;overscroll-behavior:contain;will-change:opacity;
-    animation:exit .48s 1.78s both;
-  }
-  .panel,.portrait,.title{will-change:clip-path,transform,opacity;backface-visibility:hidden}
-  html:has(.opening){animation:lock 2.26s step-end}
-  html:has(.opening) header{pointer-events:none}
+.opening:not([hidden]) {
+  display:grid;place-items:center;position:fixed;inset:0;overflow:hidden;
+  background:var(--ink);color:var(--paper);z-index:100;
+  contain:strict;overscroll-behavior:contain;
 }
+html:has(.opening:not([hidden])){overflow:hidden}
+.loading{text-align:center}
+.loading strong{
+  display:block;font-size:clamp(38px,min(12vw,18svh),144px);
+  line-height:1.1;letter-spacing:-.055em;transform:skew(-6deg);
+}
+.loading span{
+  display:block;font:500 clamp(12px,1.1vw,16px)/1.5 var(--font-jetbrains),monospace;
+  padding-top:1.25rem;color:var(--fire);
+}
+@media (scripting:none) {
+  .opening:not([hidden]){display:none}
+  html:has(.opening:not([hidden])){overflow:auto}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .loading{animation:rise .45s ease-out both}
+  .loading strong{
+    background:linear-gradient(110deg,var(--paper) 36%,var(--fire) 50%,var(--paper) 64%) 100% 0/300% 100%;
+    background-clip:text;color:transparent;animation:sweep 2.4s ease-in-out infinite;
+  }
+  .opening[data-ready="true"]{animation:exit .48s 1.78s both}
+  .panel,.portrait,.title{will-change:clip-path,transform,opacity;backface-visibility:hidden}
+}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes sweep{to{background-position:0 0}}
 .panel,.portrait{position:absolute;inset:0}
 .panel{animation:aperture 2.22s cubic-bezier(.72,0,.2,1) both}
 .portrait{
@@ -38,9 +56,12 @@
   transform-origin:left;will-change:transform;animation:bar 1.2s ease-out both;
 }
 .title span:after{transform-origin:right}
-.opening button{
+.opening > button,.actions{
   position:absolute;right:var(--side);bottom:max(4svh,env(safe-area-inset-bottom));
-  font-size:13px;padding:14px 0;text-decoration:underline;text-underline-offset:5px;
+  display:flex;gap:24px;
+}
+.opening button{
+  cursor:pointer;font-size:13px;padding:14px 0;text-decoration:underline;text-underline-offset:5px;
 }
 .cue{position:absolute;animation:signal 1.85s}
 @keyframes signal{from{opacity:0}to{opacity:1}}
@@ -57,4 +78,3 @@
   100%{opacity:0;transform:scale3d(1.75,1.75,1)}
 }
 @keyframes exit{to{opacity:0;visibility:hidden}}
-@keyframes lock{from{overflow:hidden}to{overflow:visible}}

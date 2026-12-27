@@ -53,6 +53,7 @@ scope.onmessage = event => {
       if (data.size) city.updateSize(data.size.width, data.size.height, data.size.pixelRatio);
       if (data.active) city.setActive(true);
       scope.postMessage({ type: "ready" });
+      void city.assetsReady.then(() => scope.postMessage({ type: "assetsReady" }));
       break;
     }
     case "size":

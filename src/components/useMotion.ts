@@ -43,15 +43,10 @@ export function useMotion() {
         window.scrollY <= 8;
 
       let bladesStarted = false;
-      let bladesTimer = 0;
 
       const startBlades = () => {
         if (bladesStarted || disposed || context.isReverted || !bladesCanvas) return;
         bladesStarted = true;
-        if (bladesTimer) {
-          window.clearTimeout(bladesTimer);
-          bladesTimer = 0;
-        }
         void import("./blades")
           .then(({ launchBlades }) => {
             if (disposed || context.isReverted) return;
@@ -68,7 +63,7 @@ export function useMotion() {
       };
 
       const intro = gsap.timeline({
-        delay: waitingForOpening ? 1.85 : 0,
+        paused: waitingForOpening,
       });
       const enter = () => {
         if (!intro.progress() && window.scrollY <= 8) intro.restart();
@@ -169,13 +164,7 @@ export function useMotion() {
         )
         .to(".impact", { scale: 1.035, duration: 0.24 }, 1.16);
 
-      if (bladesCanvas) {
-        if (waitingForOpening) {
-          bladesTimer = window.setTimeout(startBlades, 2500);
-        } else {
-          startBlades();
-        }
-      }
+      if (!waitingForOpening) startBlades();
 
       // Let the seal recede behind the festival ribbon as the sticky hero releases.
       gsap
@@ -311,10 +300,6 @@ export function useMotion() {
 
       return () => {
         disposed = true;
-        if (bladesTimer) {
-          window.clearTimeout(bladesTimer);
-          bladesTimer = 0;
-        }
         window.removeEventListener("techzest:enter", enter);
         cancelAnimationFrame(refreshFrame);
         tapeObserver.disconnect();

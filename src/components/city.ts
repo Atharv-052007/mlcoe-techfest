@@ -603,7 +603,7 @@ export function createCity(
     import("three/examples/jsm/loaders/GLTFLoader.js"),
     import("three/examples/jsm/libs/meshopt_decoder.module.js"),
   ]).then(([{ GLTFLoader }, { MeshoptDecoder }]) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder));
-  void viewerLoader.then(async loader => {
+  const runnerReady = viewerLoader.then(async loader => {
     if (disposed) return;
     const model = await models.load(loader, "street-runner");
     if (disposed) return releaseMarket(model.scene);
@@ -616,13 +616,13 @@ export function createCity(
     culledJourney = NaN;
     scene.add(actor.group);
     // Include street details that can be offscreen at the initial scroll position.
-    warmShaders(scene);
+    await warmShaders(scene);
   }).catch(error => {
     if (disposed) return;
     onModelError("street-runner");
     console.warn("Street runner unavailable", error);
   });
-  void viewerLoader.then(async loader => {
+  const towerReady = viewerLoader.then(async loader => {
     if (disposed) return;
     const model = await models.load(loader, "lantern-tower");
     if (disposed) return releaseMarket(model.scene);
@@ -647,13 +647,13 @@ export function createCity(
     culledJourney = NaN;
     finale = castleFinale(tower, models.mobile);
     scene.add(tower);
-    warmShaders(tower);
+    const towerShaders = warmShaders(tower);
     const cup = await models.load(loader, "shrine-cup");
     if (disposed) return releaseMarket(cup.scene);
     reveal = shrineReveal(cup.scene);
     culledJourney = NaN;
     tower.add(reveal.stage);
-    warmShaders(reveal.stage);
+    await Promise.all([towerShaders, warmShaders(reveal.stage)]);
   }).catch(error => { if (!disposed) { onModelError("lantern-tower"); console.warn("Lantern tower or trophy unavailable", error); } });
   function releaseMarket(group: THREE.Group) {
     group.traverse(child => {
@@ -668,7 +668,7 @@ export function createCity(
     });
   }
   // The instanced street is only a loading and error fallback on every device.
-  void viewerLoader.then(async loader => {
+  const streetReady = viewerLoader.then(async loader => {
     if (disposed) return;
     const model = await models.load(loader, "avenue");
     if (disposed) return releaseMarket(model.scene);
@@ -695,7 +695,7 @@ export function createCity(
     culledJourney = NaN;
     scene.add(market);
     releaseFallback();
-    warmShaders(market);
+    await warmShaders(market);
   }).catch(error => {
     if (!disposed) {
       onModelError("avenue");
@@ -703,6 +703,7 @@ export function createCity(
     }
   });
   return {
+    assetsReady: Promise.all([runnerReady, towerReady, streetReady, district.treesReady]),
     updateSize,
     setActive(active:boolean) {
       renderer.setAnimationLoop(active ? draw : null);
