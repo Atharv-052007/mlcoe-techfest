@@ -28,6 +28,18 @@ let links = 0;
 const link = gl.linkProgram.bind(gl);
 gl.linkProgram = program => { links++; link(program); };
 
+// Count submitted triangles independently of GPU speed or display refresh.
+let triangles = 0;
+for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+  const draw = gl[name].bind(gl);
+  gl[name] = (...args) => {
+    if (args[0] === gl.TRIANGLES) {
+      const vertices = args[name.startsWith('drawArrays') ? 2 : 1];
+      triangles += vertices / 3 * (name.endsWith('Instanced') ? args.at(-1) : 1);
+    }
+    return draw(...args);
+  };
+}
 const models = cityModels(window.mobile);
 const load = models.load;
 const loaded = new Set();
@@ -56,14 +68,21 @@ window.replay = () => {
   draw(18);
   const initial = links;
   const route = [4, 10, 13.1, 16, 29, 44, 58, 75, 93, 110, 125, 141, 160, 174, 181, 194, 199];
+  const counts = [];
   for (const station of [...route, ...route.reverse()]) {
+    triangles = 0;
     draw(station);
+    counts.push(triangles);
     if (links !== initial) throw Error('Unexpected shader link at station ' + station);
   }
   if (!links || gl.isContextLost()) throw Error('Invalid WebGL run');
   city.dispose();
   models.dispose();
-  return links;
+  const median = counts.sort((a,b) => a-b)[counts.length / 2];
+  if (!median || (window.mobile && median > 300000)) {
+    throw Error('Unexpected median triangle count ' + median);
+  }
+  return [links, median];
 };
 """
 
@@ -88,11 +107,11 @@ def check(browser, bundle, mobile, disable_parallel):
     page.add_script_tag(content=bundle)
     page.wait_for_function("window.ready?.()", polling=50)
     page.wait_for_load_state("networkidle")
-    links = page.evaluate("window.replay()")
+    links, median = page.evaluate("window.replay()")
     page.close()
     if errors:
         raise RuntimeError(errors)
-    print(f"{mobile=} {disable_parallel=} {links} initial links, zero during playback")
+    print(f"{mobile=} {disable_parallel=} {links} initial links, zero during playback, {median} median triangles")
 
 
 if __name__ == "__main__":

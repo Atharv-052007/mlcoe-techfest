@@ -12,6 +12,7 @@ import { addSummitGrass } from "./summitGrass";
 import { addSummitDetails, buildGates } from "./summitDetails";
 import { streetDetails, textureStreet } from "./streetDetails";
 import { streetLighting } from "./streetLighting";
+import { staticDrawRanges } from "./staticDrawRanges";
 import { removeBakedGates, gateFrames } from "./streetGates";
 import { streetFrame, commuterTrain, railwayExtensions } from "./streetRoute";
 import * as THREE from "three";
@@ -384,7 +385,7 @@ export function createCity(
     })
   );
   scene.add(embers);
-  const district = festivalDistrict(scene, panels, lighting);
+  const district = festivalDistrict(scene, panels, lighting, mobile);
   // Three.js compiles different shaders when the visible light count changes.
   // The beam and shrine never overlap, so share one light outside both groups.
   const accent = new THREE.PointLight(0xffffff, 0, 5, 2);
@@ -404,9 +405,12 @@ export function createCity(
     train.material.dispose();
   }
   const cullWires = staticStreetGroups(cables, 20, 92);
-  const cullLanterns = staticStreetGroups(shades, 3, 64);
+  const cullLanterns = staticStreetGroups(shades, 3, 64, mobile ? 1 : 3);
   const frustum = new THREE.Frustum();
   const projection = new THREE.Matrix4();
+  let cullMarket: ReturnType<typeof staticDrawRanges> | undefined;
+  let cullTower: ReturnType<typeof staticDrawRanges> | undefined;
+  let cullBlossoms: ReturnType<typeof staticStreetGroups> | undefined;
   let culledJourney = NaN;
   scene.onBeforeRender = () => {
     if (journey === culledJourney && !lighting.shadow.needsUpdate) return;
@@ -414,6 +418,11 @@ export function createCity(
     culledJourney = lighting.shadow.needsUpdate ? NaN : journey;
     // Three has updated the camera matrices and has yet to submit draws.
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    cullMarket?.(frustum, lighting.shadow.needsUpdate);
+    if (tower?.visible) {
+      cullTower?.(frustum);
+      cullBlossoms?.(frustum, camera.position);
+    }
     cullBlocks?.(frustum,camera.position);
     cullFittings(frustum, camera.position);
     cullWires(frustum,camera.position);
@@ -620,7 +629,8 @@ export function createCity(
     tower = model.scene;
     detailSummitMountain(tower);
     detailSummitSurfaces(tower, surface);
-    addSummitDetails(tower, models.mobile);
+    const flowers = addSummitDetails(tower, models.mobile);
+    if (mobile && flowers) cullBlossoms = staticStreetGroups(flowers, 16, Infinity);
     addSummitGrass(tower, models.mobile);
     for (const child of tower.children) {
       if (child.name === "Summit blossoms" || child.name === "Summit grass") summitDetail.push(child);
@@ -633,6 +643,8 @@ export function createCity(
     });
     // The tower has no animation tracks, so every primitive can merge by material.
     mergeStaticByMaterial(tower, new Set());
+    if (mobile) cullTower = staticDrawRanges(tower);
+    culledJourney = NaN;
     finale = castleFinale(tower, models.mobile);
     scene.add(tower);
     warmShaders(tower);
@@ -678,6 +690,7 @@ export function createCity(
     textureStreet(market, surface);
     lighting.bake(market, animated);
     freezeStatic(market, animated);
+    if (mobile) cullMarket = staticDrawRanges(market, animated);
     flight = { mixer, camera: source, start, duration };
     culledJourney = NaN;
     scene.add(market);

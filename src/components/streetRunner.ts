@@ -9,14 +9,7 @@ const { smoothstep, clamp } = THREE.MathUtils;
 const colors = { Beam: "#66eaff", Punch: "#ffbd36", Kick: "#ff755d", Uppercut:"#ff93cf", Sweep:"#80f7be", Slam:"#c7a1ff" };
 
 function eventSign(atlas: SignAtlas | WorkerSigns, maxTextureSize: number) {
-  let surface: HTMLCanvasElement | OffscreenCanvas;
-  if (typeof ImageBitmap !== "undefined" && atlas.canvas instanceof ImageBitmap) {
-    surface = new OffscreenCanvas(atlas.canvas.width,atlas.canvas.height);
-    context2d(surface).drawImage(atlas.canvas,0,0);
-    atlas.canvas.close();
-  } else {
-    surface = atlas.canvas as HTMLCanvasElement;
-  }
+  let surface: HTMLCanvasElement | OffscreenCanvas | ImageBitmap = atlas.canvas;
   // The atlas is painted at a fixed 4k-friendly size on the main thread;
   // shrink it uniformly on the rare device with a smaller texture limit.
   // Tile offsets and repeats are fractions, so they stay valid.
@@ -25,13 +18,26 @@ function eventSign(atlas: SignAtlas | WorkerSigns, maxTextureSize: number) {
   if (scale < 1) {
     const shrunk = new OffscreenCanvas(Math.round(surface.width*scale),Math.round(surface.height*scale));
     context2d(shrunk).drawImage(surface,0,0,shrunk.width,shrunk.height);
+    if (typeof ImageBitmap !== "undefined" && surface instanceof ImageBitmap) surface.close();
     surface = shrunk;
   }
   const texture = new THREE.CanvasTexture(surface);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
+  let tiles = atlas.tiles;
+  if (typeof ImageBitmap !== "undefined" && surface instanceof ImageBitmap) {
+    // WebGL ignores flipY for ImageBitmap. Flip the tile UVs instead of
+    // copying a 2328 x 3096 atlas into a second worker canvas.
+    texture.flipY = false;
+    repeat.y *= -1;
+    tiles = tiles.map(({x, y}) => ({x, y: 1 - y}));
+    // The worker rebuilds the whole scene on context loss. Once the static
+    // texture is uploaded, only the tile offset changes during the journey.
+    const bitmap = surface;
+    texture.onUpdate = () => bitmap.close();
+  }
   texture.repeat.copy(repeat);
-  return { texture, tiles:atlas.tiles };
+  return { texture, tiles };
 }
 
 // The last shops end at station 118. Continue around the corner to the

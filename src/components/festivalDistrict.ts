@@ -4,35 +4,49 @@ import { sakuraFlowerGeometry } from "./sakuraFlower";
 import * as THREE from "three";
 import { streetFrame } from "./streetRoute";
 import type { streetLighting } from "./streetLighting";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { staticDrawRanges } from "./staticDrawRanges";
 
 // These opaque instances are baked in street order. Cull neighbouring groups
 // together and keep one draw call per material. Never compact from a previous
 // frame's output: scrolling backwards must restore the original transforms.
-export function staticStreetGroups(mesh: THREE.InstancedMesh, groupSize: number, range: number) {
+export function staticStreetGroups(mesh: THREE.InstancedMesh, groupSize: number, range: number, batchSize = groupSize) {
   const matrices = mesh.instanceMatrix.array.slice();
   const colors = mesh.instanceColor?.array.slice();
   const matrix = new THREE.Matrix4();
   const sphere = new THREE.Sphere();
-  const groups: { start: number; end: number; bounds: THREE.Sphere; visible: boolean }[] = [];
+  const groups: { start: number; end: number; bounds: THREE.Sphere; distanceBounds: THREE.Sphere; visible: boolean }[] = [];
   mesh.computeBoundingSphere();
   const attributes = [mesh.instanceMatrix, mesh.instanceColor].filter(a => a !== null);
   for (const attribute of attributes) attribute.setUsage(THREE.DynamicDrawUsage);
   for (let start = 0; start < mesh.count; start += groupSize) {
     const end = Math.min(mesh.count, start + groupSize);
-    const bounds = new THREE.Sphere();
-    for (let i = start; i < end; i++) {
-      mesh.getMatrixAt(i, matrix);
-      bounds.union(sphere.copy(mesh.geometry.boundingSphere!).applyMatrix4(matrix));
+    // Smaller batches fit a portrait camera more closely. Preserve the original
+    // distance cutoff for the whole group so distant details never pop early.
+    const distanceBounds = new THREE.Sphere();
+    for (let from = start; from < end; from += batchSize) {
+      const to = Math.min(from + batchSize, end);
+      const bounds = batchSize === groupSize ? distanceBounds : new THREE.Sphere();
+      for (let i = from; i < to; i++) {
+        mesh.getMatrixAt(i, matrix);
+        sphere.copy(mesh.geometry.boundingSphere!).applyMatrix4(matrix);
+        distanceBounds.union(sphere);
+        if (bounds !== distanceBounds) bounds.union(sphere);
+      }
+      groups.push({ start: from, end: to, bounds, distanceBounds, visible: true });
     }
-    groups.push({ start, end, bounds, visible: true });
   }
+  const distanceSphere = new THREE.Sphere();
   return (frustum: THREE.Frustum, eye: THREE.Vector3, includeAll = false) => {
+    // Hidden summit detail needs no compaction until it reappears.
+    if (!mesh.visible && !includeAll) return;
     let firstChange = Infinity;
     let count = 0;
     for (const group of groups) {
-      sphere.copy(group.bounds).applyMatrix4(mesh.matrixWorld);
-      const visible = includeAll || (sphere.center.distanceToSquared(eye) <= (range + sphere.radius) ** 2
-        && frustum.intersectsSphere(sphere));
+      distanceSphere.copy(group.distanceBounds).applyMatrix4(mesh.matrixWorld);
+      const visible = includeAll || (distanceSphere.center.distanceToSquared(eye) <= (range + distanceSphere.radius) ** 2
+        && frustum.intersectsSphere(group.bounds === group.distanceBounds
+          ? distanceSphere : sphere.copy(group.bounds).applyMatrix4(mesh.matrixWorld)));
       if (visible !== group.visible && firstChange === Infinity) firstChange = count;
       group.visible = visible;
       if (!visible) continue;
@@ -54,7 +68,7 @@ export function staticStreetGroups(mesh: THREE.InstancedMesh, groupSize: number,
   };
 }
 
-export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMaterial[], lighting: ReturnType<typeof streetLighting>) {
+export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMaterial[], lighting: ReturnType<typeof streetLighting>, mobile: boolean) {
   const district = new THREE.Group();
   scene.add(district);
   // A fixed seed keeps the neighbourhood identical on return visits.
@@ -76,7 +90,11 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
   }
 
   const wood = batch(new THREE.CylinderGeometry(.65,1,1,7), 480, true);
-  const crowns = batch(new THREE.IcosahedronGeometry(1,2), 720, true);
+  const canopy = new THREE.IcosahedronGeometry(1,2);
+  // The untextured canopy has no UV seams. Share identical positions and
+  // smooth normals across faces instead of shading 540 vertices per crown.
+  if (mobile) canopy.deleteAttribute("uv");
+  const crowns = batch(mobile ? mergeVertices(canopy, 1e-7) : canopy, 720, true);
   wood.castShadow = crowns.castShadow = true;
   lighting.shade(wood);
   // Keep a little translucent pink in the canopy on the shaded side.
@@ -120,7 +138,7 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       // Keep the tree silhouette through the fog, but skip tiny distant flowers.
-      treeGroups.push(staticStreetGroups(mesh, [26, 25, 64][i], i===2 ? 42 : 92));
+      treeGroups.push(staticStreetGroups(mesh, [26, 25, 64][i], i===2 ? 42 : 92, mobile ? [26, 5, 16][i] : undefined));
     });
     lighting.shadow.needsUpdate = true;
   }).catch(error => {
@@ -138,6 +156,7 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
 
   const ridges = [mountainRange(0), mountainRange(1)];
   district.add(...ridges);
+  const cullRidges = mobile ? ridges.map(ridge => staticDrawRanges(ridge)) : [];
   // Distant apartment blocks use a shared window texture on all four sides.
   const facade = textureCanvas();
   facade.width = 128;
@@ -228,6 +247,7 @@ export function festivalDistrict(scene: THREE.Scene, panels: THREE.MeshBasicMate
   const moonlight = [new THREE.Color(0x958cca),new THREE.Color(0x53467e)];
   return {
     cull(frustum: THREE.Frustum, eye: THREE.Vector3) {
+      for (const cull of cullRidges) cull(frustum);
       // Off-camera canopies must also cast into the cached shadow map.
       treeGroups.forEach((cull, i) => cull(frustum, eye, i < 2 && lighting.shadow.needsUpdate));
     },

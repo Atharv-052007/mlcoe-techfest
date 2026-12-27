@@ -63,6 +63,7 @@ export function addSummitDetails(root: THREE.Object3D, mobile: boolean) {
   // actual summit canopy triangles. A fixed seed and one draw keep it bounded.
   const grove = root.getObjectByName("Sakura_groves");
   const sample = surfaceSampler(grove, "Charcoal");
+  let blossoms: THREE.InstancedMesh | undefined;
   if (sample) {
     const capacity = mobile ? 2600 : 5200;
     const flowers = new THREE.InstancedMesh(sakuraFlowerGeometry(),
@@ -83,6 +84,20 @@ export function addSummitDetails(root: THREE.Object3D, mobile: boolean) {
       flowers.setMatrixAt(i, dummy.matrix);
       flowers.setColorAt(i, color.setHex(random() < .5 ? 0xffc4da : 0xffe6ec));
     }
+    // Sampling scatters neighbours throughout the buffer. Cluster them once
+    // so the mobile renderer can skip offscreen trees in the same draw.
+    if (mobile) {
+      const matrices = flowers.instanceMatrix.array.slice();
+      const colors = flowers.instanceColor!.array.slice();
+      const order = Array.from({length: capacity}, (_, i) => i);
+      const row = (i: number) => Math.floor(matrices[i * 16 + 14] / 3);
+      order.sort((a, b) => row(a) - row(b) || matrices[a * 16 + 12] - matrices[b * 16 + 12]);
+      order.forEach((source, dest) => {
+        flowers.instanceMatrix.array.set(matrices.subarray(source * 16, source * 16 + 16), dest * 16);
+        flowers.instanceColor!.array.set(colors.subarray(source * 3, source * 3 + 3), dest * 3);
+      });
+    }
+    blossoms = flowers;
     flowers.instanceMatrix.needsUpdate = true;
     if (flowers.instanceColor) flowers.instanceColor.needsUpdate = true;
     flowers.computeBoundingSphere();
@@ -121,6 +136,7 @@ export function addSummitDetails(root: THREE.Object3D, mobile: boolean) {
     frames.computeBoundingSphere();
     root.add(frames);
   }
+  return blossoms;
 }
 
 // Use the paired lanterns as survey markers for the winding approach.
