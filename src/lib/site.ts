@@ -31,6 +31,9 @@ export type Competition = {
   portrait: string;
 };
 
+const teamFee = "₹200 per team";
+export const droneFee = "₹50 per person";
+
 export const events: Competition[] = [
   {
     id: "trivia", category: "Technical", branch: "Tech Quiz", name: "Attack on Trivia",
@@ -51,49 +54,49 @@ export const events: Competition[] = [
     blurb: "Build a working app from a given problem. Connect the user interface to the backend.",
     team: "2 to 4 members", minTeam: 2, maxTeam: 4,
     eligibility,
-    duration: "4 hours", fee: "₹300 per team", portrait: "Killua_Zoldyck.webp",
+    duration: "4 hours", fee: teamFee, portrait: "Killua_Zoldyck.webp",
   },
   {
     id: "aiml", category: "Technical", branch: "UI design (AI & ML)", name: "Weathering with Pixel",
     blurb: "Design the screens for a given problem and show how a user moves from one step to the next.",
     team: "Exactly 2 members", minTeam: 2, maxTeam: 2,
     eligibility,
-    duration: "3 hours", fee: "₹200 per team", portrait: "Hina_Amano.webp",
+    duration: "3 hours", fee: teamFee, portrait: "Hina_Amano.webp",
   },
   {
     id: "it", category: "Technical", branch: "App repair (IT)", name: "From Legacy to Legendary",
     blurb: "Choose one of two broken apps. Use its source code to fix bugs and rebuild the interface.",
     team: "2 to 4 members", minTeam: 2, maxTeam: 4,
     eligibility,
-    duration: "4 hours", fee: "₹300 per team", portrait: "Sung_Jinwoo.webp",
+    duration: "4 hours", fee: teamFee, portrait: "Sung_Jinwoo.webp",
   },
   {
     id: "entc", category: "Technical", branch: "Circuit design (ENTC)", name: "Dr. Volt",
     blurb: "Turn an engineering problem into a circuit design that meets the given requirements.",
     team: "2 to 4 members", minTeam: 2, maxTeam: 4,
     eligibility,
-    duration: "4 hours", fee: "Fee TBA", portrait: "Senku_Ishigami.webp",
+    duration: "4 hours", fee: teamFee, portrait: "Senku_Ishigami.webp",
   },
   {
     id: "esports", category: "Esports", branch: "Free Fire", name: "The Last Titan",
     blurb: "Team up for Free Fire. The tentative date is Friday, 12 February (Day 1).",
     team: "Exactly 4 players", minTeam: 4, maxTeam: 4,
     eligibility,
-    duration: "4 hours", fee: "₹200 per team", portrait: "Eren_Yeager.webp",
+    duration: "4 hours", fee: teamFee, portrait: "Eren_Yeager.webp",
   },
   {
     id: "bgmi", category: "Esports", branch: "BGMI", name: "The Last Shinobi",
     blurb: "Fight to be the last squad standing in BGMI. The tentative date is Saturday, 13 February (Day 2).",
     team: "Exactly 4 players", minTeam: 4, maxTeam: 4,
     eligibility,
-    duration: "4 hours", fee: "₹200 per team", portrait: "Naruto_Uzumaki.webp",
+    duration: "4 hours", fee: teamFee, portrait: "Naruto_Uzumaki.webp",
   },
   {
     id: "drone", category: "Fun", branch: "Drone obstacle course", name: "Drone Bebop",
     blurb: "Take the controls and fly through the obstacles. Try to beat the high score for fun on either day.",
     team: "Solo", minTeam: 1, maxTeam: 1,
     eligibility,
-    duration: "Both days", fee: "₹50 per person", portrait: "Spike_Spiegel.webp",
+    duration: "Both days", fee: droneFee, portrait: "Spike_Spiegel.webp",
   },
 ];
 

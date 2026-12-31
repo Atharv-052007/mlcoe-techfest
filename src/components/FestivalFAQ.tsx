@@ -1,6 +1,6 @@
 ﻿import Artwork from "@/components/Artwork";
 import { useState } from "react";
-import { eligibility, events, site } from "@/lib/site";
+import { droneFee, eligibility, events, site } from "@/lib/site";
 
 const topics = [
   {
@@ -32,7 +32,7 @@ const topics = [
           <b>{event.fee === "Fee TBA" ? "To be announced" : event.fee}</b>
         </span>
       ))],
-      ["Do I pay per team or per person?", "Each technical or esports fee covers one team in one event. Free Fire and BGMI have separate entries. Drone Bebop costs ₹50 per person."],
+      ["Do I pay per team or per person?", `Technical and esports fees cover one team per event. Free Fire and BGMI have separate entries. Drone Bebop costs ${droneFee}.`],
     ],
   },
 ] as const;

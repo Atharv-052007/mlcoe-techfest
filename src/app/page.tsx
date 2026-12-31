@@ -1,5 +1,7 @@
 "use client";
 
+import ContactDetails from "./contact/ContactDetails";
+import { PolicyLinks } from "@/components/Policies";
 import Artwork from "@/components/Artwork";
 import Image from "next/image";
 import Link from "next/link";
@@ -52,6 +54,7 @@ export default function Home() {
       <a className="brand" href="#top" onClick={()=>toggle(false)}><Image src={site.collegeLogo} alt={site.collegeFullName + ", Pune"} width={1489} height={295} unoptimized className="brandLogo" /></a>
       <nav aria-label="Main" id="navigation" className={menu?"open":""}>
         {navItems.map(({label, href})=><a key={label} href={href} onClick={()=>toggle(false)}>{label}</a>)}
+        <Link href="/contact" onClick={() => toggle(false)}>Contact</Link>
         <Link href="/committees" onNavigate={openCommittees}>Committees</Link>
       </nav>
       <a className="cta" href="#events" onClick={() => toggle(false)}>Register <span aria-hidden="true">&rarr;</span></a>
@@ -88,6 +91,13 @@ export default function Home() {
     <Timeline onReady={setSceneReady} />
     <Awards/>
     <FestivalFAQ/>
+    <section id="contact" aria-labelledby="contact-title">
+      <div className="contactHeading">
+        <h2 id="contact-title">Contact Us</h2>
+        <Link href="/contact">Open contact page &#8599;</Link>
+      </div>
+      <ContactDetails />
+    </section>
   </main>
   <footer className="siteFooter">
     <div className="footerPoster">
@@ -127,6 +137,7 @@ export default function Home() {
       <nav aria-label="Footer">
         <small>Explore</small>
         {navItems.map(({label, href}) => <a key={label} href={href}>{label}</a>)}
+        <a href="#contact">Contact</a>
         <Link href="/committees" onNavigate={openCommittees}>Committees</Link>
         <a href="#events">Register &#8599;</a>
       </nav>
@@ -144,6 +155,7 @@ export default function Home() {
     </div>
     <div className="footerBase">
       <span>&copy; {site.edition} {site.festName} &middot; {site.college}</span>
+      <PolicyLinks />
       <a href="#top">Back to top <span aria-hidden="true">&uarr;</span></a>
     </div>
   </footer></>;

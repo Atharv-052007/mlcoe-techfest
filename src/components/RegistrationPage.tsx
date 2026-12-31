@@ -1,5 +1,6 @@
 "use client";
 
+import { PolicyLinks } from "@/components/Policies";
 import Artwork from "@/components/Artwork";
 import Image from "next/image";
 import {
@@ -1993,6 +1994,7 @@ export default function RegistrationPage({ event }: { event: Competition }) {
             </span>
           </div>
 
+          <PolicyLinks />
           <Link
             href="/#top"
             className={styles.footerBackBtn}
